@@ -1,0 +1,20 @@
+import { chromium } from '/opt/node-tools/node_modules/playwright/index.mjs';
+const SHOT=process.argv[3];const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:1500,height:860},deviceScaleFactor:SHOT?2:1});const pg=await ctx.newPage();
+const errs=[];pg.on('pageerror',e=>errs.push(String(e)));
+await pg.addInitScript(()=>{localStorage.setItem('muccacad.ai.code','123456')});
+await pg.route(/supabase\.co|coupang|googlesyndication|fonts\.g/,r=>r.abort());
+// CP949 "'claude'은(는) 내부 또는 외부 명령..." 를 UTF-8 로 읽은 모양
+const garbled="'claude'��(��) ���� ���� ����, ������ �� ���� �������, ���� ���� ������ ��������.";
+const CASE=process.argv[2]||'garbled';
+const ev={garbled:{kind:'error',text:garbled},nf_gpt:{kind:'error',engine:'codex',code:'install',text:'GPT: codex 를 찾지 못했습니다'},login:{kind:'error',code:'login',text:'Claude Code 로그인이 필요합니다.'},ok:{kind:'done',ok:true,text:'완료'}}[CASE];
+await pg.route(/127\.0\.0\.1:17337/,async r=>{const u=r.request().url();
+  if(u.includes('/status'))return r.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({app:'mucca-mcp',version:'1.0.7',claudeCode:true})});
+  if(u.includes('/pair'))return r.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:'{"ok":true}'});
+  if(u.includes('/events'))return r.fulfill({status:200,contentType:'text/event-stream',headers:{'access-control-allow-origin':'*'},body:'retry: 600000\n\nevent: hello\ndata: '+JSON.stringify({claudeCode:true,version:'1.0.7'})+'\n\nevent: ai\ndata: '+JSON.stringify({kind:'start'})+'\n\nevent: ai\ndata: '+JSON.stringify(ev)+'\n\n'});
+  return r.fulfill({status:200,headers:{'access-control-allow-origin':'*'},body:'{}'})});
+const evts=[];await pg.exposeFunction('__rec',x=>evts.push(x));
+await pg.addInitScript(()=>{const t=setInterval(()=>{if(window.__muccaEvt&&!window.__muccaEvt.__w){const o=window.__muccaEvt;window.__muccaEvt=function(k,d){try{window.__rec(k+':'+(d&&d.cmd||''))}catch(_){}return o.apply(this,arguments)};window.__muccaEvt.__w=1;clearInterval(t)}},50)});
+await pg.goto('http://localhost:8765/cad/?dev=1');await pg.waitForTimeout(4500);
+const out=await pg.evaluate(()=>({css:(()=>{const e=document.getElementById('aiSt'),c=getComputedStyle(e),b=document.getElementById('aiInstHelp');return [c.height,c.maxHeight,c.position,c.overflow,c.whiteSpace,c.lineHeight,c.display,e.getBoundingClientRect().bottom,b&&b.getBoundingClientRect().top,e.parentElement.className,getComputedStyle(e.parentElement).display]})(),st:document.getElementById('aiSt')?.innerText||'',box:document.getElementById('aiInstHelp')?.innerText||'(없음)',boxHidden:document.getElementById('aiInstHelp')?.hidden,log:document.body.innerText.split('\n').filter(l=>/AI 실패|① |AI 연결됨/.test(l)).slice(-4)}));
+console.log(CASE,JSON.stringify(out,null,1));console.log('evts',evts.filter(e=>/AI_FAIL|AI_ON/.test(e)));console.log('errors',errs);
+if(SHOT){await pg.evaluate(()=>{document.getElementById('aiInstHelp')?.scrollIntoView({block:'center'})});await pg.screenshot({path:SHOT,clip:{x:0,y:250,width:1500,height:610}})}await b.close();

@@ -1,0 +1,18 @@
+# 무카 CAD 시험 스크립트 (개발팀 · 2026-11-29)
+
+로컬 서버를 켠 뒤 실행한다 (저장소 맨 위에서):
+```
+python3 -m http.server 8765        # run_in_background, 시간 넉넉히
+node scripts/qa/reg.mjs http://localhost:8765/cad/?dev=1
+```
+Playwright 는 컨테이너에 깔린 것을 쓴다 (`/opt/node-tools/node_modules/playwright/index.mjs`). Supabase 요청은 막고 시험한다.
+
+| 파일 | 무엇을 | 합격 |
+|---|---|---|
+| `reg.mjs <주소>` | 기본 회귀: 명령줄 L·C·REC·DLI, 한글 명령(단선도), DXF 저장→다시 열기, 3D 줄, 페이지 오류 | `errors: []`, `rt.d0 == rt.d1` |
+| `dim-roundtrip.mjs [주소]` | 치수 9종 + 블록 안 치수 → exportDXF → importDXF, 값 비교 | `DIMENSION: 9`, 치수 8개 + 블록 안 1개 되살아남 |
+| `community-search.mjs [주소]` | 커뮤니티 검색 '준비 중' 안내(LM 가이드·수목·장애인 등) | 각 검색어에 안내 문구 |
+| `ai-fail-mock.mjs <경우> [스크린샷.png]` | 연결 프로그램 흉내(127.0.0.1:17337)로 AI 실패 안내 확인. 경우: garbled · nf_gpt · login · ok | garbled·nf_gpt 만 설치 안내 + `AI_FAIL_…_NOTFOUND` |
+
+- 본체(`/cad/`)와 테스트 서버(`/cad-lab/`) 둘 다 돌려 본다.
+- 이 폴더는 사이트 화면과 상관없는 시험 도구다 (사이트에서 불러 쓰지 않음).
