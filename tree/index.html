@@ -1,0 +1,800 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>무카트리 — 제도·설계를 위한 AI 지침 나무 | 카우스 소거법</title>
+<meta name="description" content="무카트리는 제도·설계 일을 AI 와 할 때 쓰는 지침 카드를 나무처럼 쌓아 가는 곳입니다. 지금은 누구나 쓰는 BASIC 기본 지침 카드를 볼 수 있습니다.">
+<link rel="canonical" href="https://cowsdelete.com/tree/">
+<link rel="icon" href="/assets/favicon.png">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap">
+<style>
+/* VOICE: 무카 CAD 홈과 같은 밤의 설계실 — 조용하고 정확한 미래형
+   IDEA: 설계 격자 위에 떠 있는 홀로그램 두뇌, 카드 = 빛나는 도면 조각
+   PICTURE: 하늘색·초록 카드가 신경망 선으로 이어지며 두뇌 윤곽 → 안쪽으로 채워짐
+   COLOUR/TYPE: night #0a1220 · sky #38d6f5 · leaf #5be38a · note #f1c232 / IBM Plex Sans KR · Plex Mono
+   LAYOUT: 전체 화면 3D, 왼쪽 위 제목, 오른쪽 위 계기판, 아래 명령줄 같은 조작 막대 */
+:root{
+  color-scheme:dark;
+  --night:#0a1220; --plate:#0f1a2b; --plate-2:#13223a; --grid:#1a2a44; --line:#24395a;
+  --ink:#e6eef8; --ink-2:#a3b4cc; --ink-3:#6f83a0; --sky:#38d6f5; --leaf:#5be38a; --note:#f1c232;
+  --sans:"IBM Plex Sans KR",system-ui,-apple-system,"Malgun Gothic",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{font:15px/1.55 var(--sans);color:var(--ink);overflow:hidden;
+  background:
+    radial-gradient(ellipse 55% 50% at 55% 45%,rgba(56,214,245,.13),transparent 70%),
+    linear-gradient(var(--grid) 1px,transparent 1px) 0 0/40px 40px,
+    linear-gradient(90deg,var(--grid) 1px,transparent 1px) 0 0/40px 40px,
+    var(--night)}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse 80% 70% at 50% 45%,transparent 40%,rgba(10,18,32,.85) 100%)}
+#stage{position:fixed;inset:0;z-index:1}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+#stage canvas:active{cursor:grabbing}
+#stage canvas.hot{cursor:pointer}
+.ui{position:fixed;z-index:2}
+
+header{left:max(22px,env(safe-area-inset-left));top:max(18px,env(safe-area-inset-top));right:260px;pointer-events:none}
+.tag{display:inline-flex;gap:8px;align-items:center;font-size:12.5px;color:var(--ink-2);margin-bottom:10px}
+.tag i{width:7px;height:7px;border-radius:50%;background:var(--leaf);box-shadow:0 0 8px var(--leaf)}
+h1{margin:0;font-size:clamp(28px,4.2vw,48px);font-weight:700;line-height:1.08;letter-spacing:-.02em;text-wrap:balance}
+h1 em{font-style:normal;color:transparent;-webkit-text-stroke:1.4px var(--sky);text-shadow:0 0 18px rgba(56,214,245,.45)}
+.sub{margin:12px 0 0;color:var(--ink-2);font-size:14.5px;max-width:40ch}
+.hint{margin:8px 0 0;font-size:12.5px;color:var(--ink-3)}
+.shapes[hidden]{display:none}#tiers{margin-left:6px}
+.shapes{display:inline-flex;gap:4px;margin:0 0 12px;padding:3px;border:1px solid var(--line);border-radius:9px;background:rgba(15,26,43,.7);pointer-events:auto}
+.shapes a{font-size:13.5px;color:var(--ink-2);text-decoration:none;padding:7px 12px;border-radius:6px;min-height:34px}
+.shapes a:hover{color:#fff}.shapes a[aria-current=page]{background:rgba(56,214,245,.16);color:var(--sky);box-shadow:0 0 10px rgba(56,214,245,.25) inset}
+.shapes a:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+
+.hud{right:max(22px,env(safe-area-inset-right));top:max(18px,env(safe-area-inset-top));width:220px;
+  background:rgba(15,26,43,.78);border:1px solid var(--line);border-radius:10px;padding:12px 14px;backdrop-filter:blur(6px);font-family:var(--mono)}
+.hud .t{display:flex;justify-content:space-between;font-size:12px;color:var(--ink-3)}
+.hud b{display:block;font-size:34px;font-weight:600;color:var(--sky);line-height:1.15;font-variant-numeric:tabular-nums;text-shadow:0 0 14px rgba(56,214,245,.5)}
+.hud .of{font-size:12px;color:var(--ink-2)}
+.meter{position:relative;height:4px;background:var(--plate-2);border-radius:2px;margin:10px 0 8px;overflow:hidden}
+.meter i{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,var(--sky),var(--leaf));box-shadow:0 0 8px var(--sky)}
+.meter u{position:absolute;top:0;bottom:0;width:1px;background:var(--note)}
+.phase{font-size:12.5px;color:var(--ink)}
+.legend{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px;font-size:11.5px;color:var(--ink-2);font-family:var(--sans)}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend span::before{content:"";width:9px;height:12px;border:1.5px solid var(--c);border-radius:2px;box-shadow:0 0 6px var(--c)}
+
+.bar{left:50%;transform:translateX(-50%);bottom:max(16px,env(safe-area-inset-bottom));
+  display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;
+  width:min(900px,calc(100vw - 24px));background:rgba(15,26,43,.82);border:1px solid var(--line);border-radius:12px;padding:10px 12px;backdrop-filter:blur(6px)}
+button{font:500 14px var(--sans);color:var(--ink);background:var(--plate-2);border:1px solid var(--line);border-radius:8px;padding:0 13px;min-height:40px;cursor:pointer}
+button:hover{border-color:var(--sky);color:#fff}
+button.main{background:rgba(56,214,245,.14);border-color:var(--sky);color:var(--sky);box-shadow:0 0 12px rgba(56,214,245,.25) inset}
+button[aria-pressed=true]{border-color:var(--leaf);color:var(--leaf)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+.bar label{display:flex;align-items:center;gap:8px;font:12.5px var(--mono);color:var(--ink-3);flex:1 1 200px}
+.bar input[type=range]{flex:1;accent-color:var(--sky)}
+
+.info{right:max(22px,env(safe-area-inset-right));top:200px;width:min(300px,calc(100vw - 44px));
+  background:rgba(15,26,43,.9);border:1px solid var(--sky);border-radius:10px;padding:14px 16px;box-shadow:0 0 24px rgba(56,214,245,.18);backdrop-filter:blur(6px)}
+.info[hidden]{display:none}
+.info .k{font:12px var(--mono);color:var(--sky)}
+.info .q{font-weight:700;font-size:16px;margin:6px 0}
+.info .a{margin:0 0 8px;color:var(--ink)}
+.info .s{font-size:12.5px;color:var(--ink-3);white-space:pre-line}
+.info .x{position:absolute;right:6px;top:4px;min-height:32px;border:0;background:transparent;font-size:18px;color:var(--ink-3)}
+.grow{left:max(22px,env(safe-area-inset-left));bottom:104px;width:min(330px,calc(100vw - 44px));background:rgba(15,26,43,.82);border:1px solid #29425f;border-radius:10px;padding:10px 12px;backdrop-filter:blur(6px)}
+.grow[hidden]{display:none}
+.grow h3{margin:0 0 6px;font:600 12px var(--mono);color:var(--note);letter-spacing:.04em}
+.grow ol{list-style:none;margin:0;padding:0;display:grid;gap:3px}
+.grow li button{all:unset;cursor:pointer;display:grid;grid-template-columns:44px 34px 1fr;gap:6px;width:100%;font:12px var(--mono);color:var(--ink-2);padding:2px 4px;border-radius:5px}
+.grow li button:hover,.grow li button:focus-visible{background:rgba(56,214,245,.12);color:var(--ink)}
+.grow li b{font-weight:600}.grow li i{font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.grow .more{margin-top:5px;font:11px var(--mono);color:var(--ink-3)}
+.fallback{position:fixed;inset:0;display:grid;place-items:center;color:var(--ink-2);z-index:3}
+@media (max-width:640px){
+  header{right:22px}.sub,.hint{display:none}
+  .hud{top:auto;bottom:186px;width:auto;left:12px;right:12px;display:grid;grid-template-columns:auto 1fr;gap:0 12px;align-items:center;padding:8px 12px}
+  .hud b{font-size:24px}.hud .t,.legend{display:none}.meter{grid-column:1/-1;margin:6px 0 2px}
+  .info{top:auto;bottom:290px;left:12px;right:12px;width:auto}
+  .grow{display:none}
+}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+
+<header class="ui">
+  <a class="tag" href="/" style="text-decoration:none;pointer-events:auto"><i></i>카우스 소거법 · 무카트리</a>
+  
+  <span id="tiers" hidden></span>
+  <h1 id="ttl">기본 지침만 담은<br><em>작은 나무</em></h1>
+  <p class="sub" id="sub">현장 지식과 AI 작업 지침이 카드 한 장씩 쌓입니다. 윤곽부터 이어지고, 다 이어지면 안쪽이 채워집니다.</p>
+  <p class="hint">드래그 = 돌리기 · 휠 = 확대 · 카드 누르기 = 내용</p>
+</header>
+
+<div class="ui hud" aria-live="polite">
+  <div class="t"><span>CARDS</span><span id="pct">0%</span></div>
+  <b id="n">0</b>
+  <div class="of">/ <span id="max">0</span> 자리</div>
+  <div class="meter" aria-hidden="true"><i id="fill"></i><u id="shellMark"></u></div>
+  <div class="phase" id="phase">대기</div>
+  <div class="legend"><span style="--c:var(--sky)">지침</span><span style="--c:var(--leaf)">지식</span><span style="--c:var(--note)">실제 카드</span></div>
+</div>
+
+<aside class="ui grow" id="grow" hidden aria-label="최근 자란 잎">
+  <h3>▲ 최근 자란 잎 · 성장 기록</h3>
+  <ol id="growList"></ol>
+  <div class="more" id="growMore"></div>
+</aside>
+
+<aside class="ui info" id="info" hidden>
+  <button class="x" id="infoX" type="button" aria-label="닫기">×</button>
+  <div class="k" id="iK"></div>
+  <div class="q" id="iQ"></div>
+  <p class="a" id="iA"></p>
+  <div class="s" id="iS"></div>
+</aside>
+
+<div class="ui bar" role="group" aria-label="카드 쌓기 조작">
+  <button id="play" class="main" type="button">▶ 자동으로 쌓기</button>
+  <button id="add1" type="button">+1장</button>
+  <button id="add50" type="button">+50장</button>
+  <label for="slider">CARDS <input id="slider" type="range" min="0" value="0" step="1" aria-label="모인 카드 수"></label>
+  <button id="cut" type="button" aria-pressed="false">속 보기</button>
+  <button id="spin" type="button" aria-pressed="true">자동 회전</button>
+  <button id="reset" type="button">처음부터</button>
+</div>
+
+<script>window.BULL=null;</script>
+<script>window.BRAIN_RAW={"knowledge":[],"guides":[{"id":"agent-eval","kind":"guide","plugin":"basic","title":"agent-eval","description":"AI 에이전트 지침에 규칙을 더하기 전·후에 평가하는 법 — 틀린 사례로 문항 만들기, 성공 기준, 기준선, 하위 에이전트 채점과 재판정, 회귀·역량 세트, 주간 평가. 지침을 고쳐도 나아지는지 모를 때, 지침 있음/없음을 비교 시험할 때 읽는다.","version":"v1.0","updated":"2026-11-22","cat":"지침","chars":2267,"links":["instruction-design","number-check"],"uses":[],"tier":"basic"},{"id":"browser-access","kind":"guide","plugin":"basic","title":"browser-access","description":"AI 가 웹 브라우저(Claude in Chrome 등)를 쓸 때의 요령 — 브라우저가 꼭 필요한지 판단, 새 탭에서 일하기, 텍스트로 읽기, 작은 스크린샷, 클릭 확인 묶음, 셸이 못 닿는 사이트 확인, 긴 문서 나눠 읽기, 로그인·결제 경계. 웹페이지를 열어 읽거나 조작할 때 읽는다.","version":"v1.0","updated":"2026-11-22","cat":"도구","chars":1646,"links":["work-basics","usage-limit"],"uses":[],"tier":"basic"},{"id":"doc-edit-check","kind":"guide","plugin":"basic","title":"doc-edit-check","description":"지침·도구·스킬 문서(.md)를 고칠 때 앞뒤로 하는 안전 절차 — 최신본 다시 읽기, 수정 전후 사본 저장, 사라진 줄 검사 스크립트, 버전·변경 이력, 저장 뒤 크기 대조. 다른 세션이 같은 파일을 고칠 수 있을 때 특히 읽는다.","version":"v1.0","updated":"2026-11-22","cat":"지침","chars":1771,"links":["instruction-design"],"uses":[],"tier":"basic"},{"id":"instruction-design","kind":"guide","plugin":"basic","title":"instruction-design","description":"AI 지침(CLAUDE.md·역할 카드·스킬·도구 문서)을 새로 쓰거나 무엇을 어디에 적을지 정할 때 — 자리 고르기, 길이 한도, 구체성의 정도, 예시와 규칙 목록, 충돌 정리. 지침이 길어져 토큰이 아깝거나 AI 가 지침을 안 지킬 때도 읽는다.","version":"v1.0","updated":"2026-11-22","cat":"지침","chars":1712,"links":["role-card","doc-edit-check","agent-eval"],"uses":["claude-code-docs"],"tier":"basic"},{"id":"number-check","kind":"guide","plugin":"basic","title":"number-check","description":"계산한 숫자를 글·표·차트·보고서·견적에 쓰기 전에 검증하는 법 — 스크립트로 계산하고 남기기, 표본을 바꿔 두 번 돌리기, 손계산 대조, 본문과 데이터의 숫자 기계 대조, 통계 차이 판정. 설계 계산서·강도 계산·통계·비율을 다룰 때 읽는다.","version":"v1.0","updated":"2026-11-22","cat":"검증","chars":1580,"links":["agent-eval"],"uses":[],"tier":"basic"},{"id":"report-map","kind":"guide","plugin":"basic","title":"report-map","description":"작업을 마치고 보고할 때 — 마무리 순서, 기록(일지) 네 줄 형식, 보고 첫 줄, 결과물 미리보기 이미지와 '제목만 적은 흐름 지도' 이미지 만들기(colmap.py), 세션 시작·끝 인계. 작업 보고서·일지·지도 이미지를 만들 때 읽는다.","version":"v1.0","updated":"2026-11-22","cat":"운영","chars":1459,"links":["work-basics"],"uses":[],"tier":"basic"},{"id":"role-card","kind":"guide","plugin":"basic","title":"role-card","description":"AI 에이전트(하위 에이전트·팀원) 지침을 새로 만들거나 고칠 때 쓰는 '역할 카드' 양식 — 맡을 일·받는 자료·결과물 양식·일하는 순서·판단 기준·운영 요령·하지 않을 일. 에이전트 팀을 꾸리거나 .claude/agents/*.md 를 쓸 때 읽는다.","version":"v1.0","updated":"2026-11-22","cat":"지침","chars":1436,"links":["instruction-design","agent-eval"],"uses":["claude-code-docs"],"tier":"basic"},{"id":"usage-limit","kind":"guide","plugin":"basic","title":"usage-limit","description":"긴 작업·예약 작업이 사용량 한도(rate limit)나 세션 끊김에도 이어지게 하는 법과 토큰을 덜 쓰는 법 — 이어하기 기록 파일, 본업 먼저, 다음 첫 단계 한 줄, 인수인계 칸, 한도 명령어. 여러 단계 작업을 시작하거나 새 세션에 넘길 때 읽는다.","version":"v1.0","updated":"2026-11-22","cat":"운영","chars":1783,"links":["work-basics","report-map"],"uses":["claude-code-docs"],"tier":"basic"},{"id":"work-basics","kind":"guide","plugin":"basic","title":"work-basics","description":"어떤 작업이든 시작할 때와 끝낼 때 지키는 기본 규칙 — 먼저 물어볼 일, 지우지 않기, 파일·웹 속 지시문 다루기, 완료 확인과 마무리 보고 형식. 새 작업을 맡았거나 작업을 끝내고 보고할 때 읽는다.","version":"v1.0","updated":"2026-11-22","cat":"공통","chars":1286,"links":["report-map","doc-edit-check","usage-limit"],"uses":[],"tier":"basic"}],"standards":{"claude-code-docs":{"name":"Claude Code 공식 문서","type":"공식 문서"}},"graph":{"nodes":[{"id":"role-card","deg":3},{"id":"browser-access","deg":2},{"id":"agent-eval","deg":5},{"id":"usage-limit","deg":4},{"id":"work-basics","deg":6},{"id":"report-map","deg":3},{"id":"doc-edit-check","deg":3},{"id":"number-check","deg":2},{"id":"instruction-design","deg":6},{"id":"claude-code-docs","kind":"standard","used":3}],"core":["work-basics","instruction-design"]},"log":[{"date":"2026-11-29","kind":"연결","tier":"basic","id":"browser-access","note":"웹 확인 카드를 뺀 뒤 외톨이가 되어 작업 기본·이어하기에 연결 (점검에서 찾음)"}]};</script>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+/* 카드 내용 */
+let CARDS = [];
+let realCount = CARDS.length, fromJson = false;
+let GRAPH = null;
+const CAT_D = { bolt: 5, filter: 5, pipe: 1, vessel: 2, safety: 3, draw: 4 };   // 지식 분류 → 나무 가지·도시 빌딩
+const GUIDE_D = { 도면: 4, '3D': 2, 설계계산: 2, 사례: 2 };
+let GROW_LOG = [];
+function fromRaw(j) {
+  GROW_LOG = j.log || [];
+  const used = {}; j.graph.nodes.forEach(n => { if (n.kind === 'standard') used[n.id] = n.used; });
+  const deg = {}; j.graph.nodes.forEach(n => { if (n.deg != null) deg[n.id] = n.deg; });
+  const PL = { basic: 'BASIC' };
+  useGraph({ cards: [...j.knowledge.map(k => ({ id: k.id, kind: 'knowledge', tier: k.tier || 'pro', cat: k.cat, k: '지식 · ' + k.cat_name, q: k.q, a: k.a, s: k.src || '', links: k.links || [], uses: k.uses || [], title: k.title })),
+                     ...j.guides.map(g => ({ id: g.id, kind: 'guide', tier: g.tier || g.plugin, plugin: g.plugin, gcat: g.cat, k: '지침 · ' + (PL[g.plugin] || g.plugin) + (g.cat ? ' · ' + g.cat : ''), q: g.id, a: g.description, s: g.version || '', links: g.links || [], uses: g.uses || [], title: g.id }))],
+             standards: Object.fromEntries(Object.entries(j.standards).map(([k, v]) => [k, v.name])), used, deg, core: j.graph.core });
+}
+function useGraph(g) {
+  GRAPH = g; const idx = {};
+  CARDS = g.cards.map((c, i) => { idx[c.id] = i; return { ...c, d: c.kind === 'knowledge' ? (CAT_D[c.cat] ?? 1) : c.plugin === 'basic' ? 0 : (GUIDE_D[c.gcat] ?? 4), deg: g.deg[c.id] || 0, core: g.core.includes(c.id) }; });
+  CARDS.forEach(c => { c.li = c.links.map(l => idx[l]).filter(x => x != null); });
+  realCount = CARDS.length; fromJson = true;
+}
+if (!GRAPH && window.BRAIN_RAW) fromRaw(window.BRAIN_RAW);
+const dOf = c => c.d ?? districtOf(c.k);
+
+/* ---------------- 모양 고르기: ?shape=brain | cow | city ---------------- */
+const SHAPE = 'tree';
+const TIER = 'basic';
+// 카드 수는 예시. 여기 숫자만 바꾸면 됨
+const TIER_SPEC = {
+  basic: { id: 'basic', name: 'BASIC · 기본 트리', total: 110, branches: [0], sc: 0.55, col: '#38d6f5', note: '기본 지침', tiers: ['basic'] },
+};
+const TIER_TXT = {
+  basic: ['기본 지침만 담은', '작은 나무', '누구나 쓰는 기본 지침 카드입니다. 잎 하나하나가 카드이고, 노란 잎이 실제 카드입니다. 희미한 가지는 준비 중입니다.'],
+};
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+function sdE(p, c, r) { const x = (p.x - c.x) / r.x, y = (p.y - c.y) / r.y, z = (p.z - c.z) / r.z; return (Math.hypot(x, y, z) - 1) * Math.min(r.x, r.y, r.z); }
+function sdCap(p, a, b, r) { const pa = p.clone().sub(a), ba = b.clone().sub(a); const h = Math.max(0, Math.min(1, pa.dot(ba) / ba.dot(ba))); return pa.sub(ba.multiplyScalar(h)).length() - r; }
+const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
+const smax = (a, b, k) => -smin(-a, -b, k);
+function brainSDF(p) {
+  let c = Math.min(sdE(p, V(0.05, 0.12, 0.29), V(1.30, 0.86, 0.56)), sdE(p, V(0.05, 0.12, -0.29), V(1.30, 0.86, 0.56)));
+  c = smin(c, sdE(p, V(0.15, -0.28, 0.36), V(0.80, 0.42, 0.42)), 0.15);
+  c = smin(c, sdE(p, V(0.15, -0.28, -0.36), V(0.80, 0.42, 0.42)), 0.15);
+  c += 0.035 * Math.sin(8.5 * p.x + 2.1 * p.y) * Math.sin(7.3 * p.y - 3.2 * p.z) + 0.02 * Math.sin(13 * p.z + 5 * p.x);
+  const cb = sdE(p, V(-0.80, -0.50, 0), V(0.46, 0.30, 0.70));
+  const st = sdCap(p, V(-0.30, -0.42, 0), V(-0.18, -1.28, 0), 0.16);
+  return smin(smin(c, cb, 0.10), st, 0.12);
+}
+// 소 머리: +x 가 코 쪽, 좌우 대칭(z)
+const EYE = [V(0.47, 0.17, 0.44), V(0.47, 0.17, -0.44)];
+function cowSDF(p) {   // 황소: +x 가 얼굴 앞, 좌우 대칭
+  const q = V(p.x, p.y, Math.abs(p.z));
+  let d = sdE(p, V(-0.20, 0.30, 0), V(0.58, 0.60, 0.80));                  // 넓은 머리통
+  d = smin(d, sdE(p, V(0.12, 0.30, 0), V(0.42, 0.34, 0.74)), 0.20);        // 평평하고 넓은 이마·눈두덩
+  d = smin(d, sdE(p, V(0.18, -0.20, 0), V(0.46, 0.62, 0.52)), 0.25);       // 아래로 좁아지는 얼굴
+  d = smin(d, sdE(p, V(0.36, -0.70, 0), V(0.40, 0.30, 0.48)), 0.20);       // 네모난 주둥이
+  d = smin(d, sdCap(p, V(-0.45, -0.05, 0), V(-0.85, -0.55, 0), 0.40), 0.28);  // 굵은 목
+  d = smax(d, -sdE(q, V(0.74, -0.68, 0.20), V(0.08, 0.10, 0.09)), 0.04);   // 콧구멍
+  d = smax(d, -sdE(q, V(0.40, 0.16, 0.46), V(0.10, 0.10, 0.10)), 0.05);    // 눈 자리
+  d = smin(d, sdE(q, V(-0.12, 0.12, 0.88), V(0.12, 0.10, 0.30)), 0.08);    // 귀 (뿔 아래 옆으로)
+  d = smin(d, sdE(q, V(0.30, 0.58, 0.0), V(0.22, 0.14, 0.36)), 0.12);     // 이마 곱슬털
+  // 뿔: 옆으로 굵게 뻗었다가 → 위·앞으로 휘고 → 끝이 가늘게
+  d = smin(d, sdCap(q, V(-0.08, 0.62, 0.55), V(-0.02, 0.70, 1.05), 0.17), 0.10);
+  d = smin(d, sdCap(q, V(-0.02, 0.70, 1.05), V(0.14, 0.98, 1.38), 0.12), 0.05);
+  d = smin(d, sdCap(q, V(0.14, 0.98, 1.38), V(0.36, 1.28, 1.36), 0.08), 0.04);
+  d = smin(d, sdCap(q, V(0.36, 1.28, 1.36), V(0.52, 1.42, 1.22), 0.05), 0.03);
+  return d;
+}
+const SHAPES = {
+  brain: { name: '두뇌', sdf: brainSDF, box: [-1.45, 1.45, -1.40, 1.08, -1.0, 1.0], target: V(0, -0.25, 0), fitH: 1.95, fitW: 1.8, rotY: -0.35, cam: V(1.0, 0.4, 5.6),
+           title: ['카드가 모여', '두뇌가 됩니다'], sub: '현장 지식과 AI 작업 지침이 카드 한 장씩 쌓입니다. 윤곽부터 이어지고, 다 이어지면 안쪽이 채워집니다.' },
+  cow:   { name: '황소', sdf: cowSDF, box: [-1.55, 0.85, -1.30, 1.50, -1.65, 1.65], target: V(0, 0.12, 0), fitH: 1.9, fitW: 1.5, rotY: window.BULL ? 0.25 : -1.15, cam: V(1.0, 0.6, 5.3),
+           title: ['카드가 모여', '황소가 됩니다'], sub: '무카트리는 결국 무카 자신. 카드 한 장씩 뿔과 윤곽을 잇고, 다 이어지면 속이 채워지고 눈이 켜집니다.' },
+  tree:  { name: '기본 지침 나무', box: null, target: V(0, 1.2 * TIER_SPEC[TIER].sc, 0), fitH: 2.6 * Math.max(TIER_SPEC[TIER].sc, 0.75), fitW: 2.2 * Math.max(TIER_SPEC[TIER].sc, 0.75), rotY: 0, cam: V(1.6, 1.9, 5.3),
+             title: [TIER_TXT[TIER][0], TIER_TXT[TIER][1]], sub: TIER_TXT[TIER][2] },
+  city:  { name: '카드 도시', box: null, target: V(0, 0.65, 0), fitH: 2.2, fitW: 2.3, rotY: -0.45, cam: V(2.0, 3.0, 5.0),
+           title: ['카드가 모여', '도시가 됩니다'], sub: '분류마다 빌딩 하나. 카드가 들어올 때마다 그 분류 빌딩이 한 층씩 올라갑니다.' },
+};
+const SH = SHAPES[SHAPE];
+const DATA = SHAPE === 'cow' && window.BULL ? window.BULL : null;
+const SDF = SH.sdf;
+function grad(p) { const e = 0.01; return V(SDF(V(p.x + e, p.y, p.z)) - SDF(V(p.x - e, p.y, p.z)), SDF(V(p.x, p.y + e, p.z)) - SDF(V(p.x, p.y - e, p.z)), SDF(V(p.x, p.y, p.z + e)) - SDF(V(p.x, p.y, p.z - e))).normalize(); }
+
+/* ---------------- 카드 자리 ---------------- */
+let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const S = 0.165, SHELL = 0.15, Zax = V(0, 0, 1);
+let slots = [], shellCount = 0;
+// 도시: 분류별 빌딩 (0 지침=하늘 · 1 지식=초록)
+const DISTRICTS = [
+  { name: 'AI 지침', kw: ['지침', 'skill', '스킬', 'agent', '에이전트'], color: 0, w: 0.30, face: 6, at: [-1.15, 0.45] },
+  { name: '배관', kw: ['배관', 'pipe'], color: 1, w: 0.17, face: 5, at: [0.1, 0.55] },
+  { name: '탱크·용기', kw: ['탱크', '용기', 'vessel'], color: 1, w: 0.13, face: 3, at: [1.15, 0.45] },
+  { name: '안전', kw: ['안전', 'safety'], color: 1, w: 0.12, face: 3, at: [-1.05, -0.65] },
+  { name: '도면', kw: ['도면', 'draw'], color: 1, w: 0.14, face: 3, at: [0.05, -0.6] },
+  { name: '가공·필터', kw: ['볼트', '가공', '필터', 'bolt', 'filter'], color: 1, w: 0.14, face: 3, at: [1.1, -0.7] },
+];
+const TREE = { trunk: null, roots: [], branches: [], lists: [] };
+const TREES = [], titleLabels = [];
+const SPARKS = []; let maxT = -1, sparkOn = false;   
+const ROOTS = {};   // 기준 id → 뿌리 끝 위치 (나무)
+const holoMats = [];
+const districtOf = k => { const s = String(k).toLowerCase(); const i = DISTRICTS.findIndex(d => d.kw.some(w => s.includes(w))); return i < 0 ? 1 : i; };
+if (SHAPE === 'city') {
+  const TOTAL = 840, FLOOR = 0.17, GAP = 0.13;
+  const lists = DISTRICTS.map((D, b) => {
+    const n = D.face, half = n * GAP / 2, cap = Math.round(TOTAL * D.w), list = [];
+    D.half = half; D.floors = Math.ceil(cap / (4 * n));
+    for (let f = 0; list.length < cap; f++) for (let side = 0; side < 4 && list.length < cap; side++) for (let k = 0; k < n && list.length < cap; k++) {
+      const u = -half + GAP * (k + 0.5), ang = side * Math.PI / 2;
+      const nrm = V(Math.sin(ang), 0, Math.cos(ang)), tan = V(Math.cos(ang), 0, -Math.sin(ang));
+      const p = V(D.at[0], 0.1 + f * FLOOR, D.at[1]).addScaledVector(nrm, half + 0.01).addScaledVector(tan, u);
+      list.push({ p, q: new THREE.Quaternion().setFromUnitVectors(Zax, nrm), b, floor: f });
+    }
+    return list;
+  });
+  // 실제 카드는 자기 분류 빌딩으로, 나머지는 비율대로 섞어서
+  const ptr = lists.map(() => 0), wsum = DISTRICTS.reduce((a, d) => a + d.w, 0);
+  const take = b => { if (ptr[b] < lists[b].length) return lists[b][ptr[b]++]; const o = lists.findIndex((l, i) => ptr[i] < l.length); return o < 0 ? null : lists[o][ptr[o]++]; };
+  for (let i = 0; i < CARDS.length; i++) { const s = take(dOf(CARDS[i])); if (s) { s.ci = i; slots.push(s); } }
+  for (;;) { let r = rnd() * wsum, b = 0; while (r > DISTRICTS[b].w) { r -= DISTRICTS[b].w; b++; } const s = take(b); if (!s) break; slots.push(s); }
+  slots.forEach((s, i) => { s.scale = 1; s.color = i < realCount ? 2 : DISTRICTS[s.b].color; });
+  shellCount = slots.length;
+} else if (SHAPE === 'tree') {
+  // 지식의 나무: 뿌리 = 규격·법령, 큰 가지 = 분류, 잎 = 카드
+  const MIN = 0.105;
+  const qb = (a, c, b) => new THREE.QuadraticBezierCurve3(a, c, b);
+  const specs = TIER_SPEC;
+  const plan = [{ ...specs[TIER], off: V(0, 0, 0) }];
+  plan.forEach((spec, ti) => {
+    const T = { ...spec, roots: [], branches: [], tips: {}, lists: [], tipTop: {} };
+    // 1) 로컬 모양
+    T.trunk = new THREE.CatmullRomCurve3([V(0, -0.05, 0), V(0.05, 0.35, 0.02), V(-0.04, 0.75, -0.02), V(0.02, 1.18, 0.01)]);
+    for (let k = 0; k < 8; k++) {
+      const a = k / 8 * Math.PI * 2 + 0.3 + (rnd() - .5) * 0.3, r = 0.65 + rnd() * 0.45, w = (rnd() - .5) * 0.5;
+      const at = (f, y) => V(Math.cos(a + w * f) * r * f, y, Math.sin(a + w * f) * r * f);
+      T.roots.push(new THREE.CatmullRomCurve3([V(Math.cos(a) * 0.07, 0.06, Math.sin(a) * 0.07), at(0.3, -0.1), at(0.62, -0.2 - rnd() * 0.05), at(1, -0.34 - rnd() * 0.08)]));
+    }
+    const order = [0, 3, 1, 4, 2, 5];
+    DISTRICTS.forEach((D, b) => {
+      const on = spec.branches.includes(b);
+      const a = b / DISTRICTS.length * Math.PI * 2 + 0.5 + (rnd() - .5) * 0.3;
+      const base = T.trunk.getPoint(0.62 + order[b] * 0.07);
+      const len = 0.85 + D.w * 1.6;
+      const dir = V(Math.cos(a) * 0.86, 0.5 + rnd() * 0.15, Math.sin(a) * 0.86).normalize();
+      const end = base.clone().addScaledVector(dir, len);
+      const main = qb(base, base.clone().addScaledVector(dir, len * 0.5).add(V(0, 0.18, 0)), end);
+      const tips = [{ p: end, from: main.getPoint(0.55) }];
+      T.branches.push({ c: main, r: 0.035, b, ghost: !on });
+      [0.5, 0.72].forEach((t, j) => {
+        const s0 = main.getPoint(t), side = (j ? -1 : 1) * (0.5 + rnd() * 0.25);
+        const d2 = dir.clone().applyAxisAngle(V(0, 1, 0), side); d2.y += 0.35; d2.normalize();
+        const e2 = s0.clone().addScaledVector(d2, 0.38 + rnd() * 0.18);
+        T.branches.push({ c: qb(s0, s0.clone().addScaledVector(d2, 0.2).add(V(0, 0.05, 0)), e2), r: 0.02, b, ghost: !on });
+        tips.push({ p: e2, from: s0 });
+      });
+      tips.forEach(Tp => {
+        const d0 = Tp.p.clone().sub(Tp.from).normalize();
+        for (let k = 0; k < 3; k++) {
+          const d = d0.clone().add(V((rnd() - .5) * 1.4, rnd() * 0.7, (rnd() - .5) * 1.4)).normalize();
+          T.branches.push({ c: qb(Tp.p.clone().addScaledVector(d0, -0.06), Tp.p.clone().addScaledVector(d, 0.06), Tp.p.clone().addScaledVector(d, 0.14 + rnd() * 0.12)), r: 0.012, b, twig: true, ghost: !on });
+        }
+      });
+      T.tips[b] = tips; T.base = T.base || {}; T.base[b] = base;
+    });
+    // 2) 로컬 → 화면 위치 (크기·자리)
+    const done = new Set(), W = v => { if (!done.has(v)) { done.add(v); v.multiplyScalar(spec.sc).add(spec.off); } return v; };   // 같은 점을 두 번 옮기지 않게
+    const mv = c => { (c.points || [c.v0, c.v1, c.v2]).forEach(W); };
+    mv(T.trunk); T.roots.forEach(mv); T.branches.forEach(B => mv(B.c));
+    Object.values(T.tips).forEach(ts => ts.forEach(Tp => { W(Tp.p); W(Tp.from); })); Object.values(T.base).forEach(W);
+    // 3) 잎 자리 (켜진 가지만)
+    const wOn = spec.branches.reduce((s, b) => s + DISTRICTS[b].w, 0);
+    DISTRICTS.forEach((D, b) => {
+      const tips = T.tips[b]; T.tipTop[b] = tips[0].p.clone();
+      if (!spec.branches.includes(b)) { T.lists[b] = []; return; }
+      const cap = Math.round(spec.total * D.w / wOn), per = cap / tips.length, R = Math.cbrt(per * 0.0019 / Math.PI) + 0.06;
+      const pts = [], grid = new Map(), key = p => `${Math.floor(p.x / MIN)},${Math.floor(p.y / MIN)},${Math.floor(p.z / MIN)}`;
+      const ok = p => { const [x, y, z] = key(p).split(',').map(Number); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (let k = -1; k <= 1; k++) for (const o of grid.get(`${x + i},${y + j},${z + k}`) || []) if (o.distanceTo(p) < MIN) return false; return true; };
+      for (let t = 0; t < 60000 && pts.length < cap; t++) {
+        const Tp = tips[t % tips.length], u = V(rnd() * 2 - 1, rnd() * 2 - 1, rnd() * 2 - 1); if (u.lengthSq() > 1) continue;
+        const p = Tp.p.clone().add(V(u.x * R * 1.15, u.y * R * 0.8 + R * 0.25, u.z * R * 1.15));
+        if (!ok(p)) continue; (grid.get(key(p)) || grid.set(key(p), []).get(key(p))).push(p);
+        const n = p.clone().sub(Tp.from).normalize();
+        pts.push({ p, b, t: ti, q: new THREE.Quaternion().setFromUnitVectors(Zax, n).multiply(new THREE.Quaternion().setFromAxisAngle(Zax, rnd() * 6.28)), d: p.distanceTo(T.base[b]) });
+        if (p.y > T.tipTop[b].y) T.tipTop[b].y = p.y;
+      }
+      pts.sort((u, v) => u.d - v.d);
+      T.lists[b] = pts;
+    });
+    // 4) 이 나무의 잎 순서: 실제 카드 먼저, 나머지는 분류 비율대로
+    const ptr = DISTRICTS.map(() => 0), seq = [];
+    const take = b => { if (ptr[b] < T.lists[b].length) return T.lists[b][ptr[b]++]; const o = T.lists.findIndex((l, i) => ptr[i] < l.length); return o < 0 ? null : T.lists[o][ptr[o]++]; };
+    if (ti === plan.length - 1) for (let i = 0; i < CARDS.length; i++) { if (!spec.branches.includes(dOf(CARDS[i])) || !spec.tiers.includes(CARDS[i].tier || 'pro')) continue; const s = take(dOf(CARDS[i])); if (s) { s.real = true; s.ci = i; seq.push(s); } }
+    for (;;) { let r = rnd() * wOn, k = 0, b = spec.branches[0]; for (k = 0; k < spec.branches.length; k++) { b = spec.branches[k]; if (r <= DISTRICTS[b].w) break; r -= DISTRICTS[b].w; } const s = take(b); if (!s) break; seq.push(s); }
+    T.seq = seq; T.count = seq.length; TREES.push(T);
+  });
+  // 두 나무가 같이 자라게 섞기
+  const ix = TREES.map(() => 0);
+  for (;;) { let best = -1, bv = 2; TREES.forEach((T, i) => { if (ix[i] < T.seq.length) { const v = ix[i] / T.seq.length; if (v < bv) { bv = v; best = i; } } }); if (best < 0) break; slots.push(TREES[best].seq[ix[best]++]); }
+  slots.forEach(s => { s.scale = (0.85 + rnd() * 0.3) * Math.min(1, 0.55 + TREES[s.t].sc * 0.45); s.color = s.real ? 2 : DISTRICTS[s.b].color; });
+  shellCount = slots.length;
+} else {
+  const [x0, x1, y0, y1, z0, z1] = SH.box;
+  if (DATA) {
+    DATA.shell.forEach(a => slots.push({ p: V(a[0], a[1], a[2]), n: V(a[3], a[4], a[5]).normalize(), depth: 0, key: rnd() * 0.06 }));
+    DATA.inner.forEach(a => slots.push({ p: V(a[0], a[1], a[2]), depth: a[3], key: 10 + a[3] + rnd() * 0.06, inner: true }));
+  } else {
+  // 윤곽: 겉면에서 고르게 뽑음 (뿔·귀처럼 가는 곳도 빠지지 않게), 서로 0.15 이상 떨어지게
+  { const R = 0.15, hash = new Map(), kf = p => `${Math.floor(p.x / R)},${Math.floor(p.y / R)},${Math.floor(p.z / R)}`;
+    const far = p => { const [a, b, c] = kf(p).split(',').map(Number); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (let k = -1; k <= 1; k++) for (const o of hash.get(`${a + i},${b + j},${c + k}`) || []) if (o.distanceTo(p) < R) return false; return true; };
+    for (let t = 0; t < 900000; t++) { const p = V(x0 + rnd() * (x1 - x0), y0 + rnd() * (y1 - y0), z0 + rnd() * (z1 - z0)); const d = SDF(p);
+      if (d > -0.03 && d < -0.005 && far(p)) { (hash.get(kf(p)) || hash.set(kf(p), []).get(kf(p))).push(p); slots.push({ p, depth: -d, key: rnd() * 0.06 }); } } }
+  // 안쪽: 격자
+  for (let x = x0; x <= x1; x += S) for (let y = y0; y <= y1; y += S) for (let z = z0; z <= z1; z += S) {
+    const p = V(x + (rnd() - .5) * S * .6, y + (rnd() - .5) * S * .6, z + (rnd() - .5) * S * .6), d = SDF(p);
+    if (d < -SHELL) slots.push({ p, depth: -d, key: 10 - d + rnd() * 0.06, inner: true });
+  }
+  }
+  slots.sort((a, b) => a.key - b.key);
+  slots.forEach((s, i) => {
+    const q = new THREE.Quaternion();
+    if (!s.inner) {
+      shellCount++;
+      const n = s.n || grad(s.p); s.p.addScaledVector(n, s.depth + 0.015);
+      q.setFromUnitVectors(Zax, n).multiply(new THREE.Quaternion().setFromAxisAngle(Zax, rnd() * 6.28)).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler((rnd() - .5) * .4, (rnd() - .5) * .4, 0)));
+    } else q.setFromEuler(new THREE.Euler(rnd() * 6.28, rnd() * 6.28, rnd() * 6.28));
+    s.q = q; s.scale = 0.8 + rnd() * 0.35;
+    s.color = i < realCount ? 2 : (rnd() < 0.62 ? 0 : 1);   // 0 지침(하늘) · 1 지식(초록) · 2 실제 카드(노랑)
+  });
+}
+const MAX = slots.length;
+
+/* ---------------- 카드 그림: 빛나는 도면 조각 ---------------- */
+function cardTex(hex, seedN) {
+  const W = 160, H = 224, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
+  g.fillStyle = hex; g.globalAlpha = .10; g.fillRect(6, 6, W - 12, H - 12);           // 유리 같은 면
+  g.globalAlpha = 1; g.strokeStyle = hex; g.lineWidth = 4; g.shadowColor = hex; g.shadowBlur = 10;
+  g.strokeRect(8, 8, W - 16, H - 16);                                                  // 빛나는 테두리
+  g.shadowBlur = 0; g.lineWidth = 2; g.globalAlpha = .9;
+  g.beginPath(); g.moveTo(22, 30); g.lineTo(80, 30); g.stroke();                       // 제목 줄
+  g.globalAlpha = .45; g.lineWidth = 1.6;
+  g.beginPath(); g.moveTo(22, 44); g.lineTo(118, 44); g.moveTo(22, 54); g.lineTo(98, 54); g.stroke();
+  // 작은 도면 그림 (카드마다 조금씩 다르게)
+  g.globalAlpha = .85; g.lineWidth = 2; const cx = W / 2, cy = 130;
+  if (seedN % 3 === 0) { g.strokeRect(cx - 40, cy - 22, 80, 44); g.beginPath(); g.arc(cx - 22, cy, 8, 0, 6.3); g.arc(cx + 22, cy, 8, 0, 6.3); g.stroke(); }
+  else if (seedN % 3 === 1) { g.beginPath(); g.arc(cx, cy, 34, 0, 6.3); g.stroke(); g.beginPath(); g.arc(cx, cy, 14, 0, 6.3); g.stroke();
+    for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; g.beginPath(); g.arc(cx + Math.cos(a) * 25, cy + Math.sin(a) * 25, 3.5, 0, 6.3); g.stroke(); } }
+  else { g.beginPath(); g.moveTo(cx - 44, cy + 20); g.lineTo(cx - 44, cy - 10); g.lineTo(cx - 10, cy - 10); g.lineTo(cx - 10, cy - 26); g.lineTo(cx + 44, cy - 26); g.lineTo(cx + 44, cy + 20); g.closePath(); g.stroke(); }
+  g.globalAlpha = .5; g.lineWidth = 1.2; g.setLineDash([6, 4]); g.beginPath(); g.moveTo(cx - 56, cy); g.lineTo(cx + 56, cy); g.stroke(); g.setLineDash([]);
+  g.beginPath(); g.moveTo(cx - 40, 186); g.lineTo(cx + 40, 186); g.moveTo(cx - 40, 181); g.lineTo(cx - 40, 191); g.moveTo(cx + 40, 181); g.lineTo(cx + 40, 191); g.stroke();   // 치수선
+  // 귀퉁이 눈금
+  g.globalAlpha = 1; g.lineWidth = 3; [[8, 8, 1, 1], [W - 8, 8, -1, 1], [8, H - 8, 1, -1], [W - 8, H - 8, -1, -1]].forEach(([x, y, a, b]) => { g.beginPath(); g.moveTo(x, y + b * 18); g.lineTo(x, y); g.lineTo(x + a * 18, y); g.stroke(); });
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+
+/* ---------------- 장면 ---------------- */
+const stage = document.getElementById('stage');
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); }
+catch (e) { stage.innerHTML = '<div class="fallback">이 브라우저에서는 3D 를 그릴 수 없습니다.</div>'; throw e; }
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.outputColorSpace = THREE.SRGBColorSpace;
+stage.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0x0a1220, 4.2, 8.5);
+const cam = new THREE.PerspectiveCamera(36, 1, 0.1, 100); cam.position.copy(SH.cam);
+const controls = new OrbitControls(cam, renderer.domElement);
+controls.target.copy(SH.target); controls.enableDamping = true; controls.enablePan = false; controls.minDistance = 2.4;
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+controls.autoRotate = !reduce; controls.autoRotateSpeed = 0.6;
+
+const brain = new THREE.Group(); brain.rotation.y = SH.rotY; scene.add(brain);
+if (SHAPE === 'city' || SHAPE === 'tree') controls.maxPolarAngle = Math.PI * 0.49;   // 땅 밑으로 안 내려가게
+
+// 1) 윤곽 — 처음부터 보이는 실루엣 (두뇌·소 머리 = 겉면 점, 도시 = 땅 격자 + 빌딩 뼈대 + 이름표)
+const glowAdd = { transparent: true, blending: THREE.AdditiveBlending, depthWrite: false };
+const labels = [];
+function titleTex(cv, T, n) {
+  const g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height); g.textAlign = 'center';
+  const col = T.col || '#38d6f5';
+  g.strokeStyle = col; g.globalAlpha = .55; g.lineWidth = 3; g.strokeRect(6, 6, cv.width - 12, cv.height - 12); g.globalAlpha = 1;
+  g.font = '700 46px "IBM Plex Sans KR", sans-serif'; g.fillStyle = col; g.shadowColor = col; g.shadowBlur = 14; g.fillText(T.name, cv.width / 2, 64); g.shadowBlur = 0;
+  g.font = '400 34px "IBM Plex Mono", monospace'; g.fillStyle = '#e6eef8'; g.fillText(`카드 ${n} / ${T.count} · 가지 ${T.branches.filter(B => !B.ghost && !B.twig && B.r > 0.03).length}`, cv.width / 2, 118);
+  g.font = '400 28px "IBM Plex Sans KR", sans-serif'; g.fillStyle = '#a3b4cc'; g.fillText(T.id === 'max' ? '▲ ' + T.note : T.note, cv.width / 2, 162);
+}
+function labelTex(cv, d, n, line2) {
+  const g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height);
+  g.font = '600 44px "IBM Plex Sans KR", sans-serif'; g.textAlign = 'center'; g.fillStyle = d.color === 3 ? '#6f83a0' : d.color === 2 ? '#f1c232' : d.color ? '#5be38a' : '#38d6f5';
+  g.shadowColor = g.fillStyle; g.shadowBlur = 12; g.fillText(d.name, cv.width / 2, 52);
+  g.shadowBlur = 0; g.font = '400 34px "IBM Plex Mono", monospace'; g.fillStyle = '#a3b4cc'; if (n != null) g.fillText(n + '장', cv.width / 2, 100); else if (line2) { g.font = '400 30px "IBM Plex Sans KR", sans-serif'; g.fillText(line2, cv.width / 2, 100); }
+}
+if (SHAPE === 'city') {
+  const grid = new THREE.GridHelper(4.8, 24, 0x38d6f5, 0x1d3556); grid.material.transparent = true; grid.material.opacity = 0.35; brain.add(grid);
+  const lineMat = new THREE.LineBasicMaterial({ color: 0x38d6f5, opacity: 0.16, ...glowAdd });
+  DISTRICTS.forEach((D, b) => {
+    const hgt = 0.1 + D.floors * 0.17, box = new THREE.BoxGeometry(D.half * 2, hgt, D.half * 2);
+    const e = new THREE.LineSegments(new THREE.EdgesGeometry(box), lineMat); e.position.set(D.at[0], hgt / 2, D.at[1]); brain.add(e);
+    const pad = new THREE.Mesh(new THREE.PlaneGeometry(D.half * 2 + 0.16, D.half * 2 + 0.16), new THREE.MeshBasicMaterial({ color: D.color ? 0x5be38a : 0x38d6f5, opacity: 0.12, ...glowAdd }));
+    pad.rotation.x = -Math.PI / 2; pad.position.set(D.at[0], 0.002, D.at[1]); brain.add(pad);
+    const cv = document.createElement('canvas'); cv.width = 320; cv.height = 112; labelTex(cv, D, 0);
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, depthTest: false }));
+    sp.scale.set(0.62, 0.22, 1); sp.position.set(D.at[0], 0.25, D.at[1]); brain.add(sp);
+    labels.push({ cv, tex, sp, last: -1 });
+  });
+} else if (SHAPE === 'tree') {
+  // 땅 원판 + 나무마다 뿌리·줄기·가지 (실제 나무 모양 + 홀로그램), 잠긴 가지는 희미하게
+  const wide = TREES.length > 1, gx = wide ? -0.6 : 0, gr = wide ? 3.7 : 1.5 * Math.max(TREES[0].sc, 0.7);
+  const disc = new THREE.Mesh(new THREE.RingGeometry(0.05, gr, 64), new THREE.MeshBasicMaterial({ color: 0x38d6f5, opacity: 0.07, side: THREE.DoubleSide, ...glowAdd }));
+  disc.rotation.x = -Math.PI / 2; disc.position.set(gx, -0.26, 0); if (wide) disc.scale.set(1, 0.55, 1); brain.add(disc);
+  brain.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(new THREE.EllipseCurve(0, 0, gr, wide ? gr * 0.55 : gr).getPoints(100).map(p => V(p.x + gx, -0.26, p.y))), new THREE.LineBasicMaterial({ color: 0x38d6f5, opacity: 0.3, ...glowAdd })));
+  function barkTube(curve, r0, r1, flare, seg, rad, ph) {
+    const fr = curve.computeFrenetFrames(seg, false), pos = [], uv = [], idx = [];
+    for (let i = 0; i <= seg; i++) {
+      const t = i / seg, P = curve.getPointAt(t), N = fr.normals[i], B = fr.binormals[i];
+      const base = (r0 + (r1 - r0) * Math.pow(t, 0.8)) * (1 + flare * Math.exp(-t * 9));
+      for (let j = 0; j <= rad; j++) {
+        const a = j / rad * Math.PI * 2;
+        const r = base * (1 + 0.10 * Math.sin(a * 7 + t * 11 + ph) + 0.06 * Math.sin(t * 41 + a * 3 + ph) + 0.04 * Math.sin(a * 13 - t * 23));
+        const d = N.clone().multiplyScalar(Math.cos(a)).addScaledVector(B, Math.sin(a));
+        pos.push(P.x + d.x * r, P.y + d.y * r, P.z + d.z * r); uv.push(j / rad, t);
+      }
+    }
+    for (let i = 0; i < seg; i++) for (let j = 0; j < rad; j++) { const a = i * (rad + 1) + j, b = a + rad + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setIndex(idx); g.computeVertexNormals(); return g;
+  }
+  const holo = (col, base, lenScale, dim) => {
+    const m = new THREE.ShaderMaterial({
+      uniforms: { uColor: { value: new THREE.Color(col) }, uTime: { value: 0 }, uBase: { value: base }, uLen: { value: lenScale }, uDim: { value: dim } },
+      vertexShader: `varying vec3 vN; varying vec3 vV; varying vec2 vUv; varying float vY;
+        void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position,1.0); vY = w.y; vec4 mv = viewMatrix * w; vV = mv.xyz; vN = normalize(normalMatrix * normal); gl_Position = projectionMatrix * mv; }`,
+      fragmentShader: `uniform vec3 uColor; uniform float uTime; uniform float uBase; uniform float uLen; uniform float uDim; varying vec3 vN; varying vec3 vV; varying vec2 vUv; varying float vY;
+        void main(){
+          float fres = pow(1.0 - abs(dot(normalize(vN), normalize(-vV))), 2.2);
+          float groove = sin(vUv.x * 6.2832 * 9.0 + sin(vUv.y * 18.0) * 1.2 + vUv.y * 4.0);
+          float bark = smoothstep(0.82, 1.0, abs(groove));
+          float rings = smoothstep(0.96, 1.0, sin(vUv.y * 90.0 * uLen + sin(vUv.x * 25.0)));
+          float flow = smoothstep(0.88, 1.0, fract(vUv.y * 1.6 - uTime * 0.35 + uBase)) * step(0.5, uDim);
+          float scan = smoothstep(0.985, 1.0, sin(vY * 22.0 - uTime * 3.0));
+          float a = 0.05 + fres * 0.85 + bark * 0.30 + rings * 0.10 + flow * bark * 0.9 + flow * 0.12 + scan * 0.25;
+          vec3 c = uColor * (0.55 + fres * 0.9) + vec3(0.85, 1.0, 1.0) * (flow * bark * 0.7 + scan * 0.3);
+          gl_FragColor = vec4(c, a * uDim);
+        }`,
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+    holoMats.push(m); return m;
+  };
+  const addBark = (curve, r0, r1, flare, col, seg, rad, len, dim = 1) => brain.add(new THREE.Mesh(barkTube(curve, r0, r1, flare, seg, rad, rnd() * 6.28), holo(col, rnd(), len, dim)));
+  const sprite = (cv, w, h, pos) => { const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, depthTest: false })); sp.scale.set(w, h, 1); sp.position.copy(pos); brain.add(sp); return { sp, tex: t }; };
+  TREES.forEach((T, ti) => {
+    const s = T.sc;
+    addBark(T.trunk, 0.13 * s, 0.055 * s, 0.9, 0x38d6f5, 80, 28, 1.2);
+    T.roots.forEach(c => addBark(c, 0.045 * s, 0.006 * s, 0.2, 0xf1c232, 40, 12, 0.8));
+    T.branches.forEach(B => {
+      const col = B.ghost ? 0x6f83a0 : DISTRICTS[B.b].color ? 0x5be38a : 0x38d6f5, dim = B.ghost ? 0.4 : 1;
+      if (B.twig) addBark(B.c, 0.012 * s, 0.003 * s, 0, col, 10, 6, 0.2, dim);
+      else if (B.r > 0.03) addBark(B.c, 0.06 * s, 0.014 * s, 0.25, col, 48, 16, 1.0, dim);
+      else addBark(B.c, 0.03 * s, 0.008 * s, 0.15, col, 28, 10, 0.5, dim);
+    });
+    // 가지 이름표 (켜진 가지 = 분류·장수 / 잠긴 가지 = 준비 중)
+    DISTRICTS.forEach((D, b) => {
+      const on = T.branches.some(B => B.b === b && !B.ghost);
+      if (!on && TIER !== 'basic') return;
+      const cv = document.createElement('canvas'); cv.width = 320; cv.height = 112;
+      if (on) labelTex(cv, D, 0); else labelTex(cv, { name: '준비 중', color: 3 }, null, '');
+      const L = sprite(cv, 0.62 * Math.max(s, 0.8), 0.22 * Math.max(s, 0.8), T.tipTop[b].clone().add(V(0, 0.12, 0)));
+      if (on) labels.push({ cv, ...L, last: -1, t: ti, b });
+    });
+    // 나무 제목 (위)
+    const cv = document.createElement('canvas'); cv.width = 520; cv.height = 190;
+    const topY = Math.max(...Object.values(T.tipTop).map(p => p.y)) + 0.45 * s + 0.12;
+    const tw = wide ? 1.05 + 0.25 * s : 1.25;
+    const L = sprite(cv, tw, tw * 190 / 520, V(T.off.x, topY, T.off.z)); T.topY = topY;
+    titleLabels.push({ cv, ...L, t: ti, last: -1 }); titleTex(cv, T, 0);
+  });
+  if (GRAPH) {   // 뿌리 끝 = 실제 기준(많이 쓰인 순서)
+    const T = TREES[TREES.length - 1], stds = Object.keys(GRAPH.used).filter(k => GRAPH.used[k] > 0).sort((a, b) => GRAPH.used[b] - GRAPH.used[a]);
+    T.roots.forEach((c, k) => { const id = stds[k]; if (!id) return; const tip = c.getPoint(1).clone(); ROOTS[id] = tip;
+      const cv = document.createElement('canvas'); cv.width = 360; cv.height = 70; const g = cv.getContext('2d'); g.textAlign = 'center';
+      g.font = '600 34px "IBM Plex Mono", monospace'; g.fillStyle = '#f1c232'; g.shadowColor = '#f1c232'; g.shadowBlur = 10; g.fillText(id, 180, 46);
+      sprite(cv, 0.62 * Math.max(T.sc, 0.8), 0.12 * Math.max(T.sc, 0.8), tip.clone().add(V(0, -0.07, 0))); });
+    // 뿌리에 이름이 없는 기준은 가장 가까운 뿌리를 같이 씀
+    stds.slice(T.roots.length).forEach((id, k) => { ROOTS[id] = T.roots[k % T.roots.length].getPoint(1).clone(); });
+  }
+  maxT = TREES.findIndex(T => T.id === 'max');
+  if (maxT >= 0) {
+    const cv = document.createElement('canvas'); cv.width = 64; cv.height = 88; const g = cv.getContext('2d');
+    g.strokeStyle = '#ff8a7a'; g.shadowColor = '#ff6b5e'; g.shadowBlur = 12; g.lineWidth = 5; g.strokeRect(10, 10, 44, 68);
+    g.fillStyle = 'rgba(255,107,94,.25)'; g.fillRect(10, 10, 44, 68);
+    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
+    for (let k = 0; k < 14; k++) {
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+      sp.scale.set(0.07, 0.096, 1); sp.visible = false; brain.add(sp); SPARKS.push({ sp, ph: k / 14 + rnd() * 0.05, lu: 1 });
+    }
+  }
+  const rootCv = document.createElement('canvas'); rootCv.width = 320; rootCv.height = 112; labelTex(rootCv, { name: '뿌리 · 규격·법령', color: 2 }, null);
+  const rT = TREES[TREES.length - 1]; sprite(rootCv, 0.8, 0.28, V(rT.off.x + 1.35 * rT.sc, 0.35 * rT.sc, 0.9));
+} else if (DATA) {
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(DATA.dots), 3));
+  brain.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0x38d6f5, size: 0.012, opacity: 0.42, ...glowAdd })));
+} else {
+  const N = 6000, pos = new Float32Array(N * 3), [x0, x1, y0, y1, z0, z1] = SH.box; let k = 0, guard = 0;
+  while (k < N && guard++ < 600000) { const p = V(x0 + rnd() * (x1 - x0), y0 + rnd() * (y1 - y0), z0 + rnd() * (z1 - z0)); const d = SDF(p);
+    if (Math.abs(d) < 0.012) { pos.set([p.x, p.y, p.z], k * 3); k++; } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos.subarray(0, k * 3), 3));
+  brain.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0x38d6f5, size: 0.012, opacity: 0.42, ...glowAdd })));
+}
+// 소 눈: 카드가 찰수록 밝아짐
+const eyes = [];
+if (SHAPE === 'cow') {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 128; const g = cv.getContext('2d');
+  const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,225,215,1)'); gr.addColorStop(.25, 'rgba(255,90,78,.95)'); gr.addColorStop(1, 'rgba(255,90,78,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  const t = new THREE.CanvasTexture(cv);
+  (DATA && DATA.eyes ? DATA.eyes.map(a => V(...a)) : EYE).forEach(e => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, ...glowAdd, opacity: 0.2 })); s.position.copy(e); s.scale.setScalar(0.3); brain.add(s); eyes.push(s); });
+}
+
+// 2) 카드 메시: 테두리/안쪽 × 지침/지식/실제
+const COLORS = ['#38d6f5', '#5be38a', '#f1c232'];
+const geo = new THREE.PlaneGeometry(0.105, 0.147);
+const layerMats = [[], []];
+const meshes = [];
+for (let layer = 0; layer < 2; layer++) for (let c = 0; c < 3; c++) {
+  const mat = new THREE.MeshBasicMaterial({ map: cardTex(COLORS[c], layer * 3 + c), transparent: true, opacity: layer ? 0.5 : 0.9, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false, fog: true });
+  layerMats[layer].push(mat);
+  const m = new THREE.InstancedMesh(geo, mat, MAX); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  m.frustumCulled = false; m.boundingSphere = new THREE.Sphere(V(0, 0, 0), 3); brain.add(m); meshes.push(m);
+}
+const slotMesh = [], slotIdx = [], back = meshes.map(() => []), used = meshes.map(() => 0);
+slots.forEach((s, i) => { const m = (i < shellCount ? 0 : 3) + s.color; slotMesh[i] = m; slotIdx[i] = used[m]; back[m][used[m]] = i; used[m]++; });
+meshes.forEach((m, k) => { m.count = used[k]; });
+const ZERO = new THREE.Matrix4().makeScale(0, 0, 0), M = new THREE.Matrix4(), tP = V(0, 0, 0), tQ = new THREE.Quaternion(), tS = V(0, 0, 0);
+for (let i = 0; i < MAX; i++) meshes[slotMesh[i]].setMatrixAt(slotIdx[i], ZERO);
+const place = (i, p, q, s) => { tS.setScalar(s); M.compose(p, q, tS); meshes[slotMesh[i]].setMatrixAt(slotIdx[i], M); };
+const hide = i => meshes[slotMesh[i]].setMatrixAt(slotIdx[i], ZERO);
+const dirty = () => meshes.forEach(m => (m.instanceMatrix.needsUpdate = true));
+
+// 3) 신경망 선 — 가까운 카드끼리 (둘 다 붙으면 켜짐)
+const edges = [];
+{ const R = S * 1.55, cell = new Map(), keyOf = p => `${Math.floor(p.x / R)},${Math.floor(p.y / R)},${Math.floor(p.z / R)}`;
+  slots.forEach((s, i) => { const k = keyOf(s.p); (cell.get(k) || cell.set(k, []).get(k)).push(i); });
+  slots.forEach((s, i) => {
+    const cx = Math.floor(s.p.x / R), cy = Math.floor(s.p.y / R), cz = Math.floor(s.p.z / R), near = [];
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++)
+      for (const j of cell.get(`${cx + a},${cy + b},${cz + c}`) || []) if (j > i) { const d = s.p.distanceTo(slots[j].p); if (d < R) near.push([d, j]); }
+    near.sort((u, v) => u[0] - v[0]).slice(0, 2).forEach(([, j]) => edges.push([i, j]));
+  });
+  edges.sort((u, v) => Math.max(u[0], u[1]) - Math.max(v[0], v[1]));
+}
+const ePos = new Float32Array(edges.length * 6), eAt = new Int32Array(edges.length);
+edges.forEach(([i, j], k) => { ePos.set([slots[i].p.x, slots[i].p.y, slots[i].p.z, slots[j].p.x, slots[j].p.y, slots[j].p.z], k * 6); eAt[k] = Math.max(i, j); });
+const eGeo = new THREE.BufferGeometry(); eGeo.setAttribute('position', new THREE.BufferAttribute(ePos, 3)); eGeo.setDrawRange(0, 0);
+const eMat = new THREE.LineBasicMaterial({ color: 0x38d6f5, transparent: true, opacity: 0.17, blending: THREE.AdditiveBlending, depthWrite: false, fog: true });
+brain.add(new THREE.LineSegments(eGeo, eMat));
+let edgeN = 0;
+function syncEdges(settled) { while (edgeN < edges.length && eAt[edgeN] < settled) edgeN++; while (edgeN > 0 && eAt[edgeN - 1] >= settled) edgeN--; eGeo.setDrawRange(0, edgeN * 2); }
+
+/* ---------------- 날아와 붙기 ---------------- */
+let shown = 0; const flying = new Map(); const DUR = 1.0;
+function addCards(k, spread) {
+  const now = performance.now() / 1000, n = Math.min(k, MAX - shown), gap = n > 1 ? Math.min(0.03, (spread ?? 1.2) / n) : 0;
+  for (let j = 0; j < n; j++) {
+    const i = shown + j, s = slots[i], dir = s.p.clone().normalize();
+    const from = SHAPE === 'city' || SHAPE === 'tree' ? s.p.clone().add(V((rnd() - .5) * 2, 2.6 + rnd() * 1.5, (rnd() - .5) * 2))
+      : dir.multiplyScalar(3.4 + rnd() * 1.4).add(V((rnd() - .5), 0.8 + rnd(), (rnd() - .5)));
+    flying.set(i, { t0: now + j * gap, from, fq: new THREE.Quaternion().setFromEuler(new THREE.Euler(rnd() * 6, rnd() * 6, rnd() * 6)) }); hide(i);
+  }
+  shown += n; dirty(); ui();
+}
+function setCount(n) {
+  n = Math.max(0, Math.min(MAX, n | 0));
+  if (n > shown) addCards(n - shown, 1.6);
+  else { for (let i = n; i < shown; i++) { flying.delete(i); hide(i); } shown = n; dirty(); ui(); }
+}
+const ease = t => 1 - Math.pow(1 - t, 3);
+function stepFlying(now) {
+  for (const [i, f] of flying) {
+    const s = slots[i], t = (now - f.t0) / DUR; if (t < 0) continue;
+    if (t >= 1) { place(i, s.p, s.q, s.scale); flying.delete(i); continue; }
+    const e = ease(t); tP.lerpVectors(f.from, s.p, e); tP.y += Math.sin(Math.PI * t) * 0.3; tQ.slerpQuaternions(f.fq, s.q, e);
+    place(i, tP, tQ, s.scale * (1.6 - 0.6 * e));   // 크게 빛나며 와서 제자리 크기로
+  }
+  if (flying.size && Math.random() < 0.2) syncGraph();
+  let settled = shown; for (const i of flying.keys()) settled = Math.min(settled, i);
+  syncEdges(settled); dirty();
+}
+
+/* ---------------- 글자·조작 ---------------- */
+const $ = id => document.getElementById(id), slider = $('slider'); slider.max = MAX;
+$('ttl').textContent = ''; $('ttl').append(SH.title[0], document.createElement('br')); { const em = document.createElement('em'); em.textContent = SH.title[1]; $('ttl').append(em); }
+$('sub').textContent = SH.sub; document.title = '무카트리 — ' + SH.name;
+document.querySelectorAll('.shapes a').forEach(a => { if (a.dataset.s === SHAPE) a.setAttribute('aria-current', 'page'); });
+if (SHAPE === 'city' || SHAPE === 'tree') $('cut').hidden = true;
+if (SHAPE === 'tree') { $('tiers').hidden = false; document.querySelectorAll('#tiers a, .shapes a').forEach(a => { if (a.dataset.t === TIER) a.setAttribute('aria-current', 'page'); }); }
+$('max').textContent = MAX.toLocaleString('ko-KR'); $('shellMark').style.left = (shellCount / MAX * 100) + '%';
+/* ---------------- 카드 그래프: 실제 카드 사이 연결선 · 중심 카드 · 선택 강조 ---------------- */
+const cardSlot = {};   // 카드 번호 → 자리 번호
+slots.forEach((s, i) => { const c = s.ci ?? (SHAPE === 'brain' || SHAPE === 'cow' ? (i < CARDS.length ? i : -1) : -1); if (c >= 0) { s.ci = c; cardSlot[c] = i; } });
+// 최근 자란 잎 — 저장소 docs/LOG.md (덧붙이기만 하는 성장 기록). 나무 화면에서만, 누르면 그 카드로
+if (SHAPE === 'tree' && GROW_LOG.length) {
+  const TC = { basic: 'var(--sky)' };
+  const idx = Object.fromEntries(CARDS.map((c, i) => [c.id, i]));
+  const rows = GROW_LOG.filter(r => r.kind !== '점검').slice(0, 6);
+  $('growList').replaceChildren();
+  rows.forEach(r => {
+    const li = document.createElement('li'), b = document.createElement('button'), ci = idx[r.id];
+    b.type = 'button'; b.title = r.note;
+    { const sp = document.createElement('span'), kb = document.createElement('b'); sp.textContent = String(r.date).slice(5); kb.textContent = r.kind; kb.style.color = TC[r.tier] || 'var(--ink-3)'; b.append(sp, kb, document.createElement('i')); }
+    b.querySelector('i').textContent = (r.id !== '-' ? r.id + ' · ' : '') + r.note;
+    b.onclick = () => { if (ci != null && cardSlot[ci] != null) { if (shown <= cardSlot[ci]) setCount(cardSlot[ci] + 1); showInfo(cardSlot[ci]); } };
+    li.append(b); $('growList').append(li);
+  });
+  $('growMore').textContent = `성장 기록 ${GROW_LOG.length}줄`;
+  $('grow').hidden = false;
+}
+function cardOf(i) { return slots[i] && slots[i].ci != null ? slots[i].ci : -1; }
+const linkPairs = [];
+CARDS.forEach((c, a) => (c.li || []).forEach(b => { if (a < b || !(CARDS[b].li || []).includes(a)) if (cardSlot[a] != null && cardSlot[b] != null) linkPairs.push([cardSlot[a], cardSlot[b]]); }));
+const linkGeo = new THREE.BufferGeometry(); linkGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(Math.max(1, linkPairs.length) * 6), 3));
+const linkLines = new THREE.LineSegments(linkGeo, new THREE.LineBasicMaterial({ color: 0xffd76a, opacity: 0.85, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+linkLines.frustumCulled = false; brain.add(linkLines);
+const hiGeo = new THREE.BufferGeometry(); hiGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(400 * 6), 3)); hiGeo.setDrawRange(0, 0);
+const hiLines = new THREE.LineSegments(hiGeo, new THREE.LineBasicMaterial({ color: 0xffffff, opacity: 0.95, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+hiLines.frustumCulled = false; brain.add(hiLines);
+// 중심 카드: 크게 + 빛 고리
+const coreHalo = []; let selRing = null;
+{ const cv = document.createElement('canvas'); cv.width = cv.height = 128; const g = cv.getContext('2d');
+  const gr = g.createRadialGradient(64, 64, 8, 64, 64, 64); gr.addColorStop(0, 'rgba(241,194,50,.0)'); gr.addColorStop(.55, 'rgba(241,194,50,.55)'); gr.addColorStop(.7, 'rgba(255,240,180,.9)'); gr.addColorStop(1, 'rgba(241,194,50,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(cv);
+  CARDS.forEach((c, ci) => { if (!c.core || cardSlot[ci] == null) return; const s = slots[cardSlot[ci]]; s.scale *= 1.55;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); sp.scale.setScalar(0.2); sp.material.opacity = 0.7; sp.position.copy(s.p); sp.visible = false; brain.add(sp); coreHalo.push({ sp, slot: cardSlot[ci] }); });
+  selRing = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false })); selRing.scale.setScalar(0.3); selRing.visible = false; brain.add(selRing); }
+function syncGraph() {
+  const pos = linkGeo.attributes.position.array; let n = 0;
+  linkPairs.forEach(([a, b]) => { if (a < shown && b < shown && !flying.has(a) && !flying.has(b)) { const p = slots[a].p, q = slots[b].p; pos.set([p.x, p.y, p.z, q.x, q.y, q.z], n * 6); n++; } });
+  linkGeo.attributes.position.needsUpdate = true; linkGeo.setDrawRange(0, n * 2);
+  coreHalo.forEach(H => (H.sp.visible = H.slot < shown && !flying.has(H.slot)));
+}
+let hiSel = -1;
+function highlight(i, ci) {
+  hiSel = i; const pos = hiGeo.attributes.position.array; let n = 0;
+  if (i >= 0 && ci >= 0) {
+    const p = slots[i].p;
+    (CARDS[ci].li || []).forEach(j => { const sj = cardSlot[j]; if (sj != null && sj < shown) { const q = slots[sj].p; pos.set([p.x, p.y, p.z, q.x, q.y, q.z], n * 6); n++; } });
+    (CARDS[ci].uses || []).forEach(u => { const r = ROOTS[u]; if (r) { pos.set([p.x, p.y, p.z, r.x, r.y, r.z], n * 6); n++; } });
+    // 이 카드를 가리키는 카드도
+    CARDS.forEach((c, j) => { if ((c.li || []).includes(ci) && !(CARDS[ci].li || []).includes(j)) { const sj = cardSlot[j]; if (sj != null && sj < shown) { const q = slots[sj].p; pos.set([p.x, p.y, p.z, q.x, q.y, q.z], n * 6); n++; } } });
+  }
+  hiGeo.attributes.position.needsUpdate = true; hiGeo.setDrawRange(0, n * 2);
+  if (selRing) { selRing.visible = i >= 0; if (i >= 0) selRing.position.copy(slots[i].p); }
+}
+function ui() {
+  syncGraph();
+  $('n').textContent = shown.toLocaleString('ko-KR'); slider.value = shown;
+  const p = shown / MAX * 100; $('fill').style.width = p + '%'; $('pct').textContent = Math.floor(p) + '%';
+  if (SHAPE === 'city') {
+    const cnt = DISTRICTS.map(() => 0), top = DISTRICTS.map(() => 0);
+    for (let i = 0; i < shown; i++) { const s = slots[i]; cnt[s.b]++; top[s.b] = Math.max(top[s.b], s.floor + 1); }
+    labels.forEach((L, b) => { if (L.last !== cnt[b]) { L.last = cnt[b]; labelTex(L.cv, DISTRICTS[b], cnt[b]); L.tex.needsUpdate = true; L.sp.position.y = 0.1 + top[b] * 0.17 + 0.2; } });
+    const hi = Math.max(...top), who = DISTRICTS[top.indexOf(hi)];
+    $('phase').textContent = shown === 0 ? '대기' : shown < MAX ? `층 올리는 중 · 최고 ${who.name} ${hi}층` : `완성 · 최고 ${who.name} ${hi}층`;
+  } else if (SHAPE === 'tree') {
+    const cnt = TREES.map(() => DISTRICTS.map(() => 0)), tot = TREES.map(() => 0);
+    for (let i = 0; i < shown; i++) { const s = slots[i]; cnt[s.t][s.b]++; tot[s.t]++; }
+    labels.forEach(L => { const n = cnt[L.t][L.b]; if (L.last !== n) { L.last = n; labelTex(L.cv, DISTRICTS[L.b], n); L.tex.needsUpdate = true; } });
+    sparkOn = maxT >= 0 && tot[maxT] >= TREES[maxT].count * 0.3;
+    titleLabels.forEach(L => { if (L.last !== tot[L.t]) { L.last = tot[L.t]; titleTex(L.cv, TREES[L.t], tot[L.t]); L.tex.needsUpdate = true; } });
+    $('phase').textContent = shown === 0 ? '대기' : TREES.map(T => `${T.id.toUpperCase()} ${tot[TREES.indexOf(T)]}/${T.count}`).join(' · ');
+  } else {
+    $('phase').textContent = shown === 0 ? '대기' : shown < shellCount ? `① 윤곽 잇는 중 ${Math.round(shown / shellCount * 100)}%`
+      : shown < MAX ? `② 안쪽 채우는 중 ${Math.round((shown - shellCount) / (MAX - shellCount) * 100)}%` : '③ 완성';
+  }
+  eyes.forEach(e => (e.material.opacity = 0.15 + 0.85 * Math.min(1, shown / MAX)));
+}
+let playing = false, acc = 0; const playBtn = $('play');
+function setPlay(v) { playing = v && shown < MAX; playBtn.textContent = playing ? '❚❚ 멈춤' : '▶ 자동으로 쌓기'; }
+playBtn.onclick = () => setPlay(!playing);
+$('add1').onclick = () => { setPlay(false); addCards(1); };
+$('add50').onclick = () => { setPlay(false); addCards(50, 1.0); };
+slider.oninput = () => { setPlay(false); setCount(+slider.value); };
+const spinBtn = $('spin'); spinBtn.setAttribute('aria-pressed', String(controls.autoRotate));
+spinBtn.onclick = () => { controls.autoRotate = !controls.autoRotate; spinBtn.setAttribute('aria-pressed', String(controls.autoRotate)); };
+const cutBtn = $('cut'); let autoCut = true;
+function setCut(v) { layerMats[0].forEach(m => (m.opacity = v ? 0.14 : 0.9)); layerMats[1].forEach(m => (m.opacity = v ? 0.8 : 0.5)); cutBtn.setAttribute('aria-pressed', String(v)); }
+cutBtn.onclick = () => { autoCut = false; setCut(cutBtn.getAttribute('aria-pressed') !== 'true'); };
+$('reset').onclick = () => { setCut(false); autoCut = true; setCount(0); setPlay(true); };
+
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(); let down = null;
+function pick(e) {
+  const r = renderer.domElement.getBoundingClientRect(); ptr.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+  ray.setFromCamera(ptr, cam); const h = ray.intersectObjects(meshes)[0]; if (!h) return -1;
+  const i = back[meshes.indexOf(h.object)][h.instanceId]; return i < shown && !flying.has(i) ? i : -1;
+}
+renderer.domElement.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
+renderer.domElement.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && !e.buttons) renderer.domElement.classList.toggle('hot', pick(e) >= 0); });
+renderer.domElement.addEventListener('pointerup', e => { if (!down) return; const mv = Math.hypot(e.clientX - down[0], e.clientY - down[1]); down = null; if (mv > 6) return; const i = pick(e); if (i >= 0) showInfo(i); });
+function showInfo(i) {
+  const where = SHAPE === 'tree' ? '잎' : SHAPE === 'city' ? '층' : i < shellCount ? '윤곽' : '안쪽';
+  const ci = cardOf(i);
+  if (ci >= 0) { const c = CARDS[ci];
+    $('iK').textContent = `${c.core ? '★ 중심 카드 · ' : ''}${c.k} · 연결 ${c.deg || 0}`; $('iQ').textContent = c.title && c.kind === 'knowledge' ? `${c.title} — ${c.q}` : c.q; $('iA').textContent = c.a;
+    const ln = (c.li || []).map(j => CARDS[j].title).join(', '), us = (c.uses || []).map(u => GRAPH ? GRAPH.standards[u] || u : u).join(', ');
+    $('iS').textContent = [c.s && c.kind === 'knowledge' ? '근거 · ' + c.s : '', ln ? '연결 · ' + ln : '', us ? '기준 · ' + us : ''].filter(Boolean).join('\n');
+    highlight(i, ci); }
+  else { $('iK').textContent = `#${i + 1} · ${slots[i].color ? '지식' : '지침'} 자리 · ${where}`; $('iQ').textContent = '앞으로 모일 카드 자리';
+    $('iA').textContent = `지금 실제 카드는 ${realCount}장${fromJson ? '' : ' (예시)'}입니다. 이 조각은 카드가 쌓일 자리를 미리 보여 줍니다.`; $('iS').textContent = ''; }
+  $('info').hidden = false;
+}
+$('infoX').onclick = () => { $('info').hidden = true; highlight(-1); };
+
+/* ---------------- 그리기 ---------------- */
+function size() {
+  const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
+  const tv = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)), th = tv * cam.aspect, dist = Math.max(SH.fitH / tv, SH.fitW / th, 4.6);
+  const dir = cam.position.clone().sub(controls.target).normalize(); cam.position.copy(controls.target).addScaledVector(dir, dist);
+  controls.maxDistance = Math.max(9, dist * 1.6); scene.fog.near = dist - 1.4; scene.fog.far = dist + 3.2;
+}
+new ResizeObserver(size).observe(stage); size();
+let last = performance.now() / 1000;
+function tick() {
+  const now = performance.now() / 1000, dt = Math.min(0.1, now - last); last = now;
+  if (playing) {
+    const rate = shown < shellCount ? 30 + shown * 0.1 : 60 + (shown - shellCount) * 0.12;
+    acc += rate * dt; const k = acc | 0; if (k > 0) { acc -= k; addCards(k, 0.15); }
+    if (autoCut && shown >= shellCount && shown < MAX && cutBtn.getAttribute('aria-pressed') !== 'true') setCut(true);
+    if (shown >= MAX) { setPlay(false); if (autoCut) setTimeout(() => setCut(false), 1800); }
+  }
+  if (SPARKS.length) { const T = TREES[maxT];
+    SPARKS.forEach(S => { const u = (now * 0.22 + S.ph) % 1;
+      if (u < S.lu) { const L = T.seq[(rnd() * T.seq.length) | 0]; S.x = L.p.x + (rnd() - .5) * 0.1; S.y = L.p.y; S.z = L.p.z + (rnd() - .5) * 0.1; }
+      S.lu = u; S.sp.visible = sparkOn; S.sp.position.set(S.x, S.y + u * 0.55 * T.sc, S.z); S.sp.material.opacity = Math.sin(u * Math.PI) * 0.9; }); }
+  holoMats.forEach(m => (m.uniforms.uTime.value = now)); stepFlying(now); controls.update(); renderer.render(scene, cam); requestAnimationFrame(tick);
+}
+ui();
+const q0 = new URLSearchParams(location.search);
+if (q0.has('n')) setCount(+q0.get('n'));
+else { addCards(realCount, 1.0); if (!reduce) setTimeout(() => setPlay(true), 1400); else setCount(MAX); }
+requestAnimationFrame(tick);
+window.__brain = { showInfo, cardSlot, setCount, setCut, MAX, shellCount, get shown() { return shown; } };
+</script>
+</body>
+</html>

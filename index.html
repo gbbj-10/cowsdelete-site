@@ -107,8 +107,8 @@
 .adband .slot{min-height:96px;border:1px dashed #556070;border-radius:6px;display:grid;place-items:center;color:#7d8794;font-size:14px;background:repeating-linear-gradient(45deg,#121821 0 8px,#0f141c 8px 16px)}
 .adband .slot.filled{background:none;border:0;min-height:0}
 .adband .disc{font-size:12px;color:var(--ink-3);margin:8px 0 0}
-/* 도구 서랍: 2열, 무카 CAD 외에는 준비중 */
-.tools{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(2,auto);gap:14px}
+/* 도구 서랍: 2열 */
+.tools{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,auto);gap:14px}
 .tool{position:relative;display:grid;grid-template-columns:auto 1fr;gap:6px 16px;align-items:start;padding:20px 22px;border:1px solid var(--line);border-radius:var(--r);background:var(--plate);text-decoration:none;color:inherit;min-height:118px}
 .tool .no{grid-row:span 2;font:600 13px var(--cmd);color:var(--ink-3);border:1px solid var(--line);border-radius:6px;padding:4px 7px;line-height:1}
 .tool h3{margin:0;font-size:19px;letter-spacing:-.02em;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -216,12 +216,14 @@ a.tool.ask:hover{border-color:var(--note)}
 
 <section class="sec" id="tools"><div class="wrap">
   <h2>카우스 소거법 도구함</h2>
-  <p class="sub">영상에서 만든 업무 자동화 도구를 이 칸에 하나씩 채웁니다. 지금은 무카 CAD와 엔지니어 갤러리가 열려 있고, 빈칸은 연구 중입니다.</p>
+  <p class="sub">영상에서 만든 업무 자동화 도구를 이 칸에 하나씩 채웁니다. 지금은 무카 CAD, 무카트리, 엔지니어 갤러리가 열려 있고, 빈칸은 연구 중입니다.</p>
   <div class="tools">
     <a class="tool live" href="/mucca/"><span class="no">01</span><h3>무카 CAD <span class="st">베타 운영 중</span></h3><p>말로 시키면 그려 주는 브라우저 2D 캐드. 오토캐드 단축키 그대로, DXF 주고받기.</p><span class="go">열기</span></a>
-    <a class="tool live gal" href="/board/"><span class="no">02</span><h3>엔지니어 갤러리 <span class="st">자유게시판</span></h3><p>기계·건축·전기·플랜트·CAD 엔지니어끼리 이야기하는 곳. 유머와 고민 상담까지, 추천 많은 글은 맨 위에 걸립니다.</p><span class="go">열기</span></a>
-    <a class="tool fun" href="https://meetcal.co.kr" target="_blank" rel="noopener"><span class="no">03</span><h3>심심풀이 <span class="st">사주 보기</span></h3><p>일하다 머리 식히고 싶을 때, 심심하면 사주 보고 가세요. 생년월일로 나와 잘 맞는 사람을 재미로 알아봅니다.</p><span class="go">열기 ↗</span></a>
-    <a class="tool ask" href="#contact"><span class="no">04</span><h3>새로운 도구 연구 중 <span class="st">아이디어 받는 중</span></h3><p>있었으면 하는 도구를 문의로 알려 주시면 다음 도구 후보가 됩니다.</p></a>
+    <a class="tool live" href="/tree/"><span class="no">02</span><h3>무카트리 <span class="st">BASIC 공개</span></h3><p>제도·설계 일을 AI와 할 때 쓰는 지침 카드를 나무처럼 쌓아 갑니다. 지금은 누구나 쓰는 기본 지침 나무를 볼 수 있습니다.</p><span class="go">열기</span></a>
+    <a class="tool live gal" href="/board/"><span class="no">03</span><h3>엔지니어 갤러리 <span class="st">자유게시판</span></h3><p>기계·건축·전기·플랜트·CAD 엔지니어끼리 이야기하는 곳. 유머와 고민 상담까지, 추천 많은 글은 맨 위에 걸립니다.</p><span class="go">열기</span></a>
+    <a class="tool fun" href="https://meetcal.co.kr" target="_blank" rel="noopener"><span class="no">04</span><h3>심심풀이 <span class="st">사주 보기</span></h3><p>일하다 머리 식히고 싶을 때, 심심하면 사주 보고 가세요. 생년월일로 나와 잘 맞는 사람을 재미로 알아봅니다.</p><span class="go">열기 ↗</span></a>
+    <a class="tool ask" href="#contact"><span class="no">05</span><h3>새로운 도구 연구 중 <span class="st">아이디어 받는 중</span></h3><p>있었으면 하는 도구를 문의로 알려 주시면 다음 도구 후보가 됩니다.</p></a>
+    <a class="tool ask" href="#contact"><span class="no">06</span><h3>다음 도구 자리 <span class="st">비어 있음</span></h3><p>영상에서 새 도구를 만들면 이 칸에 채웁니다.</p></a>
   </div>
 </div></section>
 

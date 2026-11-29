@@ -161,7 +161,7 @@ const removed = prune('p', new Set(posts.map(p => p.id))) + prune('s', new Set(i
 const day = iso => String(iso || new Date().toISOString()).slice(0, 10);
 const latest = [...posts, ...items, ...reqs].reduce((m, x) => (x.updated_at || x.created_at) > m ? (x.updated_at || x.created_at) : m, '2026-10-18');
 const urls = [
-  ['/', latest, '1.0'], ['/mucca/', latest, '0.9'], ['/board/', latest, '0.9'], ...Object.keys(GAL).map(s => [`/board/?g=${s}`, latest, '0.7']),
+  ['/', latest, '1.0'], ['/mucca/', latest, '0.9'], ['/tree/', '2026-11-30', '0.8'], ['/board/', latest, '0.9'], ...Object.keys(GAL).map(s => [`/board/?g=${s}`, latest, '0.7']),
   ['/community/', latest, '0.8'], ['/requests/', latest, '0.7'], ['/qna/', latest, '0.5'], ['/beta/', '2026-10-18', '0.4'], ['/privacy/', '2026-10-18', '0.3'], ['/oss/', '2026-11-03', '0.2'],
   ...posts.map(p => [`/p/${p.id}/`, p.updated_at, '0.6']), ...items.map(i => [`/s/${i.id}/`, i.updated_at, '0.6']), ...reqs.map(r => [`/r/${r.id}/`, r.updated_at, '0.5'])
 ];
