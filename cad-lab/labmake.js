@@ -372,7 +372,8 @@
     if (notes.text + notes.dim + notes.hatch) { const bb = bbox(); add('note', bb ? bb.minX : 0, bb ? bb.maxY : 0, `글자 ${notes.text} · 치수 ${notes.dim} · 해치 ${notes.hatch}`); }
     const count = {}; for (const k of Object.keys(KINDS)) count[k] = issues.filter(x => x.kind === k).length;
     const real = issues.filter(x => x.kind !== 'note').length;
-    const res = { ok: real === 0, thickness: T, min_len: minLen, tol, checked: cut.length, count, notes, issues: (() => { const nt = issues.filter(x => x.kind === 'note'); return nt.concat(issues.filter(x => x.kind !== 'note').slice(0, 500 - nt.length)); })(), truncated: issues.length > 500 }; /* 12-01: 500곳 넘으면 note 가 잘려 결과 줄이 멈추던 것 → note 는 남김 */
+    const res = { ok: real === 0, thickness: T, min_len: minLen, tol, checked: cut.length, count, notes, issues: (() => { if (issues.length <= 500) return issues; const by = {}; for (const x of issues) (by[x.kind] = by[x.kind] || []).push(x); const out = []; for (const k of Object.keys(by)) out.push(...by[k].splice(0, 80)); const pr = ['note', 'open', 'dup', 'hole', 'web', 'short']; for (const k of Object.keys(by).sort((u, v) => (pr.indexOf(u) + 99) % 99 - (pr.indexOf(v) + 99) % 99)) { if (out.length >= 500) break; out.push(...by[k].splice(0, 500 - out.length)); } return out; })(), truncated: issues.length > 500 };
+    /* 12-01: 500곳 넘는 큰 도면에서 뒤 종류(글자·치수·해치 note, 열린 윤곽 등)가 통째로 잘려 결과 줄이 멈추고 창 목록에서 빠지던 것 → 종류마다 앞 80곳씩 먼저 담고 나머지로 500 채움 */
     MK.lastCut = res;
     return res;
   }
@@ -408,13 +409,13 @@
       lsSet('muccacad.cutT', iT.value); lsSet('muccacad.cutL', iL.value);
       const res = cutCheck({ thickness: +iT.value, min_len: +iL.value }); showMarks(res.issues); render(); out.innerHTML = '';
       const h = document.createElement('div'); h.className = 'cutSum';
-      const real = res.issues.filter(x => x.kind !== 'note').length;
-      h.innerHTML = real ? `<b style="color:#ff7b72">문제 ${real}곳</b> · 검사한 선 ${res.checked}개` : `<b style="color:#5bd68a">문제 없음</b> · 검사한 선 ${res.checked}개`;
+      const real = Object.entries(res.count).reduce((t, [k, n]) => t + (k === 'note' ? 0 : n), 0);
+      h.innerHTML = (real ? `<b style="color:#ff7b72">문제 ${real}곳</b> · 검사한 선 ${res.checked}개` : `<b style="color:#5bd68a">문제 없음</b> · 검사한 선 ${res.checked}개`) + (res.truncated ? ' <small style="opacity:.7">(표시는 종류별 앞부분만)</small>' : '');
       out.append(h);
       for (const [k, K] of Object.entries(KINDS)) {
         const L = res.issues.filter(x => x.kind === k); if (!L.length) continue;
         const sec = document.createElement('details'); sec.open = k !== 'note' && L.length <= 20;
-        const sm = document.createElement('summary'); sm.innerHTML = `<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${K.c};margin-right:6px"></span>${K.t} <b>${k === 'note' ? '' : L.length}</b>`; sec.append(sm);
+        const sm = document.createElement('summary'); sm.innerHTML = `<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${K.c};margin-right:6px"></span>${K.t} <b>${k === 'note' ? '' : (res.count[k] || L.length)}</b>${k !== 'note' && res.count[k] > L.length ? ` <small style="opacity:.7">(앞 ${L.length}곳 표시)</small>` : ''}`; sec.append(sm);
         const tip = document.createElement('div'); tip.className = 'cutTip'; tip.textContent = K.tip; sec.append(tip);
         const ul = document.createElement('ul');
         for (const x of L.slice(0, 50)) { const li = document.createElement('li'); const a = document.createElement('button'); a.className = 'cutGo'; a.textContent = `${x.info} (${fmtN(x.x)}, ${fmtN(x.y)})`; a.onclick = () => { const s = Math.max(5, T0() * 6); zoomBox(x.x - s, x.y - s, x.x + s, x.y + s); }; li.append(a); ul.append(li); }
