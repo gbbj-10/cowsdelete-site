@@ -372,7 +372,7 @@
     if (notes.text + notes.dim + notes.hatch) { const bb = bbox(); add('note', bb ? bb.minX : 0, bb ? bb.maxY : 0, `글자 ${notes.text} · 치수 ${notes.dim} · 해치 ${notes.hatch}`); }
     const count = {}; for (const k of Object.keys(KINDS)) count[k] = issues.filter(x => x.kind === k).length;
     const real = issues.filter(x => x.kind !== 'note').length;
-    const res = { ok: real === 0, thickness: T, min_len: minLen, tol, checked: cut.length, count, notes, issues: issues.slice(0, 500), truncated: issues.length > 500 };
+    const res = { ok: real === 0, thickness: T, min_len: minLen, tol, checked: cut.length, count, notes, issues: (() => { const nt = issues.filter(x => x.kind === 'note'); return nt.concat(issues.filter(x => x.kind !== 'note').slice(0, 500 - nt.length)); })(), truncated: issues.length > 500 }; /* 12-01: 500곳 넘으면 note 가 잘려 결과 줄이 멈추던 것 → note 는 남김 */
     MK.lastCut = res;
     return res;
   }
@@ -421,7 +421,7 @@
         if (L.length > 50) { const li = document.createElement('li'); li.textContent = `… 외 ${L.length - 50}곳`; ul.append(li); }
         sec.append(ul); out.append(sec);
       }
-      log(`가공 전 점검 (판 두께 ${res.thickness}mm): ${real ? Object.entries(res.count).filter(([k, n]) => n && k !== 'note').map(([k, n]) => `${KINDS[k].t} ${n}`).join(' · ') : '문제 없음'}${res.count.note ? ' · ' + res.issues.find(x => x.kind === 'note').info : ''}`, real ? 'err' : 'ok');
+      log(`가공 전 점검 (판 두께 ${res.thickness}mm): ${real ? Object.entries(res.count).filter(([k, n]) => n && k !== 'note').map(([k, n]) => `${KINDS[k].t} ${n}`).join(' · ') : '문제 없음'}${res.count.note && res.notes ? ` · 글자 ${res.notes.text} · 치수 ${res.notes.dim} · 해치 ${res.notes.hatch}` : ''}`, real ? 'err' : 'ok');
     };
     const T0 = () => +iT.value || 3;
     run.onclick = go; iT.onkeydown = iL.onkeydown = e => { if (e.key === 'Enter') go(); };

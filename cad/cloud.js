@@ -216,6 +216,8 @@
       $('b', { text: `${GRADES[w.grade]} · 기여 ${w.points}점` }), bar,
       $('div', { class: 'cl-hint', text: w.grade === 9 ? '카우스 소거법 운영자' : w.grade >= 5 ? `명장 · 전체 ${w.users}명 중 ${w.rank}위 (상위 ${w.master_pct}%)` : w.grade === 4 ? `명장은 전체 상위 ${w.master_pct}% · 지금 컷 ${w.master_cut}점 (현재 ${w.users}명 중 ${w.rank}위)` : `${GRADES[w.grade + 1]}까지 ${Math.max(0, w.next - w.points)}점 · ${w.users}명 중 ${w.rank}위` }),
       $('div', { class: 'cl-p', text: `오늘 무료 ${w.free_left ?? '-'}/${w.free_daily ?? 3} · 크레딧 ${w.credits}${w.pending ? ` (확정 대기 ${w.pending})` : ''}` }),
+      /* 12-01 (문의 51): 그릴 때마다 크레딧이 빠지는 줄 아는 혼동 */
+      $('div', { class: 'cl-hint', text: '크레딧은 커뮤니티 블록·도면을 처음 가져올 때만 씁니다 (그리기·AI 그리기는 쓰지 않음). 무료는 매일 0시에 3개로 다시 채워집니다.' }),
       $('div', { class: 'cl-hint', text: '공유가 확정되면 +1점, 다른 사람이 내 블록을 가져갈 때마다 +1점, 요청에 답해 채택되면 +2점' }),
       $('a', { href: '/requests/', target: '_blank', rel: 'noopener', class: 'cl-hint', text: '요청 게시판 보기' })));
   }
