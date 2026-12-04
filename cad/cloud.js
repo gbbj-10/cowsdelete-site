@@ -315,6 +315,49 @@
     try { await sb.from('events').insert({ kind, payload, app_ver: APP_VER, page: 'cad' }); } catch (_) {}
   }
   window.__muccaEvt = evt;
+  /* 12-05: 접속(작업)시간 기록 — 마우스·키보드·터치 입력이 있었던 '분'을 세어 10분마다 한 줄(kind 'active').
+     payload: sid = 브라우저마다 무작위 번호(로그인 안 해도 같은 사람 구별, 개인정보 없음), m = 그 10분 중 입력이 있던 분 수(1~10), n = 이 페이지에서 몇 번째 줄
+     입력 없는 10분(탭만 켜 둠)은 보내지 않음. 페이지당 150줄(약 25시간)까지. 기존 40개 상한과 따로 셈. */
+  (() => {
+    if (!sb) return;
+    let sid = '';
+    try { sid = localStorage.getItem('muccacad.sid') || ''; } catch (_) { }
+    if (!/^b_[a-z0-9]{10}$/.test(sid)) { sid = 'b_' + Array.from(crypto.getRandomValues(new Uint8Array(10)), x => 'abcdefghijklmnopqrstuvwxyz0123456789'[x % 36]).join(''); try { localStorage.setItem('muccacad.sid', sid); } catch (_) { } }
+    const page = /\/cad-lab\/ai\//.test(location.pathname) ? 'cad-ai' : /\/cad-lab\//.test(location.pathname) ? 'cad-lab' : 'cad';
+    let hit = false, mins = 0, ticks = 0, n = 0;
+    const mark = () => { hit = true; };
+    for (const t of ['pointerdown', 'keydown', 'wheel', 'touchstart']) addEventListener(t, mark, { passive: true, capture: true });
+    /* 창을 닫거나 다른 탭으로 갈 때는 일반 요청이 중간에 끊기므로 keepalive 요청으로 남은 분을 보냄 (짧은 방문도 셈) */
+    const tokenNow = () => {
+      try {
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i); if (!/^sb-.*-auth-token$/.test(k)) continue;
+          const v = JSON.parse(localStorage.getItem(k) || 'null'); const t = v && (v.access_token || (v.currentSession && v.currentSession.access_token));
+          const exp = v && (v.expires_at || (v.currentSession && v.currentSession.expires_at));
+          if (t && (!exp || exp * 1000 > Date.now() + 30000)) return t;
+        }
+      } catch (_) { }
+      return '';
+    };
+    const flush = final => {
+      if (!mins || n >= 150) { mins = 0; ticks = 0; return; }
+      const m = mins; mins = 0; ticks = 0; n++;
+      const row = { kind: 'active', payload: { sid, m, n }, app_ver: APP_VER, page };
+      if (!final) { sb.from('events').insert(row).then(() => { }, () => { }); return; }
+      try {
+        fetch(CFG.supabaseUrl.replace(/\/$/, '') + '/rest/v1/events', { method: 'POST', keepalive: true,
+          headers: { apikey: CFG.supabaseKey, Authorization: 'Bearer ' + (tokenNow() || CFG.supabaseKey), 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+          body: JSON.stringify(row) }).catch(() => { });
+      } catch (_) { }
+    };
+    const tick = () => { if (hit) mins++; hit = false; if (++ticks >= 10) flush(); };
+    setInterval(tick, 60000);
+    const leave = () => { if (hit) mins++; hit = false; flush(true); };
+    addEventListener('pagehide', leave);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') leave(); });
+    window.__muccaActive = () => ({ sid, page, mins, ticks, n, hit });
+    window.__muccaActive.tick = tick; /* 시험용: 1분 지난 것처럼 */
+  })();
   /* v1.10.11 (11-04): 파일 읽기 오류(NotReadableError — OneDrive 클라우드 전용 파일·다른 프로그램이 잠근 파일 등)
      → 영어 오류 대신 한국어 안내 + 어느 동작이었는지 기록 이름(FILE_NOTREADABLE_OPEN/DROP/PASTE)으로 남김 */
   let lastFileAct = 'X', lastFileAt = 0;
