@@ -1,0 +1,16 @@
+{
+  "name": "cowsdelete",
+  "owner": {
+    "name": "카우스 소거법"
+  },
+  "metadata": {
+    "description": "카우스 소거법 도구함의 Claude Code 플러그인"
+  },
+  "plugins": [
+    {
+      "name": "mucca-tree",
+      "source": "./tree/plugin/mucca-tree",
+      "description": "무카트리 BASIC — 제도·설계를 위한 AI 기본 지침 카드 (무료)"
+    }
+  ]
+}
