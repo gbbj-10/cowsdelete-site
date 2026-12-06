@@ -1,7 +1,7 @@
 {
   "name": "mucca-tree",
-  "version": "0.5.0",
-  "description": "무카트리 BASIC — 제도·설계 일을 AI 와 할 때 쓰는 기본 지침 카드 10장 (작업 기본·지침 쓰기/고치기/평가·숫자 검산·보고 지도·이어하기·브라우저·DWG 읽기). 무료.",
+  "version": "0.6.0",
+  "description": "무카트리 BASIC — 제도·설계 일을 AI 와 할 때 쓰는 기본 지침 카드 11장 (작업 기본·지침 쓰기/고치기/평가·숫자 검산·보고 지도·이어하기·브라우저·DWG 읽기·PDF 도면 가져오기). 무료.",
   "author": {
     "name": "카우스 소거법",
     "url": "https://cowsdelete.com/tree/"

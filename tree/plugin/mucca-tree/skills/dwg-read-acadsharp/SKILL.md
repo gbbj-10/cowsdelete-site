@@ -5,7 +5,7 @@ description: 2D 도면(DWG)을 AI 가 읽는 기본 방법 — CAD 프로그램�
 
 # 2D 도면(DWG) 읽기 — ACadSharp + ezdxf
 
-> 지침 카드 v1.0 · 2026-12-05 · 분류: 도면 · 연결: work-basics, number-check
+> 지침 카드 v1.0 · 2026-12-05 · 분류: 도면 · 연결: work-basics, number-check, pdf-to-cad-import-limits
 
 ## 1. 왜 CAD 프로그램으로 변환하지 않나
 1. [근거] CAD 프로그램을 자동화(COM)로 불러 DXF 로 저장하면, 창 없는 CAD 프로세스가 끝나지 않고 쌓일 수 있다(실제 사례: 38개·메모리 16GB). 그러면 사용자가 CAD 를 열 수 없게 된다.
