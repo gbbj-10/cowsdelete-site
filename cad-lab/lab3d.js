@@ -1254,7 +1254,12 @@
   changed = function () { const r = _changed.apply(this, arguments); if (mode !== '2d' && !LAB.occBroken) { clearTimeout(tmr); tmr = setTimeout(chgRun, 250); } return r; };
 
   /* ---------------- 저장: STL ---------------- */
-  function download(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
+  /* 12-07 문의 54: 3D 저장(STL·STEP·STP·DWF·영업 에셋)도 [저장 위치] 설정(labsave.js 가 감싼 dl.save)을 따름. 취소는 조용히, 다른 실패만 예전 다운로드로 */
+  function download(blob, name) {
+    try { if (typeof dl !== 'undefined' && dl && typeof dl.save === 'function') { Promise.resolve(dl.save({ filename: name, data: blob })).then(w => { if (w === undefined) return; }, e => { if (e && e.code === 'declined') { try { log('저장을 취소했습니다'); } catch (_) { } return; } aDownload(blob, name); }); return; } } catch (_) { }
+    aDownload(blob, name);
+  }
+  function aDownload(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
   function baseName() { const t = (document.title || 'mucca').replace(/\s*[-|·].*$/, '').trim(); return (window.__docName || t || 'mucca').replace(/[\\/:*?"<>|]/g, '_'); }
   pane.querySelector('#l3stl').onclick = async () => {
     await ensure3D(); if (!lastPlan && !LAB.ext) { log('3D로 만들 윤곽이 없습니다', 'err'); return; }

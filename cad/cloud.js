@@ -388,7 +388,16 @@
   }
   window.addEventListener('error', e => { try { if (/replicad_single\.wasm/.test(String(e.filename || ''))) { l3dUnc++; if (!l3dUncT) { l3dUncSt = l3dState(); l3dUncT = setTimeout(l3dUncSend, window.__muccaUncDelay || 60000); } } } catch (_) {} });
   window.addEventListener('error', e => { if (isNotReadable(e.error) || isNotReadable(e.message)) { fileNotReadable(); return; } evt('error',{ msg: String(e.message || '').slice(0, 200), at: `${String(e.filename || '').split('/').pop()}:${e.lineno || 0}` }); });
-  window.addEventListener('unhandledrejection', e => { if (isNotReadable(e.reason)) { fileNotReadable(); e.preventDefault(); return; } evt('error', { msg: String((e.reason && e.reason.message) || e.reason || '').slice(0, 200), at: 'promise' }); });
+  /* 12-07: 'Failed to fetch'(at: promise)가 어느 요청인지 모르던 것 → 실패한 fetch 의 주소(호스트+경로, 쿼리 뺌)를 3초 동안 기억해 함께 남김.
+     연결 프로그램(127.0.0.1·localhost) 확인 중 실패는 오류가 아니라 기록 AI_HUB_FETCH_FAIL 로 (연결 프로그램이 꺼져 있으면 생기는 정상 상황) */
+  let lastFetchFail = null; const fetchFailOf = new WeakMap();
+  try { const of = window.fetch; if (of && !of.__mucca) { const wf = function (input, init) { const u = (() => { try { const x = new URL(typeof input === 'string' ? input : (input && input.url) || '', location.href); return x.host + x.pathname; } catch (_) { return '?'; } })();
+      return of(input, init).catch(err => { lastFetchFail = { u, t: Date.now() }; try { if (err && typeof err === 'object') fetchFailOf.set(err, lastFetchFail); } catch (_) { } throw err; }); }; wf.__mucca = true; window.fetch = wf; } } catch (_) { }
+  window.addEventListener('unhandledrejection', e => { if (isNotReadable(e.reason)) { fileNotReadable(); e.preventDefault(); return; }
+    const msg = String((e.reason && e.reason.message) || e.reason || '');
+    const ff = (e.reason && typeof e.reason === 'object' && fetchFailOf.get(e.reason)) || (lastFetchFail && Date.now() - lastFetchFail.t < 3000 && /fetch|network|load failed/i.test(msg) ? lastFetchFail : null);
+    if (ff && /^(127\.0\.0\.1|localhost)(:|$)/.test(ff.u)) { evt('unknown_cmd', { cmd: 'AI_HUB_FETCH_FAIL' }); e.preventDefault(); return; }
+    evt('error', { msg: msg.slice(0, 200), at: ff ? ('promise fetch ' + ff.u).slice(0, 80) : 'promise' }); });
 
   /* 문의 → 문의 게시판 목록부터 (내 문의 확인 + [문의 쓰기]), 새 탭: 그리던 도면은 그대로 */
   bFeedback.onclick = () => { window.open('/qna/?from=cad', '_blank', 'noopener'); };

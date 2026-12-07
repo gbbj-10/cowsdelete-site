@@ -16,7 +16,7 @@
   const hSet=async v=>{try{const d=await idb();await new Promise(res=>{const t=d.transaction('h','readwrite');v?t.objectStore('h').put(v,'dir'):t.objectStore('h').delete('dir');t.oncomplete=res;t.onerror=res})}catch(_){}};
   let dirH=null;hGet().then(h=>{dirH=h;refreshBtn()});
   const toBlob=(filename,data)=>data instanceof Blob?data:new Blob([data],{type:/\.(json|lsp|js|dxf|txt|scr)$/i.test(filename)?'text/plain;charset=utf-8':'application/octet-stream'});
-  const MIME={json:'application/json',dxf:'application/dxf',dwg:'application/acad',pdf:'application/pdf',png:'image/png',svg:'image/svg+xml',zip:'application/zip',lsp:'text/plain',scr:'text/plain',txt:'text/plain',csv:'text/csv'};
+  const MIME={json:'application/json',dxf:'application/dxf',dwg:'application/acad',pdf:'application/pdf',png:'image/png',svg:'image/svg+xml',zip:'application/zip',lsp:'text/plain',scr:'text/plain',txt:'text/plain',csv:'text/csv',stl:'model/stl',step:'model/step',stp:'model/step',dwf:'model/vnd.dwf',glb:'model/gltf-binary',usdz:'model/vnd.usdz+zip',mp4:'video/mp4',webm:'video/webm'};
   const extOf=f=>{const m=/\.([a-z0-9]+)$/i.exec(f);return m?m[1].toLowerCase():''};
   const declined=()=>{const e=new Error('취소');e.code='declined';return e};
   const isGesture=e=>e&&(e.name==='SecurityError'||e.name==='NotAllowedError');

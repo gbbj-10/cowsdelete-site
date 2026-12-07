@@ -270,7 +270,7 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:
 <body>
 <div class="app" id="app">
   <div class="top">
-    <div class="brand"><img class="brandlogo" src="../assets/mucca-logo.png" srcset="../assets/mucca-logo.png 1x, ../assets/mucca-logo@2x.png 2x" width="26" height="26" alt="">무카 CAD <small>베타 v1.10.29</small></div>
+    <div class="brand"><img class="brandlogo" src="../assets/mucca-logo.png" srcset="../assets/mucca-logo.png 1x, ../assets/mucca-logo@2x.png 2x" width="26" height="26" alt="">무카 CAD <small>베타 v1.10.30</small></div>
     <button class="tbtn" id="bNew" title="새 도면">새 도면</button>
     <label class="tbtn" title="도면(JSON·DXF) 열기 · 그리기 명령(JSON 배열)은 그리는 과정으로 재생">열기<input type="file" id="fileIn" accept=".json,.dxf,.txt,.dwg,.pdf,.png,.jpg,.jpeg" hidden></label>
     <button class="tbtn" id="bSave" title="JSON 저장">저장</button>
@@ -5142,7 +5142,7 @@ COMMANDS.roughsnap=(c,ctx)=>{const ids=c.ids?resolveIds(c.ids,ctx):doc.entities.
 Object.assign(ALIAS,{RSNAP:'roughsnap',ROUGHSNAP:'roughsnap'});Object.assign(CMD_KO,{roughsnap:'거칠기 기호 붙이기'});Object.assign(CMD_WORD,{roughsnap:['ROUGHSNAP','거칠기 붙이기']});
 TOOLS.roughsnap=()=>{const ids=[...sel].filter(id=>{const e=byId(id);return e&&e.type==='dim'&&e.kind==='rough'});const r=runBatch({cmd:'roughsnap',ids:ids.length?ids:undefined});if(r.ok)log(`거칠기 기호 ${r.results[0].count||0}개를 가까운 선 위로 붙였습니다`,'ok');return null};
 /* ================= v1.6.2 확장 50: 정보·라이선스 창 (베타 배포 준비) — 글꼴 라이선스(SIL OFL 1.1) 고지 · 상표 비제휴 고지 · 베타 면책 ================= */
-const APP_VER='v1.10.29';
+const APP_VER='v1.10.30';
 /* 상단 이름표 버전도 APP_VER 를 따른다 (10-25: v1.9.11 에 멈춰 있었음) */
 try{const _bv=document.querySelector('.brand small');if(_bv)_bv.textContent='베타 '+APP_VER;}catch(_){}
 /* v1.9.11: AI 연결 사용 기록 (세션당 1번) — AI_DLG 연결 창 열기 · AI_ON 연결됨(AI_ON_CC Claude Code · AI_ON_GPT · AI_ON_GEMINI) · AI_ASK 입력칸 요청 · AI_DRAW AI가 그림 */
@@ -5705,6 +5705,7 @@ const AIC={base:'http://127.0.0.1:17337',state:'off',claude:null,engines:null,en
     out.push(s1);
     const s2=stepEl(2,(gpt?'Codex':'Gemini CLI')+' 설치·로그인 (처음 한 번)');
     if(gpt){
+      out.unshift(el('p','sub','<b>명령어 입력이 처음이면 위 Claude 탭이 가장 쉽습니다</b>(연결 파일 하나만 설치). GPT 는 아래 1~3단계를 <b>처음 한 번만</b> 하면 됩니다. 명령 프롬프트 여는 법: 키보드 <b>Windows 키</b> → <b>cmd</b> 입력 → Enter.'));
       s2.append(el('p','sub','GPT는 OpenAI의 <b>Codex CLI</b>로 그립니다. 로그인은 <b>ChatGPT 계정</b>으로 하고, 사용량은 <b>내 ChatGPT 요금제</b>에서 나갑니다. API 키는 필요 없습니다.'));
       s2.append(cmdRow('설치','npm i -g @openai/codex'));s2.append(cmdRow('로그인','codex login'));
       s2.append(el('p','sub','<code>codex login</code>을 실행하면 브라우저가 열립니다. <b>Sign in with ChatGPT</b>로 로그인하면 끝납니다. Codex를 쓸 수 있는 요금제인지는 ChatGPT 설정에서 확인하세요.'));
@@ -6072,7 +6073,9 @@ TOOLS.eraseall=()=>{const ids=pickableEnts().map(e=>e.id);if(!ids.length){toast(
 CMD_KO.eraseall='모두 지우기';Object.assign(ALIAS,{ERASEALL:'eraseall'});
 TOOLS.sldhint=()=>{logLink('전기 단선도 기호는 공유 블록 「묶음 전기 단선도 기호 18종」(변압기·차단기·단로기·전동기 등)을 열어 쓰시면 됩니다.','/s/bbb9e27a-b9c3-4edf-8ae8-ce8d19c8ef96/','블록 보기');log('그 기호로 단선도를 그리게 하려면 AI 입력칸에 말로 시키세요.');return null};
 try{for(const k of ['단축키','단축키편집','단축키설정','별칭'])KO_CMD[k]='aliasedit';for(const k of ['연결','연겨','AI연결','ai연결','클로드연결'])KO_CMD[k]='aiconnect';
-  for(const k of ['모두삭제','전체삭제','모두지우기','전체지우기','다지우기','다지워'])KO_CMD[k]='eraseall';for(const k of ['단선도','전기단선도','단선결선도','결선도'])KO_CMD[k]='sldhint'}catch(_){}
+  for(const k of ['모두삭제','전체삭제','모두지우기','전체지우기','다지우기','다지워'])KO_CMD[k]='eraseall';
+  /* 12-07: 문의 52 우클릭 설정 찾기 · 12-05 '늘이기' 없는 명령 */
+  for(const k of ['우클릭','오른쪽클릭','마우스설정','우클릭엔터','마우스우클릭','오른쪽클릭설정','우클릭설정'])KO_CMD[k]='options';for(const k of ['신축','늘이기','늘리기','스트레치'])KO_CMD[k]='stretch';for(const k of ['길이조정','길이변경'])KO_CMD[k]='lengthen';Object.assign(ALIAS,{STRE:'stretch',RCLICK:'options'});for(const k of ['단선도','전기단선도','단선결선도','결선도'])KO_CMD[k]='sldhint'}catch(_){}
 /* v1.8.5: 사용 기록에서 자주 나온 없는 명령 */
 TOOLS.dwgout=()=>{saveDwg();return null};CMD_KO.dwgout='DWG 저장';
 Object.assign(ALIAS,{DWGOUT:'dwgout',EXPORTDWG:'dwgout',SAVEDWG:'dwgout',MLEADER:'leader',MLEA:'leader',MLEAD:'leader',DIML:'dimlin',PLI:'polyline',APPLODE:'appload',APLOAD:'appload',ARE:'area',ACISOUT:'acisout',STLOUT:'acisout',EXPORT3D:'acisout'});
@@ -6341,13 +6344,13 @@ window.cad=Object.freeze({
   }else{if(!window.__aic||window.__aic.state!=='on')aiSt.textContent='상단 [AI 연결]을 하면 내 Claude로 그릴 수 있습니다.'}
 })();
 </script>
-<script src="../assets/config.js?v=20261205a"></script>
+<script src="../assets/config.js?v=20261207a"></script>
 <script>window.COWS_CONFIG&&(COWS_CONFIG.appVer="lab-"+COWS_CONFIG.appVer)</script>
 <script src="../assets/ads.js?v=20261122a"></script>
 <script src="../assets/vendor/supabase.js"></script>
-<script src="../cad/cloud.js?v=20261205a"></script>
+<script src="../cad/cloud.js?v=20261207a"></script>
 <!-- v1.10.0 (2026-11-01, 3화): 테스트 서버에서 검증한 3D 기능 본체 반영 — 2D|3D 보기·사진→3D·2D 대조·영업 에셋·3D→도면·3MF·가공 전 점검 -->
-<script src="lab3d.js?v=25"></script>
+<script src="lab3d.js?v=26"></script>
 <script src="labphoto.js?v=12"></script>
 <script src="lab2dcheck.js?v=10"></script>
 <script src="labasset.js?v=3"></script>
@@ -6359,7 +6362,7 @@ window.cad=Object.freeze({
 <script src="../cad/labbom.js?v=1"></script>
 <script src="../cad/labelev.js?v=1"></script>
 <script src="labsection.js?v=2"></script>
-<script src="labsave.js?v=2"></script>
+<script src="labsave.js?v=3"></script>
 <script src="../cad/airef.js?v=4"></script>
 <script src="../cad/dwg.js?v=11"></script>
 <!-- v1.10.8 (11-03): DWG 열기 새 변환기(acadrust · MPL-2.0 · wasm, 실패하면 acad-ts) · 3D 5면 자가검사 · 3D 정답 비교 시험 -->

@@ -118,7 +118,9 @@
   /* 11-05: 아직 블록이 없는 분야 — 결과 0개면 '준비 중' 안내 (못 찾은 검색어 기록: 태양광·건축 각 2회) */
   const PLANNED=[[/태양광|솔라|solar|pv\s*모듈|인버터|접속반/i,'태양광(모듈·인버터·접속반)'],[/건축|창호|문틀|계단|평면도\s*기호|도어|door|강화문|출입문|방화문/i,'건축 기호(문·창·계단)'],[/소방|스프링클러|감지기|소화전/i,'소방 기호(스프링클러·감지기·소화전)'],
     /* 11-15: 못 찾은 검색어 — 앙카·스터드(11-06), 암거·옹벽·배수지(11-12), 수변전실·간선도·UPS(11-13) */
-    [/앙카|앵카|앵커|anchor|스터드|stud/i,'앵커볼트(스터드·케미컬앵커)'],[/암거|옹벽|배수지|맨홀|측구|토목|철근|배근|생산도면/i,'토목·구조(옹벽·박스암거·맨홀·철근 배근도)'],[/방음|차폐|소음|인클로저|enclosure/i,'방음·차폐 하우스(설비 방음 커버·부스)'],[/카메라|camera|camerea|cctv|감시/i,'CCTV·감시 카메라 기호'],[/lm\s*가이드|엘엠\s*가이드|lmguide|lm-guide|리니어\s*가이드|linear\s*guide/i,'LM 가이드(리니어 가이드)'],[/수목|나무|조경|\btrees?\b/i,'조경 수목 기호(평면 나무 표시)'],[/장애인|휠체어|경사로|무장애|^bf$/i,'장애인 편의시설 기호(휠체어·경사로·장애인 화장실)'],[/수변전|변전실|간선|ups|무정전|분전반|단선결선|변압기|전기실/i,'전기(수변전실·간선도·UPS·분전반)']];
+    [/앙카|앵카|앵커|anchor|스터드|stud/i,'앵커볼트(스터드·케미컬앵커)'],[/암거|옹벽|배수지|맨홀|측구|토목|철근|배근|생산도면/i,'토목·구조(옹벽·박스암거·맨홀·철근 배근도)'],[/방음|차폐|소음|인클로저|enclosure/i,'방음·차폐 하우스(설비 방음 커버·부스)'],[/카메라|camera|camerea|cctv|감시/i,'CCTV·감시 카메라 기호'],[/lm\s*가이드|엘엠\s*가이드|lmguide|lm-guide|리니어\s*가이드|linear\s*guide/i,'LM 가이드(리니어 가이드)'],[/수목|나무|조경|\btrees?\b/i,'조경 수목 기호(평면 나무 표시)'],[/장애인|휠체어|경사로|무장애|^bf$/i,'장애인 편의시설 기호(휠체어·경사로·장애인 화장실)'],[/수변전|변전실|간선|ups|무정전|분전반|단선결선|변압기|전기실|차단기|^\s*(mccb|elb|abs|mcb|acb)(\s*\d+\s*(a|af|at)?)?\s*$/i,'전기(수변전실·간선도·UPS·분전반·차단기)'],
+    /* 12-07: 못 찾은 검색어 — 프로파일·둥근머리볼트(12-04), DUCT·덕트·MCCB·ELB·ABS·강관비계(12-07) */
+    [/프로파일|profile|알루미늄\s*프레임|알미늄\s*프레임/i,'알루미늄 프로파일(구조용 프레임)'],[/둥근머리|냄비머리|접시머리|작은\s*나사|태핑/i,'작은나사(둥근머리·접시머리·태핑)'],[/덕트|duct|공조|디퓨저|댐퍼|hvac/i,'공조 덕트 기호(덕트·디퓨저·댐퍼)'],[/비계|강관비계|클램프|가설재|scaffold/i,'가설재(강관비계·클램프·베이스플레이트)']];
   function normTok(t){for(const [re,to] of SYN)if(re.test(t))return to;return null}
   function searchGroups(str){const toks=str.replace(/([A-Za-z]+\d[\dA-Za-z.x×]*)(?=[가-힣])/g,'$1 ').replace(/([가-힣])(?=[A-Za-z]?\d)/g,'$1 ').split(/\s+/).filter(Boolean).slice(0,4);
     return toks.map(t=>{const v=new Set([t]);const n=normTok(t);if(n)v.add(n);if(/^\d+(\.\d+)?a$/i.test(t))v.add(t.toUpperCase());const ks=t.match(/^KS(\d+K)$/i);if(ks)v.add('KS '+ks[1].toUpperCase());if(/^\d+k$/i.test(t))v.add(t.toUpperCase());const mm=t.match(/^(\d+(?:\.\d+)?)(mm|미리|밀리)$/i);if(mm)v.add('M'+mm[1]);return [...v].slice(0,4)})}
@@ -142,7 +144,7 @@
     let qb=sb.from('shared_items').select('id,kind,title,author_nick,author_grade,thumb,copies,likes,created_at,status',{count:'exact'});
     if(mine)qb=qb.eq('owner',S.user.id);else qb=qb.eq('status','public');
     if(kind)qb=qb.eq('kind',kind);
-    const term=q.trim().replace(/[,()*%"{}]/g,' ').trim();
+    const term=q.trim().replace(/[,()*%"{}]/g,' ').replace(/([가-힣])[ㄱ-ㅎㅏ-ㅣ]+(?=\s|$)/g,'$1').trim(); /* 12-07: 'm8 둥근머리볼ㅡ'처럼 끝에 덜 친 자모는 떼고 찾기 */
     const groups=term?searchGroups(fallback||term):[];
     for(const g of groups)qb=qb.or(g.flatMap(v=>[`title.ilike.*${v}*`,`description.ilike.*${v}*`,`tags.cs.{"${v}"}`]).join(','));
     /* 최신순: 일반 사용자 글 → 운영자 묶음 블록 → 운영자 개별 블록, 각 묶음 안은 최신순 */
