@@ -5,7 +5,7 @@ description: 어떤 작업이든 시작할 때와 끝낼 때 지키는 기본 �
 
 # 작업 기본 규칙
 
-> 지침 카드 v1.0 · 2026-11-22 · 분류: 공통 · 연결: report-map, doc-edit-check, usage-limit
+> 지침 카드 v1.0 · 2026-11-22 · 분류: 공통 · 연결: pro-cards, report-map, doc-edit-check, usage-limit
 
 ## 시작할 때
 1. 무슨 일인지, 결과물이 무엇인지(파일·화면·보고) 한 줄로 정하고 시작한다.

@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>무카트리 PRO 이용 코드 — 카우스 소거법</title>
+<meta name="description" content="유튜브 멤버십 회원에게 드리는 무카트리 PRO 이용 코드를 받는 곳. 제도·설계 지침 카드를 내 Claude 에서 꺼내 씁니다.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="/assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&family=Nanum+Gothic+Coding&display=swap">
+<link rel="stylesheet" href="/assets/site.css?v=20261018c">
+<style>
+.tp{max-width:860px;margin:0 auto;padding:28px 18px 80px}
+.tp h1{font-size:28px;margin:8px 0 6px}
+.tp h2{font-size:19px;margin:0 0 10px}
+.tp .lead{color:var(--muted,#9fb0c8);margin:0 0 22px;line-height:1.7}
+.tp section{border:1px solid rgba(127,160,200,.28);border-radius:12px;padding:18px;margin:0 0 16px;background:rgba(15,26,43,.5)}
+.tp section[hidden]{display:none}
+.tp .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tp input[type=text],.tp input[type=date],.tp select{font:15px 'Nanum Gothic Coding',monospace;padding:10px 12px;border-radius:8px;border:1px solid rgba(127,160,200,.4);background:#0a1220;color:#e6f1ff;min-height:44px}
+.tp input[type=text]{flex:1;min-width:200px}
+.tp .mono{font-family:'Nanum Gothic Coding',monospace}
+.tp .keybox{display:flex;gap:8px;align-items:center;background:#0a1220;border:1px solid rgba(91,227,138,.5);border-radius:8px;padding:10px 12px;margin:8px 0}
+.tp .keybox code{flex:1;overflow-wrap:anywhere;color:#5be38a;font:14px 'Nanum Gothic Coding',monospace}
+.tp pre{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.6 'Nanum Gothic Coding',monospace;background:#0a1220;border:1px solid rgba(127,160,200,.3);border-radius:8px;padding:10px 12px;margin:6px 0 12px}
+.tp .msg{margin:10px 0 0;font-size:14.5px}
+.tp .msg.ok{color:#5be38a}.tp .msg.err{color:#ff8a7a}
+.tp .pill{display:inline-block;font:600 12px 'Nanum Gothic Coding',monospace;padding:3px 9px;border-radius:99px;border:1px solid currentColor;margin-left:6px;vertical-align:middle}
+.tp .pill.basic{color:#38d6f5}.tp .pill.pro{color:#f1c232}.tp .pill.max{color:#ff6b5e}
+.tp ul.cards{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
+.tp ul.cards li{padding:8px 10px;border:1px solid rgba(127,160,200,.2);border-radius:8px;font-size:14px;line-height:1.5}
+.tp ul.cards li b{font-family:'Nanum Gothic Coding',monospace;color:#e6f1ff}
+.tp ul.cards li span{color:#9fb0c8;display:block}
+.tp details{margin:8px 0 0}.tp summary{cursor:pointer;font-weight:600;padding:6px 0}
+.tp table{width:100%;border-collapse:collapse;font-size:13.5px;margin:8px 0}
+.tp th,.tp td{border-bottom:1px solid rgba(127,160,200,.2);padding:6px 6px;text-align:left;vertical-align:top}
+.tp .tw{overflow-x:auto}
+.tp .small{font-size:13px;color:#9fb0c8;line-height:1.6}
+.tp ol.steps{margin:8px 0 0;padding-left:20px;line-height:1.8;font-size:14.5px}
+</style>
+</head>
+<body>
+<header class="site-top"><div class="wrap">
+  <a class="brand" href="/" aria-label="카우스 소거법 홈"><img src="/assets/logo.jpg" alt=""><span class="bt">카우스 소거법<small>Development Storage</small></span></a>
+  <nav class="site-nav">
+    <a href="/tree/">무카트리</a>
+    <a href="/cad/">무카 CAD</a>
+    <a href="/qna/">문의</a>
+    <span class="who" data-who></span>
+  </nav>
+</div></header>
+
+<main class="tp">
+  <h1>무카트리 PRO 이용 코드</h1>
+  <p class="lead">무카트리 PRO 는 3D 모델링 규칙 · 제도 습관 · 설계 계산 · 기계설계 에이전트 · 현장 지식 카드를 내 Claude 에서 꺼내 쓰는 이용권입니다. 유튜브 채널 멤버십 회원에게 드립니다. <a href="/tree/">BASIC 나무는 누구나 무료 →</a></p>
+
+  <section id="sLogin" hidden>
+    <h2>1. 로그인</h2>
+    <p class="small">이용 코드는 계정마다 하나씩 나옵니다. 먼저 카카오로 로그인해 주세요.</p>
+    <div class="row"><button type="button" class="btn kakao" id="bLogin">카카오 로그인</button></div>
+  </section>
+
+  <section id="sState" hidden>
+    <h2>내 이용권 <span class="pill basic" id="tier">BASIC</span></h2>
+    <p class="small" id="stateTxt"></p>
+    <div id="keyWrap" hidden>
+      <div class="keybox"><code id="keyTxt">••••••••••••••••••••</code>
+        <button type="button" class="btn sm line" id="bShow">보기</button>
+        <button type="button" class="btn sm line" id="bCopy">복사</button></div>
+      <p class="small">이 코드는 본인만 써 주세요. 다른 곳에 올라간 것이 확인되면 코드를 끕니다.</p>
+    </div>
+  </section>
+
+  <section id="sClaim" hidden>
+    <h2 id="claimTtl">가입 확인 코드 넣기</h2>
+    <p class="small">유튜브 멤버십 혜택 안내에 적힌 <b>이번 달 가입 확인 코드</b>를 넣으면 내 계정 전용 이용 코드가 나옵니다. 매달 새 가입 확인 코드를 넣으면 기간이 이어집니다.</p>
+    <form class="row" id="fClaim" autocomplete="off">
+      <input type="text" id="iCode" maxlength="64" placeholder="가입 확인 코드" aria-label="가입 확인 코드" required>
+      <button type="submit" class="btn primary">확인</button>
+    </form>
+    <p class="msg" id="claimMsg" role="status"></p>
+  </section>
+
+  <section id="sHow" hidden>
+    <h2>내 Claude 에서 쓰는 법</h2>
+    <ol class="steps">
+      <li>무료 플러그인을 먼저 설치합니다. <a href="/tree/">무카트리 화면</a>의 「사용 방법」 참고.</li>
+      <li>이용 코드를 내 PC 에 넣습니다. 둘 중 하나:
+        <pre id="howFile">(로그인 후 표시)</pre></li>
+      <li>Claude Code 에서 평소처럼 설계·제도 일을 시킵니다. 예: “무카트리 PRO 카드 목록 보고, 이 탱크 3D 모델링에 필요한 카드 읽고 시작해 줘”.</li>
+    </ol>
+    <p class="small">하루에 카드 30장까지 받을 수 있습니다. 카드 본문에는 이용권 표식이 붙습니다.</p>
+  </section>
+
+  <section id="sCards" hidden>
+    <h2>내 등급에서 열리는 카드 <span class="small" id="cardN"></span></h2>
+    <div id="cardList"></div>
+  </section>
+
+  <section id="sAdmin" hidden>
+    <h2>운영자 칸</h2>
+    <p class="small" id="admSum"></p>
+    <div class="row" style="margin:6px 0 14px"><button type="button" class="btn sm line" id="bIssue">내 이용 코드 만들기 (MAX)</button></div>
+
+    <h2>이번 달 가입 확인 코드 정하기</h2>
+    <form class="row" id="fCode" autocomplete="off">
+      <input type="text" id="aCode" minlength="12" maxlength="64" pattern="[A-Za-z0-9-]{12,64}" placeholder="가입 확인 코드 (12자 이상, 영문·숫자·-)" aria-label="가입 확인 코드" required>
+      <select id="aTier" aria-label="등급"><option value="pro">PRO</option><option value="max">MAX</option></select>
+      <input type="date" id="aFrom" aria-label="시작일" required>
+      <input type="date" id="aTo" aria-label="끝나는 날" required>
+      <button type="button" class="btn sm line" id="bRand">무작위</button>
+      <button type="submit" class="btn primary">저장</button>
+    </form>
+    <p class="msg" id="codeMsg" role="status"></p>
+    <div class="tw"><table id="tCodes"><thead><tr><th>코드</th><th>등급</th><th>기간</th></tr></thead><tbody></tbody></table></div>
+
+    <h2 style="margin-top:16px">카드 묶음 올리기</h2>
+    <p class="small">PC 의 <span class="mono">무카트리_PRO카드묶음_*.json</span> 파일을 고릅니다. 같은 id 는 덮어씁니다.</p>
+    <div class="row"><input type="file" id="aFile" accept="application/json,.json" aria-label="카드 묶음 파일">
+      <label class="small"><input type="checkbox" id="aReplace"> 묶음에 없는 카드는 빼기</label>
+      <button type="button" class="btn primary" id="bUpload">올리기</button></div>
+    <p class="msg" id="upMsg" role="status"></p>
+
+    <h2 style="margin-top:16px">발급 현황</h2>
+    <div class="tw"><table id="tKeys"><thead><tr><th>닉네임</th><th>등급</th><th>끝나는 날</th><th>30일 열람</th><th>표식</th><th></th></tr></thead><tbody></tbody></table></div>
+  </section>
+</main>
+
+<script src="/assets/config.js?v=20261018c"></script>
+<script src="/assets/vendor/supabase.js"></script>
+<script src="/assets/site.js?v=20261102b"></script>
+<script>
+(async function () {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
+  const S = window.COWS; if (!S || !S.sb) { $('sLogin').hidden = false; $('bLogin').disabled = true; return; }
+  await S.ready; const sb = S.sb;
+  const ERR = { login: '로그인이 필요합니다.', too_many: '너무 여러 번 시도했습니다. 한 시간 뒤에 다시 해 주세요.', bad_code: '가입 확인 코드가 맞지 않거나 기간이 지났습니다. 멤버십 혜택 안내의 이번 달 코드를 확인해 주세요.',
+    revoked: '이 계정의 이용 코드는 꺼져 있습니다. 문의 게시판으로 알려 주세요.', forbidden: '운영자만 할 수 있습니다.', bad_range: '기간이 맞지 않습니다(최대 62일).', higher_active: '지금 더 높은 등급이 켜져 있습니다. 그 기간이 끝난 뒤 넣어 주세요.' };
+  const say = (node, ok, text) => { node.textContent = text; node.className = 'msg ' + (ok ? 'ok' : 'err'); };
+  const day = s => s ? new Date(s).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul' }) : '';
+  let myKey = null, shown = false;
+
+  $('bLogin').onclick = () => S.login();
+  if (!S.user) { $('sLogin').hidden = false; return; }
+
+  async function refresh() {
+    const { data: me, error } = await sb.rpc('tree_my');
+    if (error || !me) { $('sState').hidden = false; $('stateTxt').textContent = '상태를 불러오지 못했습니다. 잠시 뒤 새로고침해 주세요.'; return; }
+    const tier = me.tier || 'basic';
+    $('sState').hidden = false; $('sClaim').hidden = false;
+    $('tier').textContent = tier.toUpperCase(); $('tier').className = 'pill ' + tier;
+    myKey = me.key || null; shown = false; $('keyTxt').textContent = '••••••••••••••••••••'; $('bShow').textContent = '보기';
+    const live = myKey && !me.revoked && me.expires_at && new Date(me.expires_at) > new Date();
+    $('keyWrap').hidden = !live;
+    $('stateTxt').textContent = me.revoked ? ERR.revoked
+      : live ? `이용 코드가 켜져 있습니다 (${(me.key_tier || '').toUpperCase()}). ${day(me.expires_at)} 까지 — 그 전에 다음 달 가입 확인 코드를 넣으면 이어집니다.`
+      : myKey ? '이용 코드 기간이 끝났습니다. 이번 달 가입 확인 코드를 넣으면 같은 코드로 다시 켜집니다.'
+      : '아직 이용 코드가 없습니다. 아래에 가입 확인 코드를 넣어 주세요.';
+    $('claimTtl').textContent = live ? '기간 이어가기 (다음 달 가입 확인 코드)' : '가입 확인 코드 넣기';
+    $('sHow').hidden = !live;
+    if (live) $('howFile').textContent = '① 환경 변수  MUCCA_TREE_KEY = (내 이용 코드)\n② 또는 파일   ~/.mucca-tree/key  에 이용 코드 한 줄\n   (Windows: C:\\Users\\<내 이름>\\.mucca-tree\\key)';
+    const { data: cards } = await sb.rpc('tree_site_cards');
+    const list = Array.isArray(cards) ? cards : [];
+    $('sCards').hidden = !list.length; $('cardList').replaceChildren();
+    if (list.length) {
+      $('cardN').textContent = `· ${list.length}장`;
+      const names = { guide: '지침 카드', knowledge: '지식 카드', agent: '설계팀 에이전트', ref: '참고 파일' };
+      for (const kind of ['guide', 'knowledge', 'agent', 'ref']) {
+        const part = list.filter(c => c.kind === kind); if (!part.length) continue;
+        const d = el('details'); if (kind === 'guide') d.open = true; d.append(el('summary', `${names[kind]} ${part.length}`));
+        const ul = el('ul', null, 'cards');
+        part.forEach(c => { const li = el('li'); li.append(el('b', c.id)); if (c.tier === 'max') li.append(el('span', 'MAX', 'pill max')); li.append(el('span', kind === 'knowledge' ? c.title + ' — ' + c.description : c.description)); ul.append(li); });
+        d.append(ul); $('cardList').append(d);
+      }
+    }
+    if (me.admin) admin();
+  }
+
+  $('bShow').onclick = () => { shown = !shown; $('keyTxt').textContent = shown && myKey ? myKey : '••••••••••••••••••••'; $('bShow').textContent = shown ? '가리기' : '보기'; };
+  $('bCopy').onclick = async () => { if (!myKey) return; try { await navigator.clipboard.writeText(myKey); $('bCopy').textContent = '복사됨'; } catch (e) { $('bCopy').textContent = '보기 후 직접 복사'; } setTimeout(() => ($('bCopy').textContent = '복사'), 1600); };
+
+  $('fClaim').onsubmit = async e => {
+    e.preventDefault(); const code = $('iCode').value.trim(); if (!code) return;
+    const { data, error } = await sb.rpc('tree_claim', { p_code: code });
+    if (error || !data) return say($('claimMsg'), false, '확인하지 못했습니다. 잠시 뒤 다시 해 주세요.');
+    if (!data.ok) return say($('claimMsg'), false, ERR[data.error] || '확인하지 못했습니다.');
+    $('iCode').value = ''; say($('claimMsg'), true, `확인됐습니다. ${data.tier.toUpperCase()} 이용 코드가 ${day(data.expires_at)} 까지 켜졌습니다.`);
+    refresh();
+  };
+
+  /* ---------- 운영자 ---------- */
+  let admBound = false;
+  async function admin() {
+    $('sAdmin').hidden = false;
+    const { data: o } = await sb.rpc('tree_admin_overview'); if (!o || !o.ok) return;
+    $('admSum').textContent = `저장된 카드: PRO ${o.cards.pro} · MAX ${o.cards.max}` + (o.cards.updated_at ? ` (마지막 변경 ${day(o.cards.updated_at)})` : '') + ` · 발급 ${o.keys.length}명`;
+    const tc = $('tCodes').tBodies[0]; tc.replaceChildren();
+    o.codes.forEach(c => { const tr = el('tr'); tr.append(el('td', c.code, 'mono'), el('td', c.tier.toUpperCase()), el('td', `${c.valid_from} ~ ${c.valid_to}`)); tc.append(tr); });
+    const tk = $('tKeys').tBodies[0]; tk.replaceChildren();
+    o.keys.forEach(k => { const tr = el('tr'), td = el('td'), b = el('button', k.revoked ? '다시 켜기' : '끄기', 'btn sm line'); b.type = 'button';
+      b.onclick = async () => { b.disabled = true; await sb.rpc('tree_admin_revoke', { p_user: k.user_id, p_revoked: !k.revoked }); admin(); };
+      td.append(b); tr.append(el('td', k.nickname || '(닉네임 없음)'), el('td', k.tier.toUpperCase() + (k.revoked ? ' · 꺼짐' : '')), el('td', day(k.expires_at)), el('td', String(k.opens_30d)), el('td', k.mark, 'mono'), td); tk.append(tr); });
+    if (admBound) return; admBound = true;
+    const kst = d => new Date(d.getTime() + 9 * 3600e3).toISOString().slice(0, 10), now = new Date();
+    const y = +kst(now).slice(0, 4), m = +kst(now).slice(5, 7), last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    $('aFrom').value = kst(now); $('aTo').value = `${y}-${String(m).padStart(2, '0')}-${String(last).padStart(2, '0')}`;
+    $('bRand').onclick = () => { const a = new Uint8Array(8); crypto.getRandomValues(a); const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      $('aCode').value = 'TREE-' + [...a].map(v => abc[v % abc.length]).join('').replace(/(.{4})/, '$1-'); };
+    $('fCode').onsubmit = async e => { e.preventDefault();
+      const { data, error } = await sb.rpc('tree_admin_set_code', { p_code: $('aCode').value.trim(), p_tier: $('aTier').value, p_from: $('aFrom').value, p_to: $('aTo').value });
+      if (error || !data || !data.ok) return say($('codeMsg'), false, (data && ERR[data.error]) || '저장하지 못했습니다(코드는 12자 이상, 영문·숫자·- 만).');
+      say($('codeMsg'), true, '저장했습니다. 유튜브 멤버십 혜택 안내 칸에 이 코드를 적어 주세요.'); admin(); };
+    $('bIssue').onclick = async () => { const { data } = await sb.rpc('tree_admin_issue'); if (data && data.ok) refresh(); };
+    $('bUpload').onclick = async () => {
+      const f = $('aFile').files[0]; if (!f) return say($('upMsg'), false, '파일을 골라 주세요.');
+      let rows; try { const j = JSON.parse(await f.text()); rows = Array.isArray(j) ? j : j.rows; } catch (e) { rows = null; }
+      if (!Array.isArray(rows) || !rows.length || !rows.every(r => r && typeof r.id === 'string' && typeof r.body === 'string' && ['pro', 'max'].includes(r.tier)))
+        return say($('upMsg'), false, '카드 묶음 파일이 아닙니다.');
+      $('bUpload').disabled = true; say($('upMsg'), true, `올리는 중… (${rows.length}장)`);
+      const { data, error } = await sb.rpc('tree_admin_upload', { p_rows: rows, p_replace: $('aReplace').checked });
+      $('bUpload').disabled = false;
+      if (error || !data || !data.ok) return say($('upMsg'), false, '올리지 못했습니다: ' + ((error && error.message) || (data && data.error) || ''));
+      say($('upMsg'), true, `올렸습니다. 넣음·고침 ${data.upserted}장, 뺌 ${data.removed}장.`); refresh();
+    };
+  }
+
+  refresh();
+})();
+</script>
+</body>
+</html>

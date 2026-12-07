@@ -7,6 +7,6 @@
 /plugin install mucca-tree@cowsdelete
 ```
 
-카드: agent-eval, browser-access, doc-edit-check, dwg-read-acadsharp, instruction-design, number-check, pdf-to-cad-import-limits, report-map, role-card, usage-limit, work-basics
+카드: agent-eval, browser-access, doc-edit-check, dwg-read-acadsharp, instruction-design, number-check, pdf-to-cad-import-limits, pro-cards, report-map, role-card, usage-limit, work-basics
 
 소개·나무 화면: https://cowsdelete.com/tree/
