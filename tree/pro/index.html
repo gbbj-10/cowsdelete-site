@@ -37,6 +37,9 @@
 .tp th,.tp td{border-bottom:1px solid rgba(127,160,200,.2);padding:6px 6px;text-align:left;vertical-align:top}
 .tp .tw{overflow-x:auto}
 .tp .small{font-size:13px;color:#9fb0c8;line-height:1.6}
+.tp ol.guide>li{margin-bottom:18px}
+.tp ol.guide img{display:block;max-width:100%;height:auto;margin:10px 0 0;border-radius:10px}
+.tp ol.guide details{margin-top:8px;font-size:13.5px}
 .tp ol.steps{margin:8px 0 0;padding-left:20px;line-height:1.8;font-size:14.5px}
 </style>
 </head>
@@ -86,14 +89,27 @@
   </section>
 
   <section id="sHow" hidden>
-    <h2>내 Claude 에서 쓰는 법</h2>
-    <ol class="steps">
-      <li>무료 플러그인을 먼저 설치합니다. <a href="/tree/">무카트리 화면</a>의 「사용 방법」 참고.</li>
-      <li>이용 코드를 내 PC 에 넣습니다. 둘 중 하나:
-        <pre id="howFile">(로그인 후 표시)</pre></li>
-      <li>Claude Code 에서 평소처럼 설계·제도 일을 시킵니다. 예: “무카트리 PRO 카드 목록 보고, 이 탱크 3D 모델링에 필요한 카드 읽고 시작해 줘”.</li>
+    <h2>내 Claude 에서 쓰는 법 <span class="small">· 처음 한 번만</span></h2>
+    <p class="small">PC 에 <a href="https://claude.com/claude-code" target="_blank" rel="noopener">Claude Code</a> 와 Python 이 설치돼 있어야 합니다. 아래 안내는 터미널(Windows 는 PowerShell) 기준이고, 그림은 화면 예시입니다.</p>
+    <ol class="steps guide">
+      <li><b>터미널 열기</b> — Windows: 시작 메뉴에서 「PowerShell」 검색. Mac: 「터미널」 앱.</li>
+      <li><b>무료 플러그인 설치</b> — 아래 두 줄을 한 줄씩 붙여 넣고 Enter. <span class="mono">Successfully</span> 가 두 번 나오면 됩니다.
+        <div class="keybox"><code>claude plugin marketplace add gbbj-10/cowsdelete-site</code><button type="button" class="btn sm line" data-copy="claude plugin marketplace add gbbj-10/cowsdelete-site">복사</button></div>
+        <div class="keybox"><code>claude plugin install mucca-tree@cowsdelete</code><button type="button" class="btn sm line" data-copy="claude plugin install mucca-tree@cowsdelete">복사</button></div>
+        <img src="/tree/pro/img/step2_plugin.png" alt="플러그인 설치 명령 두 줄과 Successfully 표시가 나온 터미널 화면 예시" loading="lazy"></li>
+      <li><b>이용 코드 넣기</b> — 내 PC 에 맞는 단추를 누르면 내 이용 코드가 들어간 명령이 복사됩니다. 같은 터미널에 붙여 넣고 Enter. 「무카트리 이용 코드 저장됨」이 나오면 됩니다. 붙여 넣으면 터미널에 내 이용 코드가 그대로 보이니, 화면 공유나 녹화 중에는 하지 마세요.
+        <div class="row"><button type="button" class="btn primary" id="bCmdWin">Windows 용 명령 복사</button><button type="button" class="btn line" id="bCmdMac">Mac · Linux 용 명령 복사</button></div>
+        <p class="msg" id="cmdMsg" role="status"></p>
+        <img src="/tree/pro/img/step3_key.png" alt="이용 코드 저장 명령을 붙여 넣고 저장됨 표시가 나온 터미널 화면 예시" loading="lazy">
+        <details><summary>직접 넣고 싶다면</summary><pre id="howFile"></pre></details></li>
+      <li><b>연결 확인</b> — 같은 터미널에 <span class="mono">claude</span> 를 입력하고 Enter 로 Claude Code 를 엽니다(이미 열려 있었다면 닫고 다시 엽니다). 그리고 이렇게 물어봅니다. 「연결됨」이 나오면 끝입니다.
+        <div class="keybox"><code>무카트리 PRO 연결됐는지 확인해 줘</code><button type="button" class="btn sm line" data-copy="무카트리 PRO 연결됐는지 확인해 줘">복사</button></div>
+        <img src="/tree/pro/img/step4_check.png" alt="Claude Code 에서 연결 확인을 물어보고 연결됨 답을 받은 화면 예시" loading="lazy"></li>
+      <li><b>쓰기</b> — 평소처럼 설계·제도 일을 시키면 됩니다. Claude 가 필요한 카드만 골라 받아 씁니다.
+        <div class="keybox"><code>무카트리 PRO 카드 목록 보고, 이 탱크 3D 모델링에 필요한 카드 읽고 시작해 줘</code><button type="button" class="btn sm line" data-copy="무카트리 PRO 카드 목록 보고, 이 탱크 3D 모델링에 필요한 카드 읽고 시작해 줘">복사</button></div>
+        <img src="/tree/pro/img/step5_use.png" alt="Claude Code 가 카드 목록을 보고 필요한 카드를 받아 작업을 시작하는 화면 예시" loading="lazy"></li>
     </ol>
-    <p class="small">하루에 카드 30장까지 받을 수 있습니다. 카드 본문에는 이용권 표식이 붙습니다.</p>
+    <p class="small">안 될 때: 2번에서 claude 를 찾을 수 없다는 뜻의 오류가 나오면 Claude Code 설치가 먼저입니다. 4번에서 python 을 찾을 수 없다고 나오면 Python 을 설치해 주세요. 「연결 안 됨」이 나오면 3번을 다시 하고, 그래도 안 되면 <a href="/qna/">문의 게시판</a>으로 알려 주세요. 하루에 카드 30장까지 받을 수 있고, 카드 본문에는 이용권 표식이 붙습니다.</p>
   </section>
 
   <section id="sCards" hidden>
@@ -186,6 +202,12 @@
 
   $('bShow').onclick = () => { shown = !shown; $('keyTxt').textContent = shown && myKey ? myKey : '••••••••••••••••••••'; $('bShow').textContent = shown ? '가리기' : '보기'; };
   $('bCopy').onclick = async () => { if (!myKey) return; try { await navigator.clipboard.writeText(myKey); $('bCopy').textContent = '복사됨'; } catch (e) { $('bCopy').textContent = '보기 후 직접 복사'; } setTimeout(() => ($('bCopy').textContent = '복사'), 1600); };
+
+  /* 복사 단추. 이용 코드가 든 명령은 화면에 찍지 않고 클립보드로만 보낸다. */
+  const copy = async (text, node, okText) => { try { await navigator.clipboard.writeText(text); say(node, true, okText); } catch (e) { say(node, false, '복사하지 못했습니다. 「직접 넣고 싶다면」을 펼쳐 주세요.'); } };
+  document.querySelectorAll('[data-copy]').forEach(b => { b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = '복사됨'; } catch (e) { b.textContent = '직접 복사'; } setTimeout(() => (b.textContent = '복사'), 1600); }; });
+  $('bCmdWin').onclick = () => { if (myKey) copy(`New-Item -ItemType Directory -Force "$HOME\\.mucca-tree" | Out-Null; Set-Content -Encoding ascii "$HOME\\.mucca-tree\\key" "${myKey}"; "무카트리 이용 코드 저장됨"`, $('cmdMsg'), 'Windows 용 명령을 복사했습니다. PowerShell 에 붙여 넣고 Enter 를 눌러 주세요.'); };
+  $('bCmdMac').onclick = () => { if (myKey) copy(`mkdir -p ~/.mucca-tree && printf '%s\\n' '${myKey}' > ~/.mucca-tree/key && chmod 600 ~/.mucca-tree/key && echo '무카트리 이용 코드 저장됨'`, $('cmdMsg'), 'Mac · Linux 용 명령을 복사했습니다. 터미널에 붙여 넣고 Enter 를 눌러 주세요.'); };
 
   $('fClaim').onsubmit = async e => {
     e.preventDefault(); const name = $('iName').value.trim(); if (!name || !linkCode) return;
