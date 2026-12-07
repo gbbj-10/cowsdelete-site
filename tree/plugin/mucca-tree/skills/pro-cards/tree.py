@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""무카트리 PRO·MAX 카드 받기.  python tree.py index | python tree.py get <카드 id>
+"""무카트리 PRO·MAX 카드 받기.  python tree.py check | python tree.py index | python tree.py get <카드 id>
 이용 코드: 환경 변수 MUCCA_TREE_KEY 또는 ~/.mucca-tree/key (코드를 화면에 찍지 않는다)"""
 import json, os, sys, urllib.request, urllib.error
 
@@ -12,7 +12,9 @@ def key():
     if not k:
         p = os.path.join(os.path.expanduser("~"), ".mucca-tree", "key")
         if os.path.exists(p):
-            k = open(p, encoding="utf-8").read().strip()
+            raw = open(p, "rb").read()   # 메모장·PowerShell 이 붙이는 BOM·UTF-16·줄바꿈을 모두 받아 준다
+            enc = "utf-16" if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else "utf-8-sig"
+            k = raw.decode(enc, "ignore").strip().strip('"\'')
     if not k:
         sys.exit("이용 코드가 없습니다. https://cowsdelete.com/tree/pro/ 에서 받아 MUCCA_TREE_KEY 또는 ~/.mucca-tree/key 에 넣으세요.")
     return k
@@ -31,7 +33,12 @@ def call(fn, body):
 
 
 def main(a):
-    if len(a) == 1 and a[0] == "index":
+    if len(a) == 1 and a[0] == "check":
+        d = call("tree_index", {"p_key": key()})
+        if not d.get("ok"):
+            sys.exit("연결 안 됨: 이용 코드가 틀렸거나 꺼져 있습니다. https://cowsdelete.com/tree/pro/ 에서 확인하세요.")
+        print(f"연결됨 · 등급 {d['tier'].upper()} · 받을 수 있는 카드 {len(d['cards'])}장")
+    elif len(a) == 1 and a[0] == "index":
         d = call("tree_index", {"p_key": key()})
         if not d.get("ok"):
             sys.exit("오류: " + str(d.get("error")))
