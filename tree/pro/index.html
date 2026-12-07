@@ -76,8 +76,8 @@
   </section>
 
   <section id="sClaim" hidden>
-    <h2>PRO 신청</h2>
-    <div id="claimNo" hidden><p class="small">신청은 <b>유튜브 채널 멤버십 혜택 안내에 있는 회원 전용 링크</b>로 들어와야 열립니다. 멤버십 회원이라면 유튜브의 멤버십 혜택 안내에서 「무카트리 PRO」 링크를 눌러 주세요. 링크로 들어와 로그인했는데도 이 글이 보이면, 로그인한 상태에서 링크를 한 번 더 눌러 주세요.</p></div>
+    <h2>이용 코드 신청</h2>
+    <div id="claimNo" hidden><p class="small">신청은 <b>유튜브 채널 멤버십 혜택 안내에 있는 회원 전용 링크</b>로 들어와야 열립니다. 멤버십 회원이라면 유튜브의 멤버십 혜택 안내에서 「무카트리」 링크를 눌러 주세요. 링크로 들어와 로그인했는데도 이 글이 보이면, 로그인한 상태에서 링크를 한 번 더 눌러 주세요.</p></div>
     <div id="claimYes" hidden>
       <p class="small">멤버십에 가입한 <b>유튜브 닉네임(또는 @핸들)</b>만 적으면 내 계정 전용 이용 코드가 바로 나옵니다. 적어 주신 닉네임은 멤버십 회원 명단과 맞춰 봅니다. 명단에 없거나 멤버십이 끝나면 이용 코드가 꺼집니다. 닉네임을 잘못 적었으면 <a href="/qna/">문의 게시판</a>으로 알려 주세요.</p>
       <form class="row" id="fClaim" autocomplete="off">
@@ -123,11 +123,17 @@
     <div class="row" style="margin:6px 0 14px"><button type="button" class="btn sm line" id="bIssue">내 이용 코드 만들기 (MAX)</button></div>
 
     <h2>회원 전용 링크</h2>
-    <p class="small">이 링크를 유튜브 멤버십 혜택 안내 칸에 적어 둡니다. 링크로 들어온 사람만 신청할 수 있습니다. 링크가 밖으로 퍼진 것 같으면 새로 만들고 안내 칸의 링크를 바꿔 주세요(이미 받은 이용 코드는 그대로 켜져 있습니다).</p>
-    <div class="keybox"><code id="linkTxt">아직 링크가 없습니다</code>
-      <button type="button" class="btn sm line" id="bLinkShow">보기</button>
-      <button type="button" class="btn sm line" id="bLinkCopy">복사</button></div>
-    <div class="row" style="margin-top:8px"><button type="button" class="btn sm line" id="bLinkNew">새 링크 만들기</button></div>
+    <p class="small">등급마다 링크가 따로 있습니다. PRO 링크는 PRO 등급 혜택 안내에, MAX 링크는 MAX 등급 혜택 안내에 적어 둡니다. 링크로 들어온 사람만 신청할 수 있고, 들어온 링크의 등급으로 이용 코드가 나옵니다(MAX 는 PRO 카드까지 받습니다). 링크가 밖으로 퍼진 것 같으면 새로 만들고 안내 칸의 링크를 바꿔 주세요(이미 받은 이용 코드는 그대로 켜져 있습니다).</p>
+    <h3 class="small" style="margin:12px 0 0;font-weight:700">PRO 회원 링크 <span id="linkSince_pro"></span></h3>
+    <div class="keybox"><code id="linkTxt_pro">아직 링크가 없습니다</code>
+      <button type="button" class="btn sm line" id="bLinkShow_pro">보기</button>
+      <button type="button" class="btn sm line" id="bLinkCopy_pro">복사</button>
+      <button type="button" class="btn sm line" id="bLinkNew_pro">새 링크 만들기</button></div>
+    <h3 class="small" style="margin:12px 0 0;font-weight:700">MAX 회원 링크 <span id="linkSince_max"></span></h3>
+    <div class="keybox"><code id="linkTxt_max">아직 링크가 없습니다</code>
+      <button type="button" class="btn sm line" id="bLinkShow_max">보기</button>
+      <button type="button" class="btn sm line" id="bLinkCopy_max">복사</button>
+      <button type="button" class="btn sm line" id="bLinkNew_max">새 링크 만들기</button></div>
     <p class="msg" id="codeMsg" role="status"></p>
 
     <h2 style="margin-top:16px">카드 묶음 올리기</h2>
@@ -180,7 +186,7 @@
       : linkCode ? '아직 이용 코드가 없습니다. 아래에 유튜브 닉네임을 적어 주세요.'
       : '아직 이용 코드가 없습니다.';
     /* 신청 칸: 켜진 이용 코드가 없을 때만. 링크로 들어왔으면 닉네임 칸, 아니면 안내 */
-    $('sClaim').hidden = live || me.revoked; $('claimYes').hidden = !linkCode; $('claimNo').hidden = !!linkCode;
+    $('sClaim').hidden = (live && !linkCode) || me.revoked; $('claimYes').hidden = !linkCode; $('claimNo').hidden = !!linkCode;
     $('sHow').hidden = !live;
     if (live) $('howFile').textContent = '① 환경 변수  MUCCA_TREE_KEY = (내 이용 코드)\n② 또는 파일   ~/.mucca-tree/key  에 이용 코드 한 줄\n   (Windows: C:\\Users\\<내 이름>\\.mucca-tree\\key)';
     const { data: cards } = await sb.rpc('tree_site_cards');
@@ -219,15 +225,15 @@
   };
 
   /* ---------- 운영자 ---------- */
-  let admBound = false, admLink = '', linkShown = false;
+  const TIERS = ['pro', 'max']; let admBound = false; const admLink = {}, linkShown = {};
   async function admin() {
     $('sAdmin').hidden = false;
     const { data: o } = await sb.rpc('tree_admin_overview'); if (!o || !o.ok) return;
     $('admSum').textContent = `저장된 카드: PRO ${o.cards.pro} · MAX ${o.cards.max}` + (o.cards.updated_at ? ` (마지막 변경 ${day(o.cards.updated_at)})` : '');
-    const pro = (o.links || []).find(l => l.tier === 'pro');
-    admLink = pro ? location.origin + '/tree/pro/#k=' + pro.code : ''; linkShown = false;
-    $('linkTxt').textContent = admLink ? '••••••••••••••••••••  (' + pro.since + ' 부터)' : '아직 링크가 없습니다'; $('bLinkShow').textContent = '보기';
-    $('bLinkShow').disabled = $('bLinkCopy').disabled = !admLink;
+    for (const t of TIERS) { const l = (o.links || []).find(x => x.tier === t);
+      admLink[t] = l ? location.origin + '/tree/pro/#k=' + l.code : ''; linkShown[t] = false;
+      $('linkTxt_' + t).textContent = admLink[t] ? '••••••••••••••••••••' : '아직 링크가 없습니다'; $('linkSince_' + t).textContent = l ? '· ' + l.since + ' 부터' : '';
+      $('bLinkShow_' + t).textContent = '보기'; $('bLinkShow_' + t).disabled = $('bLinkCopy_' + t).disabled = !admLink[t]; }
     const members = o.keys.filter(k => k.yt_name), wait = members.filter(k => !k.verified && !k.revoked).length;
     $('keySum').textContent = `· ${members.length}명 · 확인 전 ${wait}명`;
     const tk = $('tKeys').tBodies[0]; tk.replaceChildren();
@@ -241,15 +247,15 @@
       tr.append(el('td', k.yt_name || '(운영자 발급)'), el('td', k.nickname || '(닉네임 없음)'), el('td', k.tier.toUpperCase()), el('td', day(k.created_at)), el('td', String(k.opens_30d)),
         el('td', (k.revoked ? '꺼짐' : !k.yt_name ? '—' : k.verified ? '확인됨' : '확인 전') + (dup ? ' · 같은 닉네임 ' + cnt[norm(k.yt_name)] + '건' : '')), td); tk.append(tr); });
     if (admBound) return; admBound = true;
-    $('bLinkShow').onclick = () => { if (!admLink) return; linkShown = !linkShown; $('linkTxt').textContent = linkShown ? admLink : '••••••••••••••••••••'; $('bLinkShow').textContent = linkShown ? '가리기' : '보기'; };
-    $('bLinkCopy').onclick = async () => { if (!admLink) return; try { await navigator.clipboard.writeText(admLink); say($('codeMsg'), true, '링크를 복사했습니다. 유튜브 멤버십 혜택 안내 칸에 붙여 주세요.'); } catch (e) { say($('codeMsg'), false, '복사하지 못했습니다. 「보기」를 누른 뒤 직접 복사해 주세요.'); } };
-    let armed = 0;
-    $('bLinkNew').onclick = async () => {
-      if (admLink && Date.now() - armed > 6000) { armed = Date.now(); $('bLinkNew').textContent = '한 번 더 누르면 지금 링크가 막힙니다'; setTimeout(() => { $('bLinkNew').textContent = '새 링크 만들기'; }, 6000); return; }
-      armed = 0; $('bLinkNew').textContent = '새 링크 만들기';
-      const { data, error } = await sb.rpc('tree_admin_new_link', { p_tier: 'pro' });
-      if (error || !data || !data.ok) return say($('codeMsg'), false, '링크를 만들지 못했습니다.');
-      say($('codeMsg'), true, '새 링크를 만들었습니다. 「복사」해서 유튜브 멤버십 혜택 안내 칸에 붙여 주세요.'); admin(); };
+    for (const t of TIERS) { const T = t.toUpperCase(); let armed = 0;
+      $('bLinkShow_' + t).onclick = () => { if (!admLink[t]) return; linkShown[t] = !linkShown[t]; $('linkTxt_' + t).textContent = linkShown[t] ? admLink[t] : '••••••••••••••••••••'; $('bLinkShow_' + t).textContent = linkShown[t] ? '가리기' : '보기'; };
+      $('bLinkCopy_' + t).onclick = async () => { if (!admLink[t]) return; try { await navigator.clipboard.writeText(admLink[t]); say($('codeMsg'), true, `${T} 링크를 복사했습니다. 유튜브 ${T} 등급 혜택 안내 칸에 붙여 주세요.`); } catch (e) { say($('codeMsg'), false, '복사하지 못했습니다. 「보기」를 누른 뒤 직접 복사해 주세요.'); } };
+      $('bLinkNew_' + t).onclick = async () => { const b = $('bLinkNew_' + t);
+        if (admLink[t] && Date.now() - armed > 6000) { armed = Date.now(); b.textContent = `한 번 더 누르면 지금 ${T} 링크가 막힙니다`; setTimeout(() => { b.textContent = '새 링크 만들기'; }, 6000); return; }
+        armed = 0; b.textContent = '새 링크 만들기';
+        const { data, error } = await sb.rpc('tree_admin_new_link', { p_tier: t });
+        if (error || !data || !data.ok) return say($('codeMsg'), false, '링크를 만들지 못했습니다.');
+        say($('codeMsg'), true, `새 ${T} 링크를 만들었습니다. 「복사」해서 유튜브 ${T} 등급 혜택 안내 칸에 붙여 주세요.`); admin(); }; }
     $('bIssue').onclick = async () => { const { data } = await sb.rpc('tree_admin_issue'); if (data && data.ok) refresh(); };
     $('bUpload').onclick = async () => {
       const f = $('aFile').files[0]; if (!f) return say($('upMsg'), false, '파일을 골라 주세요.');
