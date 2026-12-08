@@ -169,7 +169,11 @@
   try { const m = /[#&]k=([A-Za-z0-9-]{12,64})/.exec(location.hash); if (m) { sessionStorage.setItem('mtLink', m[1]); history.replaceState(null, '', location.pathname + location.search); }
     linkCode = sessionStorage.getItem('mtLink') || ''; } catch (e) { const m = /[#&]k=([A-Za-z0-9-]{12,64})/.exec(location.hash); linkCode = m ? m[1] : ''; }
 
-  $('bLogin').onclick = () => S.login();
+  /* 접속 기록(무카트리 전용 표). 방문자 구분은 이 브라우저에만 두는 무작위 값. */
+  let vid = ''; try { vid = localStorage.getItem('mtVid') || ''; if (!/^[a-z0-9]{8,24}$/.test(vid)) { vid = (Math.random().toString(36).slice(2, 14) + '00000000').slice(0, 12); localStorage.setItem('mtVid', vid); } } catch (e) { vid = ''; }
+  const hit = kind => { try { sb.rpc('tree_hit', { p_kind: kind, p_page: 'pro', p_tier: null, p_vid: vid || null }).then(() => {}, () => {}); } catch (e) {} };
+  hit('view'); try { if (S.user && sessionStorage.getItem('mtLoginFrom')) { sessionStorage.removeItem('mtLoginFrom'); hit('login'); } } catch (e) {}
+  $('bLogin').onclick = () => { try { sessionStorage.setItem('mtLoginFrom', '1'); } catch (e) {} S.login(); };
   if (!S.user) { $('sLogin').hidden = false; if (linkCode) $('loginTxt').textContent = '회원 전용 링크로 들어오셨습니다. 카카오로 로그인하면 신청 칸이 열립니다. 이용 코드는 계정마다 하나씩 나옵니다.'; return; }
 
   async function refresh() {
