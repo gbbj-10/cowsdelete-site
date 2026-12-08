@@ -9,7 +9,7 @@
     id: 'ep4-mucca-tree',
     until: '', /* 12-09 조미료님: 기한 없이 계속 띄움 — 끝낼 날이 정해지면 'YYYY-MM-DD' 로 넣기 */
     eyebrow: '새로운 영상',
-    head: '구독자 클로드 설계 두뇌 업그레이드.', /* 12-09 02:41 조미료님: '클로드 설계 두뇌 상향을 위해' → 이 문구 */
+    head: '구독자 클로드\n설계 두뇌 업그레이드.', /* \n = 줄바꿈 (12-09 02:44 조미료님) */ /* 12-09 02:41 조미료님: '클로드 설계 두뇌 상향을 위해' → 이 문구 */
     sub: '무카트리. 내 클로드에 설계 지침 나무를 심는 방법을 카우스 소거법 새 영상에서 공개했습니다.',
     video: 'Qw7aywCehHU',
     title: 'AI 캐드 자동화, 클로드로 나만의 설계 사무소 만드는 방법 (무카트리 플러그인)',
@@ -36,7 +36,7 @@
 #mnCard .mn-x{position:absolute;top:16px;right:16px;width:32px;height:32px;border:0;border-radius:50%;background:#e8e8ed;color:#6e6e73;font-size:17px;line-height:32px;cursor:pointer;padding:0}
 #mnCard .mn-x:hover{background:#dcdce1;color:#1d1d1f}
 #mnCard .mn-eye{margin:0 0 8px;font-size:15px;font-weight:600;color:#bf4800;letter-spacing:-.01em}
-#mnCard h2{margin:0;text-wrap:balance;font-size:34px;line-height:1.14;font-weight:700;letter-spacing:-.025em;color:#1d1d1f}
+#mnCard h2{margin:0;white-space:pre-line;font-size:34px;line-height:1.14;font-weight:700;letter-spacing:-.025em;color:#1d1d1f}
 #mnCard .mn-sub{text-wrap:pretty;margin:14px auto 26px;max-width:420px;font-size:17px;line-height:1.47;color:#6e6e73;letter-spacing:-.01em}
 #mnCard .mn-sub b{color:#1d1d1f;font-weight:600}
 #mnCard .mn-th{position:relative;display:block;border-radius:18px;overflow:hidden;aspect-ratio:16/9;background:#f5f5f7;box-shadow:0 10px 30px rgba(0,0,0,.12)}
