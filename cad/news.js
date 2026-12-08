@@ -1,6 +1,6 @@
 /* 무카 CAD — 새 소식 팝업 (2026-12-09, 조미료님: "로그인하면 새 영상 업로드 팝업 · 무카트리 · '클로드 설계 두뇌 상향을 위해' · 애플 홈페이지처럼 깔끔하게")
    - 로그인해서 도면 화면이 열리면(cloud.js loadProfile → gate off) 한 번 뜸. 같은 탭에서는 다시 안 뜸(sessionStorage)
-   - [다시 보지 않기] 를 누르면 이 소식(id)은 이 브라우저에서 다시 안 뜸(localStorage). 새 영상은 NEWS.id 만 바꾸면 다시 뜸
+   - [오늘 보지 않기] 를 누르면 이 브라우저에서 오늘(한국 시간 날짜) 동안 안 뜸, 내일 다시 뜸 (12-09 조미료님: '다시 보지 않기' → '오늘 보지 않기')
    - 주소에 ?news=1 이면 로그인 없이도 바로 띄움(확인용)
    - 기록: NEWS_SHOW · NEWS_VIDEO · NEWS_TREE · NEWS_HIDE (events unknown_cmd)
    다음 영상 때는 아래 NEWS 만 고치면 된다. */
@@ -17,6 +17,7 @@
     more: { text: '무카트리 알아보기', href: '/tree/' }
   };
   const K_HIDE = 'muccacad.news.hide', K_SEEN = 'muccacad.news.seen';
+  const today = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); /* 한국 시간 날짜 */
   const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (_) { return null; } };
   const ss = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v); } catch (_) { return null; } };
   const evt = cmd => { try { window.__muccaEvt && window.__muccaEvt('unknown_cmd', { cmd }); } catch (_) { } };
@@ -73,7 +74,7 @@
     let closed = false;
     const close = hide => {
       if (closed) return; closed = true;
-      if (hide) { ls(K_HIDE, NEWS.id); evt('NEWS_HIDE'); }
+      if (hide) { ls(K_HIDE, NEWS.id + '|' + today()); evt('NEWS_HIDE'); }
       wrap.classList.remove('on'); document.removeEventListener('keydown', onKey, true);
       setTimeout(() => wrap.remove(), 420);
     };
@@ -91,7 +92,7 @@
         el('a', { class: 'mn-btn', href: url, target: '_blank', rel: 'noopener', text: '영상 보기', on: { click: () => { evt('NEWS_VIDEO'); close(false); } } }),
         el('a', { class: 'mn-lk', href: NEWS.more.href, target: '_blank', rel: 'noopener', text: NEWS.more.text + ' ›', on: { click: () => { evt('NEWS_TREE'); close(false); } } })
       ]),
-      el('div', { class: 'mn-ft' }, [el('span', { text: '무카 CAD 소식' }), el('button', { type: 'button', text: '다시 보지 않기', on: { click: () => close(true) } })])
+      el('div', { class: 'mn-ft' }, [el('span', { text: '무카 CAD 소식' }), el('button', { type: 'button', text: '오늘 보지 않기', on: { click: () => close(true) } })])
     ]);
     // 이름 강조: '무카트리.' 를 굵게
     const sub = card.querySelector('.mn-sub'); const m = /^(무카트리\.)\s*/.exec(NEWS.sub);
@@ -107,7 +108,7 @@
   /* cloud.js 가 로그인 뒤 부름. 다른 창(가져오기·닉네임 등)이 떠 있으면 이번엔 건너뜀 */
   function maybe() {
     if (!force) {
-      if (ls(K_HIDE) === NEWS.id || ss(K_SEEN) === NEWS.id) return;
+      if (ls(K_HIDE) === NEWS.id + '|' + today() || ss(K_SEEN) === NEWS.id) return;
       if (NEWS.until && new Date() > new Date(NEWS.until + 'T23:59:59+09:00')) return;
       if (document.querySelector('.modal, .cl-modal, .dlg, #mnWrap')) return;
     }
