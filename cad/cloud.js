@@ -158,7 +158,7 @@
     const { data, error } = await sb.from('profiles').select('nickname,grade,created_at').eq('id', user.id).maybeSingle();
     if (error) { say('프로필 불러오기 실패: ' + error.message, 'err'); return; }
     profile = data; renderAcct();
-    if (!profile) gate('nickname'); else { gate('off'); pullSettings(); runImport(); }
+    if (!profile) gate('nickname'); else { gate('off'); pullSettings(); runImport(); setTimeout(() => { try { window.MUCCA_NEWS && window.MUCCA_NEWS.maybe(); } catch (_) { } }, 1200); } /* 12-09: 새 소식 팝업(news.js) */
   }
 
   function checkNick(n) {
