@@ -198,6 +198,9 @@
     const v = V(); await v.ensure3D(); const R = await v.ensureOCC();
     const code = Array.isArray(c.code) ? c.code.join('\n') : String(c.code || ''); if (!code.trim()) throw new Error('code 가 비어 있습니다');
     const parts = []; const { H } = helpers(R, parts);
+    /* 12-09 요청서 'AI 3D 엔진 깨짐': 어느 도우미(H.*)를 부르다 엔진이 깨졌는지 기록에 남기려고 마지막으로 부른 도우미 이름만 기억(도면 내용 없음) */
+    PH.lastOp = ''; try { const cs = typeof code === 'string' ? code : ''; PH.lastHint = /\.fillet\(/.test(cs) ? 'FIL' : /\.chamfer\(/.test(cs) ? 'CHA' : /\.shell\(/.test(cs) ? 'SHL' : /loft/i.test(cs) ? 'LOF' : /sweep/i.test(cs) ? 'SWP' : /revolve/i.test(cs) ? 'REV' : /\.cut\(/.test(cs) ? 'CUT' : /\.fuse\(/.test(cs) ? 'FUS' : ''; } catch (_) { PH.lastHint = ''; }
+    for (const hk of Object.keys(H)) if (typeof H[hk] === 'function') { const f0 = H[hk]; H[hk] = function () { PH.lastOp = hk; return f0.apply(this, arguments); }; }
     if (c.scale) { const s = c.scale; const mmpp = +s.mm_per_px || (s.px_per_mm ? 1 / s.px_per_mm : 0); const o = s.origin || [0, 0]; if (mmpp > 0) { H.px = (x, y) => [(x - o[0]) * mmpp, (o[1] - y) * mmpp]; H.px3 = (x, y, ymm) => [(x - o[0]) * mmpp, ymm || 0, (o[1] - y) * mmpp]; } }
     const names = Object.keys(H);
     let ret;
@@ -224,6 +227,9 @@
     const v = V(); await v.ensure3D(); const R = await v.ensureOCC();
     const code = Array.isArray(c.code) ? c.code.join('\n') : String(c.code || ''); if (!code.trim()) throw new Error('code 가 비어 있습니다');
     const parts = []; const { H } = helpers(R, parts);
+    /* 12-09 요청서 'AI 3D 엔진 깨짐': 어느 도우미(H.*)를 부르다 엔진이 깨졌는지 기록에 남기려고 마지막으로 부른 도우미 이름만 기억(도면 내용 없음) */
+    PH.lastOp = ''; try { const cs = typeof code === 'string' ? code : ''; PH.lastHint = /\.fillet\(/.test(cs) ? 'FIL' : /\.chamfer\(/.test(cs) ? 'CHA' : /\.shell\(/.test(cs) ? 'SHL' : /loft/i.test(cs) ? 'LOF' : /sweep/i.test(cs) ? 'SWP' : /revolve/i.test(cs) ? 'REV' : /\.cut\(/.test(cs) ? 'CUT' : /\.fuse\(/.test(cs) ? 'FUS' : ''; } catch (_) { PH.lastHint = ''; }
+    for (const hk of Object.keys(H)) if (typeof H[hk] === 'function') { const f0 = H[hk]; H[hk] = function () { PH.lastOp = hk; return f0.apply(this, arguments); }; }
     if (c.scale) { const s = c.scale; const mmpp = +s.mm_per_px || (s.px_per_mm ? 1 / s.px_per_mm : 0); const o = s.origin || [0, 0]; if (mmpp > 0) { H.px = (x, y) => [(x - o[0]) * mmpp, (o[1] - y) * mmpp]; H.px3 = (x, y, ymm) => [(x - o[0]) * mmpp, ymm || 0, (o[1] - y) * mmpp]; } }
     const names = Object.keys(H);
     try { await new AsyncFn('R', ...names, '"use strict";{\n' + code + '\n}')(R, ...names.map(k => H[k])); }
@@ -480,9 +486,10 @@
     if (PH.pending) await PH.pending;
     const out = [];
     for (const c of cmds) {
-      const k = String(c && c.cmd || ''); try { if (window.LAB3D && /^model3d/.test(k)) LAB3D.act = 'AI'; } catch (_) { }
+      const k = String(c && c.cmd || ''); PH.lastOp = ''; PH.lastHint = ''; try { if (window.LAB3D && /^model3d/.test(k)) LAB3D.act = 'AI'; } catch (_) { }
       try { const f = CMD[k]; if (!f) throw new Error('사진·3D 명령은 ' + Object.keys(CMD).join(' · ') + ' 입니다 (다른 그리기 명령과 섞지 말고 따로 보내세요)'); out.push(Object.assign({ cmd: k, ok: true }, await f(c))); }
-      catch (e) { try { window.LAB3D && LAB3D.engineErr && LAB3D.engineErr(e, 'AI'); } catch (_) { } out.push({ cmd: k, ok: false, error: (e && e.message) || String(e) }); }   // 11-14: 엔진 오류면 엔진·옛 형상 버리고 안내
+      catch (e) { try { const op = String(PH.lastOp || PH.lastHint || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8), kk = k.replace(/^model3d_?/i, 'M').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6) || 'X';
+          window.LAB3D && LAB3D.engineErr && LAB3D.engineErr(e, 'AI', kk + (op ? '_' + op : '')); } catch (_) { } out.push({ cmd: k, ok: false, error: (e && e.message) || String(e) }); }   // 11-14: 엔진 오류면 엔진·옛 형상 버리고 안내
     }
     return { ok: out.every(x => x.ok !== false), results: out };
   };

@@ -153,7 +153,7 @@
     work.classList.toggle('l3split', m === 'split'); work.classList.toggle('l3only', m === '3d'); work.classList.toggle('l3bar', m === '2d');
     pane.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === m)));
     b3.classList.toggle('primary', m !== '2d');
-    if (m !== '2d') ensure3D().then(() => { resize3(); rebuild(true); });
+    if (m !== '2d') ensure3D().then(() => { if (!root) return; resize3(); rebuild(true); }).catch(e => { try { log('3D 화면을 불러오지 못했습니다: ' + String(e && e.message || e).slice(0, 80), 'err'); } catch (_) { } });
   }
   pane.querySelectorAll('.seg button').forEach(b => b.onclick = () => setMode(b.dataset.m));
   b3.onclick = () => setMode(mode === '2d' ? 'split' : '2d');
@@ -185,9 +185,12 @@
   /* ---------------- 3D 엔진 (three.js) 지연 로딩 ---------------- */
   let T = null, loading3 = null;
   function loadScript(src) { return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('불러오기 실패: ' + src)); document.head.appendChild(s); }); }
+  /* 12-09: 그래픽 가속(WebGL)이 꺼진 PC — 3D 화면을 못 만들면 페이지 오류 대신 안내 한 번 + 기록 L3D_NOGL (2D 는 그대로) */
+  function noGL(e) { if (LAB.noGL) return; LAB.noGL = true; const msg = '이 브라우저에서 3D 화면(WebGL)을 켜지 못했습니다. 크롬·엣지 설정 › 시스템 › \'가능한 경우 그래픽 가속 사용\'을 켜고 브라우저를 다시 시작해 보세요. 2D 도면 그리기·저장은 그대로 됩니다.';
+    try { stEl.innerHTML = '<span class="e">' + msg + '</span>'; } catch (_) { } try { log(msg, 'err'); } catch (_) { } try { window.__muccaEvt && window.__muccaEvt('unknown_cmd', { cmd: 'L3D_NOGL' }); } catch (_) { } try { console.warn('[3D] WebGL', e); } catch (_) { } }
   function ensure3D() {
     if (T) return Promise.resolve(T);
-    if (!loading3) { const t0 = performance.now(); loading3 = loadScript('three-lab.js?v=2').then(() => { T = window.THREE_LAB; LAB.loadMs = Math.round(performance.now() - t0); init3(); return T; }); }
+    if (!loading3) { const t0 = performance.now(); loading3 = loadScript('three-lab.js?v=2').then(() => { T = window.THREE_LAB; LAB.loadMs = Math.round(performance.now() - t0); try { init3(); } catch (e) { noGL(e); } return T; }); }
     return loading3;
   }
   // 페이지가 뜨고 2.5초 뒤 쉬는 시간에 미리 받아 둠 (3D 버튼을 처음 눌러도 바로 뜨게)
@@ -1154,7 +1157,7 @@
     stEl.innerHTML = L.join('<br>');
   }
   function rebuild(force, auto) {
-    if (!T || mode === '2d') return;
+    if (!T || mode === '2d' || !root) return;   // 12-09: 3D 화면(root)이 아직 없을 때 타이머가 먼저 불러 'reading children' 이 나던 것
     if (LAB.occBroken) { if (auto) return; LAB.occBroken = false; }   // 11-14: 엔진이 깨진 동안 자동 다시 그리기는 쉼, 사용자가 직접 부르면 새 엔진으로
     LAB.act = auto || 'BLD';
     if (LAB.ext) { draw3(); return; }
@@ -1181,7 +1184,7 @@
   let failSig = '';
   function fail3D(pl, err, key) {
     const msg = String((err && err.message) || err || ''), wasm = isEngErr(err) || /RuntimeError/i.test(msg);
-    while (root.children.length) root.children.pop();
+    if (root) while (root.children.length) root.children.pop();
     const kind = String(pl && pl.kind || 'x').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 10) || 'X';
     if (wasm) {   // 11-14: 엔진이 깨짐 → 엔진·옛 형상 참조를 함께 버리고 [3D 다시 만들기] 안내 (기록은 예전 이름 L3D_FAIL_<형상>_W 그대로)
       const sig = kind + '|' + key, first = sig !== failSig; failSig = sig;
@@ -1201,7 +1204,7 @@
      → ① GC 정리 함수를 감싸 엔진 오류를 잡고(맨 위 safeFR) ② 엔진·PH.model·LAB.ext·화면 형상 참조를 함께 끊고(delete 안 함)
        ③ 안내는 1번만 + 기록 1건 ④ [3D 다시 만들기] 전까지 0.6초·0.25초 자동 다시 그리기를 멈춤 (엔진을 안 부름) */
   const deadGen = new Set(); let brokeN = 0;
-  function engineBroke(err, where, gen, noRec) {
+  function engineBroke(err, where, gen, noRec, tag) {
     brokeN++; LAB.brokeN = brokeN;
     if (gen == null) gen = occGen;
     if (deadGen.has(gen)) return;   // 이미 버린 엔진 — 조용히 넘김
@@ -1209,7 +1212,7 @@
     if (gen !== occGen) return;     // 예전 세대 엔진의 늦은 정리 오류 — 지금 엔진은 멀쩡하므로 안내 없이 넘김
     const E = LAB.ext ? (LAB.ext.kind === 'photo' ? 'P' : 'X') : 'N', M = mode === '3d' ? '3' : mode === 'split' ? 'S' : '2', A = String(LAB.act || 'X').replace(/[^A-Z]/g, '').slice(0, 4) || 'X';
     dropEngine();
-    if (!noRec) { try { window.__muccaEvt && window.__muccaEvt('unknown_cmd', { cmd: 'L3D_FAIL_' + String(where || 'X').replace(/[^A-Z]/g, '').slice(0, 4) + '_' + E + M + '_' + A + '_W' }); } catch (_) { } }
+    if (!noRec) { try { window.__muccaEvt && window.__muccaEvt('unknown_cmd', { cmd: ('L3D_FAIL_' + String(where || 'X').replace(/[^A-Z]/g, '').slice(0, 4) + '_' + E + M + '_' + A + (tag ? '_' + String(tag).replace(/[^A-Z0-9_]/g, '').slice(0, 16) : '') + '_W').slice(0, 40) }); } catch (_) { } }
     showBroke(String((err && err.message) || err || '').slice(0, 60));
   }
   function dropEngine() {
@@ -1237,9 +1240,13 @@
     }
     rebuild(true); return !LAB.occBroken;
   };
-  LAB.engineErr = (e, where) => { if (!isEngErr(e)) return false; engineBroke(e, where); return true; };   // 다른 3D 모듈(labphoto·labmake·lab2dcheck·labsection·labcheck3d)의 catch 에서 부름
+  LAB.engineErr = (e, where, tag) => { if (!isEngErr(e)) return false; engineBroke(e, where, undefined, false, tag); return true; };   // 12-09: tag = AI 명령·마지막 도우미 (예: M_BOX, M_FIL)   // 다른 3D 모듈(labphoto·labmake·lab2dcheck·labsection·labcheck3d)의 catch 에서 부름
   // 감싸기: 3D 창의 손 동작·타이머 (지금은 three.js 만 쓰지만, 엔진 오류가 섞여 오면 페이지 오류 대신 안내로)
-  function guard3(where, fn) { return function () { try { return fn.apply(this, arguments); } catch (e) { if (!isEngErr(e)) throw e; engineBroke(e, where); } }; }
+  /* 12-09: 엔진 오류가 아닌 것(예: three.js 객체가 아직 없음)도 타이머마다 페이지 오류로 터지지 않게 — 한 번만 기록(L3D_ERR_<어디>_<원인>)하고 넘어감 */
+  const g3seen = new Set();
+  function guard3(where, fn) { return function () { try { return fn.apply(this, arguments); } catch (e) { if (isEngErr(e)) { engineBroke(e, where); return; }
+    const m = String(e && e.message || e || ''), r = /reading '([A-Za-z_]+)'/.exec(m), code = (r ? r[1] : m.replace(/[^A-Za-z]+/g, '_')).toUpperCase().replace(/^_+|_+$/g, '').slice(0, 12) || 'OTHER', k = 'L3D_ERR_' + where + '_' + code;
+    if (!g3seen.has(k)) { g3seen.add(k); try { window.__muccaEvt && window.__muccaEvt('unknown_cmd', { cmd: k }); } catch (_) { } try { console.warn('[3D]', where, e); } catch (_) { } } } }; }
   // 그래도 새어 나온 엔진 오류(페이지 오류)가 있으면 엔진을 버리고 안내 (기록은 cloud.js 의 L3D_UNCAUGHT 가 함)
   window.addEventListener('error', e => { try { if (/replicad_single\.wasm/.test(String(e.filename || '')) || (isEngErr(e.error) && /\.wasm/.test(String(e.error && e.error.stack || '')))) engineBroke(e.error || e.message, 'UNC', occGen, true); } catch (_) { } });
   function esc3(t) { return String(t || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
