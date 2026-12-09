@@ -52,6 +52,10 @@ _mcp = pathlib.Path('scripts/mucca-mcp-1.0.7.js').read_text(encoding='utf-8')
 _m = re.search(r'const MUCCA_MCP_SRC=("(?:[^"\\]|\\.)*");', s); assert _m, 'MUCCA_MCP_SRC'
 assert _json.loads(_m.group(1)) == _mcp, '본체 MUCCA_MCP_SRC 가 scripts/mucca-mcp-1.0.7.js 와 다름'
 assert "const MUCCA_MCP_VER='1.0.7';" in s, 'MUCCA_MCP_VER'
+# 12-10: 자동저장(cad/autosave.js) — 테스트 서버 먼저. 본체 index.html 에 이미 있으면 그대로 둠
+if 'autosave.js' not in s:
+    _m = re.search(r'<script src="/cad/news\.js\?v=[^"]+"></script>', s); assert _m, 'news tag'
+    s = s[:_m.end()] + '\n<script src="/cad/autosave.js?v=1"></script>' + s[_m.end():]
 pathlib.Path('cad-lab').mkdir(exist_ok=True)
 pathlib.Path('cad-lab/index.html').write_text(s, encoding='utf-8')
 print('ok', len(s))
