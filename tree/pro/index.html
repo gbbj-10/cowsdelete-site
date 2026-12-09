@@ -33,6 +33,9 @@
 .tp ul.cards li b{font-family:'Nanum Gothic Coding',monospace;color:#e6f1ff}
 .tp ul.cards li span{color:#9fb0c8;display:block}
 .tp details{margin:8px 0 0}.tp summary{cursor:pointer;font-weight:600;padding:6px 0}
+.tp textarea{font:15px/1.6 'Noto Sans KR',sans-serif;padding:10px 12px;border-radius:8px;border:1px solid rgba(127,160,200,.4);background:#0a1220;color:#e6f1ff;width:100%;min-height:110px;box-sizing:border-box;resize:vertical}
+.tp .qna-f{display:grid;gap:8px;margin-top:8px}.tp .qna-f .two{display:grid;grid-template-columns:minmax(150px,200px) 1fr;gap:8px}@media(max-width:560px){.tp .qna-f .two{grid-template-columns:1fr}}
+.tp .qi{border:1px solid rgba(127,160,200,.25);border-radius:10px;padding:10px 12px;margin:8px 0}.tp .qi h3{margin:0 0 4px;font-size:15px;overflow-wrap:anywhere}.tp .qi pre{white-space:pre-wrap;margin:6px 0;font:14px/1.6 'Noto Sans KR',sans-serif}.tp .qi .ans{border-left:3px solid #5be38a;padding-left:10px;margin-top:8px}
 .tp table{width:100%;border-collapse:collapse;font-size:13.5px;margin:8px 0}
 .tp th,.tp td{border-bottom:1px solid rgba(127,160,200,.2);padding:6px 6px;text-align:left;vertical-align:top}
 .tp .tw{overflow-x:auto}
@@ -79,7 +82,7 @@
     <h2>이용 코드 신청</h2>
     <div id="claimNo" hidden><p class="small">신청은 <b>유튜브 채널 멤버십 혜택 안내에 있는 회원 전용 링크</b>로 들어와야 열립니다. 멤버십 회원이라면 유튜브의 멤버십 혜택 안내에서 「무카트리」 링크를 눌러 주세요. 링크로 들어와 로그인했는데도 이 글이 보이면, 로그인한 상태에서 링크를 한 번 더 눌러 주세요.</p></div>
     <div id="claimYes" hidden>
-      <p class="small">멤버십에 가입한 <b>유튜브 닉네임(또는 @핸들)</b>만 적으면 내 계정 전용 이용 코드가 바로 나옵니다. 적어 주신 닉네임은 멤버십 회원 명단과 맞춰 봅니다. 명단에 없거나 멤버십이 끝나면 이용 코드가 꺼집니다. 닉네임을 잘못 적었으면 <a href="/qna/">문의 게시판</a>으로 알려 주세요.</p>
+      <p class="small">멤버십에 가입한 <b>유튜브 닉네임(또는 @핸들)</b>만 적으면 내 계정 전용 이용 코드가 바로 나옵니다. 적어 주신 닉네임은 멤버십 회원 명단과 맞춰 봅니다. 명단에 없거나 멤버십이 끝나면 이용 코드가 꺼집니다. 닉네임을 잘못 적었으면 <a href="#qna">아래 문의</a>로 알려 주세요.</p>
       <form class="row" id="fClaim" autocomplete="off">
         <input type="text" id="iName" minlength="2" maxlength="60" placeholder="유튜브 닉네임 또는 @핸들" aria-label="유튜브 닉네임 또는 핸들" required>
         <button type="submit" class="btn primary">이용 코드 받기</button>
@@ -109,12 +112,26 @@
         <div class="keybox"><code>무카트리 PRO 카드 목록 보고, 이 탱크 3D 모델링에 필요한 카드 읽고 시작해 줘</code><button type="button" class="btn sm line" data-copy="무카트리 PRO 카드 목록 보고, 이 탱크 3D 모델링에 필요한 카드 읽고 시작해 줘">복사</button></div>
         <img src="/tree/pro/img/step5_use.png" alt="Claude Code 가 카드 목록을 보고 필요한 카드를 받아 작업을 시작하는 화면 예시" loading="lazy"></li>
     </ol>
-    <p class="small">안 될 때: 2번에서 claude 를 찾을 수 없다는 뜻의 오류가 나오면 Claude Code 설치가 먼저입니다. 4번에서 Python 이 없으면 Claude 가 설치하겠다고 알리고 진행합니다. 설치 승인 창이 뜨면 「예」를 눌러 주세요. 「연결 안 됨」이 나오면 3번을 다시 하고, 그래도 안 되면 <a href="/qna/">문의 게시판</a>으로 알려 주세요. 하루에 카드 30장까지 받을 수 있고, 카드 본문에는 이용권 표식이 붙습니다.</p>
+    <p class="small">안 될 때: 2번에서 claude 를 찾을 수 없다는 뜻의 오류가 나오면 Claude Code 설치가 먼저입니다. 4번에서 Python 이 없으면 Claude 가 설치하겠다고 알리고 진행합니다. 설치 승인 창이 뜨면 「예」를 눌러 주세요. 「연결 안 됨」이 나오면 3번을 다시 하고, 그래도 안 되면 <a href="#qna">아래 문의</a>로 알려 주세요. 하루에 카드 30장까지 받을 수 있고, 카드 본문에는 이용권 표식이 붙습니다.</p>
   </section>
 
   <section id="sCards" hidden>
     <h2>내 등급에서 열리는 카드 <span class="small" id="cardN"></span></h2>
     <div id="cardList"></div>
+  </section>
+
+  <section id="sQna">
+    <h2 id="qna">문의</h2>
+    <p class="small">설치·연결, 이용 코드·멤버십, 카드 내용, 오류 등 무카트리를 쓰다 막힌 것을 남겨 주세요. 로그인하고 남기면 답을 이 자리에서 볼 수 있고, 로그인 없이 남길 때는 아래 「답 받을 메일 주소」 칸에 메일을 적어 주세요. <b>이용 코드·비밀번호는 적지 마세요.</b> 제목·내용에 적은 이용 코드와 메일 주소는 저장할 때 가려집니다.</p>
+    <form class="qna-f" id="fQna" autocomplete="off">
+      <div class="two"><select id="qKind" aria-label="문의 종류"><option value="install">설치·연결</option><option value="key">이용 코드·멤버십</option><option value="card">카드 내용</option><option value="bug">오류 신고</option><option value="etc">기타</option></select>
+        <input type="text" id="qTitle" minlength="2" maxlength="80" placeholder="제목" aria-label="제목" required></div>
+      <textarea id="qBody" minlength="5" maxlength="2000" placeholder="어디에서 무엇을 했더니 어떻게 됐는지 적어 주세요. 화면에 나온 글자를 그대로 붙여 주시면 빨리 찾습니다." aria-label="문의 내용" required></textarea>
+      <input type="text" id="qContact" maxlength="100" placeholder="답 받을 메일 주소 (적지 않으면 답을 받을 수 없습니다)" aria-label="답 받을 메일 주소">
+      <div class="row"><button type="submit" class="btn primary">문의 남기기</button></div>
+    </form>
+    <p class="msg" id="qnaMsg" role="status"></p>
+    <div id="myQna" hidden><h2 style="margin-top:14px">내 문의</h2><div id="myQnaList"></div></div>
   </section>
 
   <section id="sAdmin" hidden>
@@ -143,6 +160,7 @@
       <button type="button" class="btn primary" id="bUpload">올리기</button></div>
     <p class="msg" id="upMsg" role="status"></p>
 
+    <div id="admQnaWrap"><h2 style="margin-top:16px">들어온 문의 <span class="small" id="admQnaSum"></span></h2><div id="admQna"></div><p class="msg" id="admQnaMsg" role="status"></p></div>
     <h2 style="margin-top:16px">신청한 회원 <span class="small" id="keySum"></span></h2>
     <p class="small">유튜브 스튜디오의 멤버 명단과 맞춰 보고, 맞으면 「확인됨」, 명단에 없으면 「끄기」를 누릅니다. 확인 전인 사람이 위에 나옵니다.</p>
     <div class="tw"><table id="tKeys"><thead><tr><th>유튜브 닉네임</th><th>사이트 닉네임</th><th>등급</th><th>신청일</th><th>30일 열람</th><th>상태</th><th></th></tr></thead><tbody></tbody></table></div>
@@ -157,10 +175,10 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
-  const S = window.COWS; if (!S || !S.sb) { $('sLogin').hidden = false; $('bLogin').disabled = true; return; }
+  const S = window.COWS; if (!S || !S.sb) { $('sLogin').hidden = false; $('bLogin').disabled = true; $('fQna').querySelector('button').disabled = true; $('fQna').onsubmit = e => e.preventDefault(); $('qnaMsg').textContent = '지금은 문의를 남길 수 없습니다. 잠시 뒤 새로 고쳐 주세요.'; return; }
   await S.ready; const sb = S.sb;
   const ERR = { login: '로그인이 필요합니다.', too_many: '너무 여러 번 시도했습니다. 한 시간 뒤에 다시 해 주세요.', bad_code: '링크가 맞지 않거나 바뀌었습니다. 유튜브 멤버십 혜택 안내의 최신 링크로 다시 들어와 주세요.', bad_name: '유튜브 닉네임을 2~60자로 적어 주세요.',
-    revoked: '이 계정의 이용 코드는 꺼져 있습니다. 문의 게시판으로 알려 주세요.', forbidden: '운영자만 할 수 있습니다.', };
+    revoked: '이 계정의 이용 코드는 꺼져 있습니다. 아래 문의로 알려 주세요.', forbidden: '운영자만 할 수 있습니다.', };
   const say = (node, ok, text) => { node.textContent = text; node.className = 'msg ' + (ok ? 'ok' : 'err'); };
   const day = s => s ? new Date(s).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul' }) : '';
   let myKey = null, shown = false;
@@ -174,6 +192,27 @@
   const hit = kind => { try { sb.rpc('tree_hit', { p_kind: kind, p_page: 'pro', p_tier: null, p_vid: vid || null }).then(() => {}, () => {}); } catch (e) {} };
   hit('view'); { let f = null; try { f = sessionStorage.getItem('mtLoginFrom'); if (f) sessionStorage.removeItem('mtLoginFrom'); } catch (e) {} if (f && S.user) hit('login'); }
   document.querySelector('[data-who]')?.addEventListener('click', e => { if (!S.user && e.target.closest('button')) { try { sessionStorage.setItem('mtLoginFrom', '1'); } catch (_) {} } }, true);
+  /* 오류 기록(무카트리 전용 표). 오류 글자 앞 200자만, 이용 코드·메일 모양은 서버에서 가린다. */
+  const errSent = {}; const err = (code, msg) => { try { if (errSent[code]) return; errSent[code] = 1; sb.rpc('tree_err', { p_src: 'web', p_page: 'pro', p_code: code, p_msg: String(msg || '').replace(/k=[A-Za-z0-9-]{12,64}/g, 'k=***').slice(0, 200), p_vid: vid || null, p_ver: null }).then(() => {}, () => {}); } catch (e) {} };
+  window.addEventListener('error', e => { if (e && e.message && e.message !== 'Script error.') err('js_error', e.message + ' @' + String(e.filename || '').split('/').pop().replace(/[?#].*$/, '') + ':' + (e.lineno || 0)); });
+  window.addEventListener('unhandledrejection', e => { const r = e && e.reason; err('js_reject', r && (r.message || r)); });
+  /* 문의 */
+  const QK = { install: '설치·연결', key: '이용 코드·멤버십', card: '카드 내용', bug: '오류 신고', etc: '기타' };
+  const QERR = { bad_title: '제목을 2~80자로 적어 주세요.', bad_body: '내용을 5~2000자로 적어 주세요.', bad_contact: '답 받을 곳은 100자까지입니다.', too_many: '문의를 너무 여러 번 남겼습니다. 한 시간 뒤에 다시 해 주세요(브라우저가 저장을 막고 있으면 로그인하고 남겨 주세요).', bad_kind: '문의 종류를 골라 주세요.' };
+  const qItem = (q, admin) => { const d = el('div', null, 'qi'); d.append(el('h3', `#${q.no} · ${QK[q.kind] || q.kind} · ${q.title}`), el('div', day(q.at) + (admin ? ' · ' + (q.login ? (q.nickname || '로그인 사용자') : '비로그인') + (q.contact ? ' · 답 받을 곳: ' + q.contact : '') : '') + ' · ' + (q.status === 'answered' ? '답변됨' : '답 기다리는 중'), 'small'), el('pre', q.body));
+    if (q.answer) { const a = el('div', null, 'ans'); a.append(el('div', '답변', 'small'), el('pre', q.answer)); d.append(a); } return d; };
+  async function myQna() { if (!S.user) return; const { data } = await sb.rpc('tree_qna_my'); const list = Array.isArray(data) ? data : []; $('myQna').hidden = !list.length; $('myQnaList').replaceChildren(...list.map(q => qItem(q, false))); }
+  $('qContact').hidden = !!S.user;
+  $('fQna').addEventListener('focusin', () => hit('qna_open'), { once: true });
+  $('fQna').onsubmit = async e => { e.preventDefault(); const b = $('fQna').querySelector('button'); const ct = S.user ? '' : $('qContact').value.trim();
+    if (!S.user && !vid) return say($('qnaMsg'), false, '이 브라우저는 저장이 막혀 있어 로그인 없이는 문의를 남길 수 없습니다. 로그인하고 남겨 주세요.');
+    b.disabled = true; let data, error; try { ({ data, error } = await sb.rpc('tree_qna_post', { p_kind: $('qKind').value, p_title: $('qTitle').value, p_body: $('qBody').value, p_contact: ct || null, p_vid: vid || null })); } catch (x) { error = x; } finally { b.disabled = false; }
+    if (error || !data) { err('qna_post_fail', error && error.message); return say($('qnaMsg'), false, '문의를 남기지 못했습니다. 잠시 뒤 다시 해 주세요.'); }
+    if (!data.ok) return say($('qnaMsg'), false, QERR[data.error] || '문의를 남기지 못했습니다.');
+    hit('qna_post'); $('qTitle').value = ''; $('qBody').value = '';
+    say($('qnaMsg'), true, `문의 #${data.no}번을 남겼습니다. ` + (data.login ? '답이 달리면 이 자리 「내 문의」에 보입니다.' : (ct ? '적어 주신 메일로 답을 드리겠습니다.' : '답 받을 메일을 적지 않으셔서 답을 전해 드릴 길이 없습니다. 로그인하고 다시 남기시면 여기서 답을 볼 수 있습니다.'))); $('qContact').value = ''; myQna().catch(() => {}); };
+  myQna().catch(() => {});
+  const toQna = () => { if (location.hash === '#qna') $('sQna').scrollIntoView(); }; setTimeout(toQna, 50);
   $('bLogin').onclick = () => { try { sessionStorage.setItem('mtLoginFrom', '1'); } catch (e) {} S.login(); };
   if (!S.user) { $('sLogin').hidden = false; if (linkCode) $('loginTxt').textContent = '회원 전용 링크로 들어오셨습니다. 카카오로 로그인하면 신청 칸이 열립니다. 이용 코드는 계정마다 하나씩 나옵니다.'; return; }
 
@@ -223,14 +262,21 @@
   $('fClaim').onsubmit = async e => {
     e.preventDefault(); const name = $('iName').value.trim(); if (!name || !linkCode) return;
     const { data, error } = await sb.rpc('tree_claim', { p_code: linkCode, p_name: name });
-    if (error || !data) return say($('claimMsg'), false, '신청하지 못했습니다. 잠시 뒤 다시 해 주세요.');
-    if (!data.ok) return say($('claimMsg'), false, ERR[data.error] || '신청하지 못했습니다.');
+    if (error || !data) { err('claim_fail', error && error.message); return say($('claimMsg'), false, '신청하지 못했습니다. 잠시 뒤 다시 해 주세요.'); }
+    if (!data.ok) { err('claim_' + String(data.error || 'x').replace(/[^a-z0-9_]/g, '').slice(0, 30), ''); return say($('claimMsg'), false, ERR[data.error] || '신청하지 못했습니다.'); }
     $('iName').value = ''; try { sessionStorage.removeItem('mtLink'); } catch (e2) {} linkCode = ''; await refresh();
     $('stateTxt').textContent = `${data.tier.toUpperCase()} 이용 코드가 나왔습니다. 아래 「보기」로 확인하고, 「내 Claude 에서 쓰는 법」대로 넣어 주세요.`;
   };
 
   /* ---------- 운영자 ---------- */
   const TIERS = ['pro', 'max']; let admBound = false; const admLink = {}, linkShown = {};
+  async function admQna() { const { data: q } = await sb.rpc('tree_admin_qna'); if (!q || !q.ok) return; const rows = q.rows || [];
+    $('admQnaSum').textContent = `· ${rows.length}건 · 답 전 ${rows.filter(r => r.status === 'open').length}건`; $('admQna').replaceChildren();
+    rows.forEach(r => { const d = qItem(r, true); const ta = el('textarea'); ta.value = r.answer || ''; ta.placeholder = '답변'; ta.maxLength = 3000; const row = el('div', null, 'row');
+      const bs = el('button', r.status === 'answered' ? '답변 고치기' : '답변 달기', 'btn sm primary'); bs.type = 'button'; const bh = el('button', '숨기기', 'btn sm line'); bh.type = 'button';
+      bs.onclick = async () => { if (!ta.value.trim()) return say($('admQnaMsg'), false, '답변을 적어 주세요.'); bs.disabled = true; const { data } = await sb.rpc('tree_admin_qna_answer', { p_no: r.no, p_answer: ta.value, p_status: 'answered' }); if (!(data && data.ok)) { bs.disabled = false; return say($('admQnaMsg'), false, '답변을 달지 못했습니다. 적은 글은 그대로 있습니다.'); } say($('admQnaMsg'), true, `#${r.no} 답변을 달았습니다.`); admQna(); };
+      let armed = 0; bh.onclick = async () => { const d = Date.now() - armed; if (d < 600) return; if (d > 5000) { armed = Date.now(); bh.textContent = '한 번 더 누르면 목록에서 숨깁니다'; setTimeout(() => (bh.textContent = '숨기기'), 5000); return; } bh.disabled = true; const { data } = await sb.rpc('tree_admin_qna_answer', { p_no: r.no, p_answer: r.answer || '', p_status: 'deleted' }); if (!(data && data.ok)) { bh.disabled = false; return say($('admQnaMsg'), false, '숨기지 못했습니다.'); } say($('admQnaMsg'), true, `#${r.no} 문의를 목록에서 숨겼습니다.`); admQna(); };
+      row.append(bs, bh); d.append(ta, row); $('admQna').append(d); }); }
   async function admin() {
     $('sAdmin').hidden = false;
     const { data: o } = await sb.rpc('tree_admin_overview'); if (!o || !o.ok) return;
@@ -251,7 +297,7 @@
       if (k.yt_name && !k.revoked) td.append(bv); td.append(b);
       tr.append(el('td', k.yt_name || '(운영자 발급)'), el('td', k.nickname || '(닉네임 없음)'), el('td', k.tier.toUpperCase()), el('td', day(k.created_at)), el('td', String(k.opens_30d)),
         el('td', (k.revoked ? '꺼짐' : !k.yt_name ? '—' : k.verified ? '확인됨' : '확인 전') + (dup ? ' · 같은 닉네임 ' + cnt[norm(k.yt_name)] + '건' : '')), td); tk.append(tr); });
-    if (admBound) return; admBound = true;
+    if (admBound) return; admBound = true; admQna().catch(() => {});
     for (const t of TIERS) { const T = t.toUpperCase(); let armed = 0;
       $('bLinkShow_' + t).onclick = () => { if (!admLink[t]) return; linkShown[t] = !linkShown[t]; $('linkTxt_' + t).textContent = linkShown[t] ? admLink[t] : '••••••••••••••••••••'; $('bLinkShow_' + t).textContent = linkShown[t] ? '가리기' : '보기'; };
       $('bLinkCopy_' + t).onclick = async () => { if (!admLink[t]) return; try { await navigator.clipboard.writeText(admLink[t]); say($('codeMsg'), true, `${T} 링크를 복사했습니다. 유튜브 ${T} 등급 혜택 안내 칸에 붙여 주세요.`); } catch (e) { say($('codeMsg'), false, '복사하지 못했습니다. 「보기」를 누른 뒤 직접 복사해 주세요.'); } };
@@ -275,7 +321,7 @@
     };
   }
 
-  refresh();
+  refresh().then(toQna, () => {});
 })();
 </script>
 </body>
