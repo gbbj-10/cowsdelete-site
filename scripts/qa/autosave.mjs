@@ -48,5 +48,18 @@ await pg.evaluate(()=>cad.undo());ok('15 Ctrl+Z 로 되돌림(예제 26)',await 
 // 명령 별칭
 await pg.fill('#cmdIn','AUTOSAVE');await pg.press('#cmdIn','Enter');await pg.waitForTimeout(500);ok('16 AUTOSAVE 명령',!!(await pg.$('.modal.asM')));
 if(SHOT){await pg.click('.modal.asM [data-x]');await pg.evaluate(()=>cad.run([{cmd:'line',from:[0,0],to:[50,50]}]));await pg.evaluate(()=>MUCCA_AUTOSAVE.save());await pg.screenshot({path:SHOT+'/as_status.png',clip:{x:700,y:780,width:700,height:40}})}
+// 12-11: 너무 큰 도면 — 원인별 기록·안내 줄·다시 시도 안 함
+await pg.evaluate(()=>cad.run([{cmd:'line',from:[0,0],to:[10,90]}]));
+await pg.evaluate(()=>{window.__sc=0;const o=JSON.stringify;window.__os=o;JSON.stringify=function(x){if(x===doc){window.__sc++;throw new RangeError('Invalid string length')}return o.apply(this,arguments)}});await pg.evaluate(()=>MUCCA_AUTOSAVE.save());await pg.waitForTimeout(300);
+const big=await pg.textContent('#asBig').catch(()=>null);ok('18 큰 도면 안내 줄',big&&/자동저장 안 됨/.test(big),big);
+await pg.evaluate(()=>MUCCA_AUTOSAVE.save());const sc=await pg.evaluate(()=>window.__sc);ok('19 같은 도면 다시 변환 안 함',sc===1,'stringify '+sc+'회');
+const ev2=await pg.evaluate(()=>window.__ev);ok('20 기록 AUTOSAVE_SKIP_BIG_STR',ev2.includes('AUTOSAVE_SKIP_BIG_STR'),JSON.stringify(ev2.filter(x=>/SKIP/.test(x))));
+if(SHOT)await pg.screenshot({path:SHOT+'/as_big.png'});
+await pg.evaluate(()=>{JSON.stringify=window.__os});
+// 복구 줄 [닫기] 하면 다시 안 뜸
+{const p3=await ctx.newPage();p3.on('pageerror',e=>errs.push(String(e)));await p3.goto(URL0);await p3.waitForTimeout(6500);
+ const had=!!(await p3.$('#asBar'));if(had)await p3.click('#asBar >> text=닫기');await p3.waitForTimeout(400);await p3.close();
+ const p4=await ctx.newPage();p4.on('pageerror',e=>errs.push(String(e)));await p4.goto(URL0);await p4.waitForTimeout(6500);
+ ok('21 [닫기] 한 작업은 다시 안 뜸',had&&!(await p4.$('#asBar')),'처음 줄 '+had);await p4.close();}
 ok('17 페이지 오류 0',errs.length===0,errs.join(' | ').slice(0,300));
 console.log(R.join('\n'));await b.close();

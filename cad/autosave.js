@@ -4,7 +4,8 @@
    - 상태 줄 오른쪽 작은 글씨 "자동저장 01:35 · 이 브라우저" → 누르면 저장 위치·최근 목록·복구 창.
    - 다음에 빈 도면으로 열면 "저장하지 않은 도면이 있습니다 [복구]" 줄. 탭을 닫을 때 아직 자동저장 안 된 변경이 있으면 한 번 더 저장 + 브라우저 경고.
    - 명령: 자동저장 · 복구 · AUTOSAVE
-   - 기록(events unknown_cmd): AUTOSAVE_OFFER · AUTOSAVE_RESTORE · AUTOSAVE_PANEL · AUTOSAVE_FOLDER_ON · AUTOSAVE_SKIP_BIG · AUTOSAVE_FAIL_<원인> */
+   - 기록(events unknown_cmd): AUTOSAVE_OFFER · AUTOSAVE_RESTORE · AUTOSAVE_PANEL · AUTOSAVE_FOLDER_ON · AUTOSAVE_SKIP_BIG_STR(문자열로 못 바꿀 만큼 큼)·AUTOSAVE_SKIP_BIG_M<MB>(200MB 넘음) · AUTOSAVE_FAIL_<원인>
+   - 12-11: 너무 큰 도면은 한 번 눈에 띄는 안내 줄 + 같은 도면은 다시 시도하지 않음(1분마다 큰 변환 막기), 복구 줄 [닫기] 한 작업은 다시 안 띄움 */
 (() => {
   if (window.claude || window.MUCCA_AUTOSAVE) return;
   if (typeof doc === 'undefined' || typeof normDoc !== 'function') return;
@@ -50,12 +51,26 @@
   const dname = () => (dirH && dirH.name) || '고른 폴더';
   const fileName = () => (stem() || '새 도면') + '_자동저장.json';
 
+  /* 너무 큰 도면: 원인별 기록 + 도면마다 한 번 눈에 띄는 안내 */
+  let bigDoc = null, bigN = 0;
+  function tooBig(d, why, mb) {
+    bigDoc = d; bigN = d.entities.length; evt1('AUTOSAVE_SKIP_BIG_' + why);
+    status('안 됨 · 도면이 너무 큼');
+    const msg = `이 도면은 너무 커서${mb ? ` (약 ${mb}MB)` : ''} 자동저장되지 않습니다. [저장 ▾]로 파일(DWG·DXF·JSON) 저장을 자주 해 주세요.`;
+    try { log(msg, 'err'); } catch (_) { }
+    const v = document.getElementById('view'); if (!v || document.getElementById('asBig')) return;
+    const b = document.createElement('div'); b.id = 'asBig'; b.setAttribute('role', 'alert');
+    b.innerHTML = `<span><b>자동저장 안 됨</b> <span class="d">· ${esc(msg)}</span></span>`;
+    const x = document.createElement('button'); x.className = 'tbtn'; x.textContent = '확인'; x.onclick = () => b.remove(); b.append(x);
+    v.appendChild(b);
+  }
   async function save(why) {
     if (busy || !has()) return false;
     busy = true; const v = ver(), d = doc;
     try {
-      let json; try { json = JSON.stringify(doc); } catch (e) { evt1('AUTOSAVE_SKIP_BIG'); status('너무 커서 건너뜀'); return false; }
-      if (json.length > MAXLEN) { evt1('AUTOSAVE_SKIP_BIG'); status('너무 커서 건너뜀'); return false; }
+      if (bigDoc === doc && doc.entities.length >= bigN * 0.8) return false; /* 이미 너무 커서 건너뛴 도면 — 크게 줄기 전엔 다시 안 함 */
+      let json; try { json = JSON.stringify(doc); } catch (e) { tooBig(d, 'STR', 0); return false; }
+      if (json.length > MAXLEN) { const mb = Math.round(json.length / 1e6); json = null; tooBig(d, 'M' + mb, mb); return false; }
       const meta = { sid: SID, t: Date.now(), name: stem(), n: doc.entities.length, size: json.length, saved: false, folder: null };
       if (dirH && (dirOK || await checkDir(false))) {
         try { const fh = await dirH.getFileHandle(fileName(), { create: true }); const w = await fh.createWritable(); await w.write(new Blob([json], { type: 'application/json' })); await w.close(); meta.folder = dname() + ' / ' + fh.name; }
@@ -96,6 +111,7 @@
 #asSt.bad{color:#ff9f0a}
 #asBar{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:6;display:flex;gap:8px;align-items:center;flex-wrap:wrap;max-width:calc(100% - 24px);background:var(--panel,#1e2329);color:var(--ink,#eee);border:1px solid #0a84ff;border-radius:10px;padding:8px 10px 8px 14px;font-size:13px;box-shadow:0 6px 24px rgba(0,0,0,.45)}
 #asBar b{font-weight:600}#asBar .d{opacity:.75}
+#asBig{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:6;display:flex;gap:8px;align-items:center;max-width:calc(100% - 24px);background:var(--panel,#1e2329);color:var(--ink,#eee);border:1px solid #ff9f0a;border-radius:10px;padding:8px 10px 8px 14px;font-size:13px;box-shadow:0 6px 24px rgba(0,0,0,.45)}#asBig b{color:#ff9f0a}#asBig .d{opacity:.85}
 .asBox{font-size:13px;line-height:1.6;max-width:560px}.asBox h4{margin:12px 0 4px;font-size:13px}.asBox .loc{border:1px solid var(--rule,#333);border-radius:8px;padding:8px 10px;margin:4px 0}
 .asBox .loc code{font-size:12px}.asBox .dim{opacity:.7;font-size:12px}.asBox table{width:100%;border-collapse:collapse;font-size:12px}.asBox td{padding:4px 4px;border-top:1px solid var(--rule,#333)}
 .asBox .row{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}`;
@@ -133,13 +149,13 @@
 
   async function offer() {
     if (document.getElementById('asBar') || has()) return; /* 빈 도면 또는 손대지 않은 예제 도면일 때만 */
-    const list = (await allMeta()).filter(m => m.sid !== SID && !m.saved && m.n > 0 && Date.now() - m.t < 30 * 864e5);
+    const list = (await allMeta()).filter(m => m.sid !== SID && !m.saved && !m.dismissed && m.n > 0 && Date.now() - m.t < 30 * 864e5);
     if (!list.length || has()) return;
     const m = list[0], v = document.getElementById('view'); if (!v) return;
     const b = document.createElement('div'); b.id = 'asBar'; b.setAttribute('role', 'status');
     b.innerHTML = `<span><b>저장하지 않은 도면이 있습니다</b> <span class="d">· 자동저장 ${esc(fmtT(m.t))}${m.name ? ' · 「' + esc(m.name) + '」' : ''} · 객체 ${m.n}개</span></span>`;
     const mk = (t, cls, fn) => { const x = document.createElement('button'); x.className = 'tbtn ' + (cls || ''); x.textContent = t; x.onclick = fn; return x; };
-    b.append(mk('복구', 'primary', async () => { if (await restore(m)) b.remove(); }), mk('목록·위치', '', () => { b.remove(); openPanel(); }), mk('닫기', '', () => b.remove()));
+    b.append(mk('복구', 'primary', async () => { if (await restore(m)) b.remove(); }), mk('목록·위치', '', () => { b.remove(); openPanel(); }), mk('닫기', '', () => { b.remove(); /* 지금 보여 줄 수 있던 작업 모두 '닫음' — 목록·위치 창에서는 계속 복구 가능 */ tx(['meta'], 'readwrite', t => { for (const x of list) { x.dismissed = true; t.objectStore('meta').put(x, x.sid); } }).catch(() => { }); evt1('AUTOSAVE_DISMISS'); }));
     v.appendChild(b); evt('AUTOSAVE_OFFER');
     const stop = setInterval(() => { if (!document.getElementById('asBar')) return clearInterval(stop); if (has() && doc !== savedDoc) { b.remove(); clearInterval(stop); } /* 그리기 시작하면 줄을 치움 */ }, 2000);
   }
