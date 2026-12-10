@@ -10,3 +10,5 @@
 카드: agent-eval, browser-access, doc-edit-check, dwg-read-acadsharp, instruction-design, number-check, pdf-to-cad-import-limits, pro-cards, report-map, role-card, tool-setup, usage-limit, work-basics
 
 소개·나무 화면: https://cowsdelete.com/tree/
+
+라이선스: MIT (자유 이용) — https://github.com/gbbj-10/cowsdelete-site/blob/main/LICENSE

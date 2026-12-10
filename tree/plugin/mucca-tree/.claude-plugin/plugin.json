@@ -6,5 +6,7 @@
     "name": "카우스 소거법",
     "url": "https://cowsdelete.com/tree/"
   },
-  "homepage": "https://cowsdelete.com/tree/"
+  "homepage": "https://cowsdelete.com/tree/",
+  "license": "MIT",
+  "repository": "https://github.com/gbbj-10/cowsdelete-site"
 }
