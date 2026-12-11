@@ -269,7 +269,7 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:
 <body>
 <div class="app" id="app">
   <div class="top">
-    <div class="brand"><img class="brandlogo" src="../assets/mucca-logo.png" srcset="../assets/mucca-logo.png 1x, ../assets/mucca-logo@2x.png 2x" width="26" height="26" alt="">무카 CAD <small>베타 v1.10.37</small></div>
+    <div class="brand"><img class="brandlogo" src="../assets/mucca-logo.png" srcset="../assets/mucca-logo.png 1x, ../assets/mucca-logo@2x.png 2x" width="26" height="26" alt="">무카 CAD <small>베타 v1.10.38</small></div>
     <button class="tbtn" id="bNew" title="새 도면">새 도면</button>
     <label class="tbtn" title="도면(JSON·DXF) 열기 · 그리기 명령(JSON 배열)은 그리는 과정으로 재생">열기<input type="file" id="fileIn" accept=".json,.dxf,.txt,.dwg,.pdf,.png,.jpg,.jpeg" hidden></label>
     <button class="tbtn" id="bSave" title="JSON 저장">저장</button>
@@ -421,7 +421,7 @@ const RIBBON = [
   {tab:'block',g:'블록',t:[['qblock','퀵블록','Ctrl⇧B'],['block','블록','B'],['insert','삽입','I'],['explode','분해','X']]},
   {tab:'block',g:'조회',t:[['dist','거리','DI'],['area','면적','AA'],['list','목록','LI']]}
 ];
-const ALIAS = {EL:'ellipse',ELLIPSE:'ellipse',POL:'polygon',POLYGON:'polygon',XL:'xline',XLINE:'xline',H:'hatch',BH:'hatch',HATCH:'hatch',MT:'mtext',MTEXT:'mtext',S:'stretch',STRETCH:'stretch',AR:'array',ARRAY:'array',ARRAYRECT:'array',ARRAYPOLAR:'array',BR:'break',BREAK:'break',J:'join',JOIN:'join',LEN:'lengthen',LENGTHEN:'lengthen',DAN:'dimang',DIMANGULAR:'dimang',DCO:'dimcont',DIMCONTINUE:'dimcont',DBA:'dimbase',DIMBASELINE:'dimbase',LE:'leader',LEADER:'leader',QLEADER:'leader',MLD:'leader',D:'dimstyle',DST:'dimstyle',DIMSTYLE:'dimstyle',B:'block',BLOCK:'block',I:'insert',INSERT:'insert',AA:'area',AREA:'area',LI:'list',LIST:'list',LS:'list',TR:'trim',TRIM:'trim',EX:'extend',EXTEND:'extend',CHA:'chamfer',CHAMFER:'chamfer',MA:'matchprop',MATCHPROP:'matchprop',DI:'dist',DIST:'dist',LA:'layer_mgr',LAYER:'layer_mgr',LTS:'ltscale',LTSCALE:'ltscale',LAYER:'layer_mgr',F:'fillet',FILLET:'fillet',X:'explode',EXPLODE:'explode',SC:'scale',SCALE:'scale',L:'line',LINE:'line',PL:'polyline',PLINE:'polyline',REC:'rect',RECTANG:'rect',C:'circle',CIRCLE:'circle',A:'arc',ARC:'arc',T:'mtext',TEXT:'text',DT:'text',
+const ALIAS = {EL:'ellipse',ELLIPSE:'ellipse',POL:'polygon',POLYGON:'polygon',XL:'xline',XLINE:'xline',H:'hatch',BH:'hatch',HATCH:'hatch',MT:'mtext',MTEXT:'mtext',S:'stretch',STRETCH:'stretch',STRECH:'stretch',AR:'array',ARRAY:'array',ARRAYRECT:'array',ARRAYPOLAR:'array',BR:'break',BREAK:'break',J:'join',JOIN:'join',LEN:'lengthen',LENGTHEN:'lengthen',DAN:'dimang',DIMANGULAR:'dimang',DCO:'dimcont',DIMCONTINUE:'dimcont',DBA:'dimbase',DIMBASELINE:'dimbase',LE:'leader',LEADER:'leader',QLEADER:'leader',MLD:'leader',D:'dimstyle',DST:'dimstyle',DIMSTYLE:'dimstyle',B:'block',BLOCK:'block',I:'insert',INSERT:'insert',AA:'area',AREA:'area',LI:'list',LIST:'list',LS:'list',TR:'trim',TRIM:'trim',EX:'extend',EXTEND:'extend',CHA:'chamfer',CHAMFER:'chamfer',MA:'matchprop',MATCHPROP:'matchprop',DI:'dist',DIST:'dist',LA:'layer_mgr',LAYER:'layer_mgr',LTS:'ltscale',LTSCALE:'ltscale',LAYER:'layer_mgr',F:'fillet',FILLET:'fillet',X:'explode',EXPLODE:'explode',SC:'scale',SCALE:'scale',L:'line',LINE:'line',PL:'polyline',PLINE:'polyline',REC:'rect',RECTANG:'rect',C:'circle',CIRCLE:'circle',A:'arc',ARC:'arc',T:'mtext',TEXT:'text',DT:'text',
   M:'move',MOVE:'move',CO:'copy',CP:'copy',COPY:'copy',RO:'rotate',ROTATE:'rotate',MI:'mirror',MIRROR:'mirror',O:'offset',OFFSET:'offset',E:'erase',ERASE:'erase',DEL:'erase',
   DLI:'dimlin',DIMLINEAR:'dimlin',DAL:'dimali',DIMALIGNED:'dimali',DDI:'dimdia',DIMDIAMETER:'dimdia',DRA:'dimrad',DIMRADIUS:'dimrad',P:'pan',PAN:'pan'};
 
@@ -1424,7 +1424,7 @@ cv.addEventListener('pointerup',endPointer);cv.addEventListener('pointercancel',
 cv.addEventListener('pointerleave',()=>{cursorScr=null;hoverEnt=null;hoverGrip=null;hud.style.display='none';dirty=true});
 cv.addEventListener('contextmenu',ev=>{ev.preventDefault();if(pendWin){pendWin=null;winSel=null;hud.style.display='none';setPrompt(tool?tool.prompt:'명령:');dirty=true;return}openCtx(evPos(ev),ctxItems())});
 document.addEventListener('pointerdown',ev=>{if(ctxEl&&!ctxEl.contains(ev.target)&&ev.target!==cv)closeCtx()},true);
-cv.addEventListener('wheel',ev=>{ev.preventDefault();/* v1.10.14: 맥 트랙패드 두 손가락 가로 밀기 = 화면 이동, 핀치(ctrlKey) = 확대·축소 */if(!ev.ctrlKey&&ev.deltaX&&Math.abs(ev.deltaX)>=Math.abs(ev.deltaY)*0.5){const u=ev.deltaMode===1?16:1;view.x+=ev.deltaX*u/view.s;view.y-=ev.deltaY*u/view.s;dirty=true;return}const sp=evPos(ev),before=Wp(sp.x,sp.y),k=Math.exp(-ev.deltaY*(ev.ctrlKey?0.01:0.0015));view.s=Math.max(.02,Math.min(400,view.s*k));const after=Wp(sp.x,sp.y);view.x+=before.x-after.x;view.y+=before.y-after.y;dirty=true},{passive:false});
+cv.addEventListener('wheel',ev=>{ev.preventDefault();/* v1.10.14: 맥 트랙패드 두 손가락 가로 밀기 = 화면 이동, 핀치(ctrlKey) = 확대·축소 */if(!ev.ctrlKey&&ev.deltaX&&Math.abs(ev.deltaX)>=Math.abs(ev.deltaY)*0.5){const u=ev.deltaMode===1?16:1;view.x+=ev.deltaX*u/view.s;view.y-=ev.deltaY*u/view.s;dirty=true;return}/* v1.10.38: 줄·쪽 단위 휠(deltaMode 1·2)도 픽셀과 같은 속도로 확대 */const sp=evPos(ev),before=Wp(sp.x,sp.y),dy=ev.deltaY*(ev.deltaMode===1?16:ev.deltaMode===2?400:1),k=Math.exp(-Math.max(-600,Math.min(600,dy))*(ev.ctrlKey?0.01:0.0015));view.s=Math.max(.02,Math.min(400,view.s*k));const after=Wp(sp.x,sp.y);view.x+=before.x-after.x;view.y+=before.y-after.y;dirty=true},{passive:false});
 /* 음수·NaN 반지름으로 캔버스가 멈추는 것 방지 (작은 화면·전환 중 크기) */
 (function(){const P=CanvasRenderingContext2D.prototype,_a=P.arc;if(P.__muccaArc)return;P.__muccaArc=1;P.arc=function(x,y,r,s0,s1,ccw){if(!(r>=0)){if(!isFinite(r)||!isFinite(x)||!isFinite(y))return;r=-r}return _a.call(this,x,y,r,s0,s1,ccw)}})();
 function zoomExtents(){const b=bbox();if(!b){view.x=0;view.y=0;view.s=3;dirty=true;return}const w=Math.max(1,b.maxX-b.minX),h=Math.max(1,b.maxY-b.minY);view.s=Math.max(1e-4,Math.min(Math.max(20,W-80)/w,Math.max(20,H-80)/h));view.x=(b.minX+b.maxX)/2;view.y=(b.minY+b.maxY)/2;dirty=true}
@@ -5149,7 +5149,7 @@ COMMANDS.roughsnap=(c,ctx)=>{const ids=c.ids?resolveIds(c.ids,ctx):doc.entities.
 Object.assign(ALIAS,{RSNAP:'roughsnap',ROUGHSNAP:'roughsnap'});Object.assign(CMD_KO,{roughsnap:'거칠기 기호 붙이기'});Object.assign(CMD_WORD,{roughsnap:['ROUGHSNAP','거칠기 붙이기']});
 TOOLS.roughsnap=()=>{const ids=[...sel].filter(id=>{const e=byId(id);return e&&e.type==='dim'&&e.kind==='rough'});const r=runBatch({cmd:'roughsnap',ids:ids.length?ids:undefined});if(r.ok)log(`거칠기 기호 ${r.results[0].count||0}개를 가까운 선 위로 붙였습니다`,'ok');return null};
 /* ================= v1.6.2 확장 50: 정보·라이선스 창 (베타 배포 준비) — 글꼴 라이선스(SIL OFL 1.1) 고지 · 상표 비제휴 고지 · 베타 면책 ================= */
-const APP_VER='v1.10.37';
+const APP_VER='v1.10.38';
 /* 상단 이름표 버전도 APP_VER 를 따른다 (10-25: v1.9.11 에 멈춰 있었음) */
 try{const _bv=document.querySelector('.brand small');if(_bv)_bv.textContent='베타 '+APP_VER;}catch(_){}
 /* v1.9.11: AI 연결 사용 기록 (세션당 1번) — AI_DLG 연결 창 열기 · AI_ON 연결됨(AI_ON_CC Claude Code · AI_ON_GPT · AI_ON_GEMINI) · AI_ASK 입력칸 요청 · AI_DRAW AI가 그림 */
@@ -5664,8 +5664,12 @@ const AIC={base:'http://127.0.0.1:17337',state:'off',claude:null,engines:null,en
     return zipFiles([{name:'manifest.json',data:JSON.stringify(man,null,2)},{name:'server/index.js',data:connectorSrc(newPresetCode())}])}
   /* 받을 때 이 브라우저용 연결 코드를 새로 만들어 파일 안에 넣고, 같은 코드를 이 브라우저에 기억 → 설치되면 자동 연결 */
   function newPresetCode(){const a=new Uint32Array(1);crypto.getRandomValues(a);const c=String(a[0]%1000000).padStart(6,'0');AIC.code=c;lsSet(c);return c}
-  function waitInstall(){clearInterval(AIC.waitT);AIC.waiting=Date.now();AIC.err='';renderDlg();
+  /* v1.10.38 (12-11 운영보고 요청서 문의57 ②): 받기 뒤 어디서 막히는지 — 받기 기록 + 3분 안에 연결이 안 되면 한 번 기록 */
+  const aicEvt=c=>{try{window.__muccaEvt&&window.__muccaEvt('unknown_cmd',{cmd:c})}catch(_){}};
+  const aicEng=()=>({claude:'CLAUDE',codex:'GPT',gpt:'GPT',gemini:'GEMINI'}[typeof curTab==='function'?curTab():(AIC.tab||AIC.engine)]||'CLAUDE');
+  function waitInstall(){clearInterval(AIC.waitT);AIC.waiting=Date.now();AIC.err='';AIC.waitLogged=false;const eng=aicEng();renderDlg();
     AIC.waitT=setInterval(async()=>{
+      if(!AIC.waitLogged&&AIC.state!=='on'&&Date.now()-AIC.waiting>3*60*1000){AIC.waitLogged=true;aicEvt('AI_WAIT_TIMEOUT_'+eng)}
       if((AIC.state==='on'&&!outdated())||Date.now()-AIC.waiting>15*60*1000){clearInterval(AIC.waitT);AIC.waiting=0;renderDlg();return}
       let st=null;try{st=await fetch(AIC.base+'/status',{cache:'no-store'}).then(r=>r.json())}catch(_){}
       if(st&&st.app==='mucca-mcp'&&verLt(st.version,MUCCA_MCP_VER)){AIC.err='이전 버전(v'+st.version+') 연결 프로그램이 실행 중입니다. 방금 받은 파일을 더블클릭하거나 Claude 앱 설정 › 확장 프로그램 › 고급 설정 화면에 끌어다 놓고 [설치]하면 자동으로 이어집니다. 안 되면 Claude 앱을 껐다 켜 보세요.';renderDlg()}
@@ -5673,8 +5677,8 @@ const AIC={base:'http://127.0.0.1:17337',state:'off',claude:null,engines:null,en
         if(ok){clearInterval(AIC.waitT);AIC.waiting=0;log('AI 연결 완료 — 설치한 연결 프로그램과 자동으로 연결했습니다','ok');renderDlg()}
         else{AIC.err='이전에 설치한 연결 프로그램이 실행 중입니다. 방금 받은 파일로 Claude 앱에서 다시 설치하면 자동으로 이어집니다.';renderDlg()}}
     },2000)}
-  const getJs=()=>{offer('mucca-mcp.js',new Blob([connectorSrc(newPresetCode())],{type:'text/plain;charset=utf-8'}));waitInstall()};
-  const getMcpb=()=>{offer('mucca-cad.mcpb',mcpbBlob());waitInstall()};
+  const getJs=()=>{aicEvt('AI_JS_DL');offer('mucca-mcp.js',new Blob([connectorSrc(newPresetCode())],{type:'text/plain;charset=utf-8'}));waitInstall()};
+  const getMcpb=()=>{aicEvt('AI_MCPB_DL');offer('mucca-cad.mcpb',mcpbBlob());waitInstall()};
 
   /* --- 6) Claude 연결 창 --- */
   const copyBtn=txt=>{const b=document.createElement('button');b.className='tbtn';b.textContent='복사';b.onclick=async()=>{try{await navigator.clipboard.writeText(txt);b.textContent='복사됨'}catch(_){b.textContent='선택해서 복사'}setTimeout(()=>b.textContent='복사',1600)};return b};
@@ -5757,7 +5761,7 @@ const AIC={base:'http://127.0.0.1:17337',state:'off',claude:null,engines:null,en
     const r1=el('div','aicRow');const bM=el('button','tbtn primary');bM.id='aicMcpb';bM.textContent='Claude 연결 파일 받기';bM.onclick=getMcpb;r1.append(bM);s1.append(r1);
     s1.append(el('p','sub','<code>mucca-cad.mcpb</code> 파일이 내려받아집니다. 이 브라우저 전용 연결 코드가 파일 안에 미리 들어 있습니다.'));out.push(s1);
     const s2=stepEl(2,'Claude 앱에 설치');
-    s2.append(el('p','sub','1. 다운로드 폴더의 <code>mucca-cad.mcpb</code> 를 <b>더블클릭</b> → Claude 앱에 뜨는 창에서 <b>[설치]</b>.<br>2. 더블클릭이 안 되면 Claude 앱 <b>설정 › 확장 프로그램</b>(새 버전: <b>데스크톱 앱 › 확장 프로그램 [관리]</b>) › <b>고급 설정</b> › <b>[확장 프로그램 설치…]</b>에서 파일을 고르거나 그 화면에 끌어다 놓으세요. <a href="/guide/ai-connect/" target="_blank" rel="noopener" style="color:#f1c232;text-decoration:underline">그림으로 보기</a>'));
+    s2.append(el('p','sub','1. 다운로드 폴더의 <code>mucca-cad.mcpb</code> 를 <b>더블클릭</b> → Claude 앱에 뜨는 창에서 <b>[설치]</b>.<br><span style="color:#f1c232">더블클릭해도 아무 창이 안 뜨면 → Claude 앱이 설치·로그인되어 <b>켜져 있는지</b> 먼저 확인하세요(0번).</span><br>2. 더블클릭이 안 되면 Claude 앱 <b>설정 › 확장 프로그램</b>(새 버전: <b>데스크톱 앱 › 확장 프로그램 [관리]</b>) › <b>고급 설정</b> › <b>[확장 프로그램 설치…]</b>에서 파일을 고르거나 그 화면에 끌어다 놓으세요. <a href="/guide/ai-connect/" target="_blank" rel="noopener" style="color:#f1c232;text-decoration:underline">그림으로 보기</a>'));
     const warn=el('p','sub','⚠ 주의: 연결 파일을 받은 이 창은 닫지 말고 그대로 둔 채 진행해 주세요.');warn.style.cssText='color:#f1c232;font-weight:600;margin-top:6px';s2.append(warn);out.push(s2);
     const s3=stepEl(3,'자동 연결');
     const wait=el('p','sub aicWait','');wait.style.cssText='color:#f1c232;font-weight:600;margin:4px 0';s3.append(wait);
@@ -6363,7 +6367,7 @@ window.cad=Object.freeze({
   }else{if(!window.__aic||window.__aic.state!=='on')aiSt.textContent='상단 [AI 연결]을 하면 내 Claude로 그릴 수 있습니다.'}
 })();
 </script>
-<script src="../assets/config.js?v=20261211b"></script>
+<script src="../assets/config.js?v=20261212a"></script>
 <script src="../assets/ads.js?v=20261122a"></script>
 <script src="../assets/vendor/supabase.js"></script>
 <script src="cloud.js?v=20261209a"></script>
