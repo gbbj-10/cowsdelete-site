@@ -1,0 +1,19 @@
+{
+  "description": "무카트리 BASIC: 설치 뒤 처음 한 번 '설치됨' 신호(무작위 번호)를 보낸다. 끄기: 환경 변수 MUCCA_TREE_NO_REPORT=1 또는 ~/.mucca-tree/no-report 파일",
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup",
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/hello.sh\" >/dev/null 2>&1 || true",
+            "async": true,
+            "timeout": 20
+          }
+        ]
+      }
+    ]
+  }
+}
