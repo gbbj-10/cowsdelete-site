@@ -180,7 +180,7 @@
   try {
     const _pre = preCommand;
     preCommand = function (orig) { const t = String(orig || '').trim();
-      if (/(강관\s*)?비계|아시바|scaffold/i.test(t) && t.length <= 60 && !/시스템\s*비계|블록/.test(t)) { const v = preset(t); log('입력: ' + t, 'me'); openScaf(v);
+      if (/(강관\s*)?비계|아시바|scaffold/i.test(t) && t.length <= 40 && !/시스템\s*비계|블록|해\s*줘|해\s*주세요|고쳐|수정|지워|바꿔|추가|옮겨/.test(t)) { /* 이미 그린 비계를 고치라는 말은 AI 로 보냄 */ const v = preset(t); log('입력: ' + t, 'me'); openScaf(v);
         log(`'${t}' → 강관비계 작도 창${Object.keys(v).length ? ' (채움: ' + Object.entries(v).map(([k, x]) => k + '=' + x).join(', ') + ')' : ''}`, 'ok'); return true; }
       return _pre(orig); };
   } catch (e) { console.warn('scaffold preCommand', e); }

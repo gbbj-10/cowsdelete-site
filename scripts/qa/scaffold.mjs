@@ -52,5 +52,8 @@ ok('18 AI 안내에 scaffold',await pg.evaluate(()=>!!(window.LAB2D&&LAB2D.guide
 // DXF 내보내기 (새 도면층·표 포함)
 const dx=await pg.evaluate(()=>{try{const s=exportDXF();return {ok:true,len:s.length,lay:(s.match(/비계-/g)||[]).length}}catch(e){return {ok:false,err:e.message}}});
 ok('19 DXF 내보내기',dx.ok&&dx.len>1000,JSON.stringify(dx));
+await pg.evaluate(()=>document.querySelectorAll('.modal').forEach(m=>m.remove()));
+const fwd=await pg.evaluate(()=>{let opened=false;const o=PARTFORMS.open;PARTFORMS.open=function(){opened=true;return o.apply(this,arguments)};try{preCommand('비계 입면도에 치수 추가해줘')}catch(_){}PARTFORMS.open=o;document.querySelectorAll('.modal').forEach(m=>m.remove());return opened});
+ok('21 고치라는 말은 창을 열지 않음(AI 로)',!fwd);
 ok('20 페이지 오류 0',errs.length===0,errs.join('|').slice(0,300));
 console.log(R.join('\n'));await b.close();
