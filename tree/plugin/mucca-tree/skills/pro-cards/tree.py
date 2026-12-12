@@ -10,7 +10,7 @@ URL = "https://bsvefchazvkcqjslzwqy.supabase.co/rest/v1/rpc/"
 PUB = "sb_publishable_F_d9GtNWuHni48Kiivcdmg_E74B-Mpp"   # 사이트 공개 키 (비밀 아님)
 
 
-VER = "0.9.0"   # .claude-plugin/plugin.json 의 version 과 같이 올린다
+VER = "0.9.1"   # .claude-plugin/plugin.json 의 version 과 같이 올린다
 HOME = os.path.join(os.path.expanduser("~"), ".mucca-tree")
 
 
