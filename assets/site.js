@@ -49,7 +49,7 @@
       const b = document.createElement('button'); b.className = 'btn kakao sm'; b.type = 'button'; b.textContent = '카카오 로그인';
       b.onclick = () => S.login(); slot.append(b); return;
     }
-    const a = document.createElement('a'); a.className = 'nick'; a.href = '/cad/'; a.title = '무카 CAD 열기';
+    const a = document.createElement('a'); a.className = 'nick'; a.href = '/cad/?account=1'; a.title = '계정 정보 보기 (가입일·등급·활동 기록·탈퇴)'; /* 12-14 조미료님: 어느 페이지에서든 프로필을 누르면 무카 CAD 계정 정보 창으로 */
     const img = document.createElement('img'); img.alt = ''; const m = S.user.user_metadata || {}; if (m.avatar_url || m.picture) img.src = m.avatar_url || m.picture;
     const t = document.createElement('span'); t.textContent = S.nick || '닉네임 정하기';
     a.append(img, t); if (S.nick) a.insertAdjacentHTML('beforeend', S.gradeIcon(S.grade)); slot.append(a);

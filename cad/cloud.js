@@ -170,7 +170,9 @@
     const { data, error } = await sb.from('profiles').select('nickname,grade,created_at').eq('id', user.id).maybeSingle();
     if (error) { say('프로필 불러오기 실패: ' + error.message, 'err'); return; }
     profile = data; renderAcct();
-    if (!profile) gate('nickname'); else { gate('off'); pullSettings(); runImport(); setTimeout(() => { try { window.MUCCA_NEWS && window.MUCCA_NEWS.maybe(); } catch (_) { } }, 1200); } /* 12-09: 새 소식 팝업(news.js) */
+    if (!profile) gate('nickname'); else { gate('off'); pullSettings(); runImport(); setTimeout(() => { try { window.MUCCA_NEWS && window.MUCCA_NEWS.maybe(); } catch (_) { } }, 1200);
+      /* 12-14: 다른 페이지에서 프로필을 누르고 온 경우(/cad/?account=1) 계정 정보 창 바로 열기 */
+      try { const q = new URLSearchParams(location.search); if (q.get('account') === '1') { q.delete('account'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); setTimeout(() => { const w = document.getElementById('mnWrap'); if (w) w.remove(); openAccount(); }, 700); } } catch (_) { } } /* 12-09: 새 소식 팝업(news.js) */
   }
 
   function checkNick(n) {
@@ -302,13 +304,13 @@
         const name = inp.value.trim() || stamp(); ok.disabled = true;
         const { data, error } = await sb.from('drawings').insert({ name, data: JSON.parse(json) }).select('id,name').single();
         ok.disabled = false; if (error) { say('클라우드 저장 실패: ' + error.message, 'err'); return; }
-        cur = data; m.remove(); say(`클라우드에 저장했습니다: ${name} (${kb(size)})`, 'ok'); pushSettings();
+        cur = data; m.remove(); say(`클라우드에 저장했습니다: ${name} (${kb(size)})`, 'ok'); pushSettings(); window.__muccaStem = window.__muccaStem || name; try { window.MUCCA_AUTOSAVE && window.MUCCA_AUTOSAVE.markSaved(); } catch (_) { } /* 12-14: 다음에 열 때 마지막 도면으로 */
       };
       return;
     }
     const { error } = await sb.from('drawings').update({ data: JSON.parse(json) }).eq('id', cur.id);
     if (error) { say('클라우드 저장 실패: ' + error.message, 'err'); return; }
-    say(`클라우드에 덮어썼습니다: ${cur.name} (${kb(size)})`, 'ok'); pushSettings();
+    say(`클라우드에 덮어썼습니다: ${cur.name} (${kb(size)})`, 'ok'); pushSettings(); try { window.MUCCA_AUTOSAVE && window.MUCCA_AUTOSAVE.markSaved(); } catch (_) { }
   }
   async function openMine() {
     if (needLogin()) return;

@@ -5,6 +5,7 @@
    - 다음에 빈 도면으로 열면 "저장하지 않은 도면이 있습니다 [복구]" 줄. 탭을 닫을 때 아직 자동저장 안 된 변경이 있으면 한 번 더 저장 + 브라우저 경고.
    - 명령: 자동저장 · 복구 · AUTOSAVE
    - 기록(events unknown_cmd): AUTOSAVE_OFFER · AUTOSAVE_RESTORE · AUTOSAVE_PANEL · AUTOSAVE_FOLDER_ON · AUTOSAVE_SKIP_BIG_STR(문자열로 못 바꿀 만큼 큼)·AUTOSAVE_SKIP_BIG_M<MB>(200MB 넘음) · AUTOSAVE_FAIL_<원인>
+   - 12-14 조미료님 "시작할 때 뜨는 축(예제 샤프트) 없애고, 처음 시작할 때 마지막 저장 도면이 뜨게 · 자동저장되고 꺼졌을 때도": 빈 화면으로 시작 → 이 브라우저의 가장 최근 도면(자동저장·파일 저장·클라우드 저장 때 남긴 것)을 바로 열고 윗줄 안내 [새 도면] — 기록 AUTOSAVE_AUTOOPEN · AUTOSAVE_AUTOOPEN_NEW
    - 12-11: 너무 큰 도면은 한 번 눈에 띄는 안내 줄 + 같은 도면은 다시 시도하지 않음(1분마다 큰 변환 막기), 복구 줄 [닫기] 한 작업은 다시 안 띄움 */
 (() => {
   if (window.claude || window.MUCCA_AUTOSAVE) return;
@@ -93,6 +94,10 @@
   addEventListener('pagehide', () => { if (pending()) save('close'); });
   addEventListener('beforeunload', e => { if (!pending()) return; save('close'); e.preventDefault(); e.returnValue = ''; });
 
+  /* 12-14: 클라우드 저장 때도 지금 도면을 남겨 두기 (다음에 열 때 마지막 도면으로) */
+  async function markSaved() { const v = ver(), d = doc;
+    if (lastMeta && savedVer === v && savedDoc === d) { lastMeta.saved = true; tx(['meta'], 'readwrite', t => t.objectStore('meta').put(lastMeta, SID)).catch(() => { }); fileSavedVer = v; return; }
+    if (await save('cloud') && lastMeta) { lastMeta.saved = true; fileSavedVer = v; tx(['meta'], 'readwrite', t => t.objectStore('meta').put(lastMeta, SID)).catch(() => { }); } }
   /* 파일 저장(저장·DXF·DWG)을 하면 '저장됨' 표시 — 다음에 열 때 복구 줄을 띄우지 않음 */
   try {
     if (typeof dl !== 'undefined' && dl && typeof dl.save === 'function') {
@@ -127,13 +132,15 @@
   }
 
   /* ---------- 복구 ---------- */
-  async function restore(m) {
+  async function restore(m, auto) {
     try {
-      const json = await getData(m.sid); if (!json) { log('자동저장 데이터를 찾지 못했습니다', 'err'); return false; }
-      if (has() && !confirm(`지금 화면의 도면을 자동저장 도면(${fmtT(m.t)} · 객체 ${m.n}개)으로 바꿉니다.\nCtrl+Z 로 되돌릴 수 있습니다. 바꿀까요?`)) return false;
+      const json = await getData(m.sid); if (!json) { if (!auto) log('자동저장 데이터를 찾지 못했습니다', 'err'); return false; }
+      if (!auto && has() && !confirm(`지금 화면의 도면을 자동저장 도면(${fmtT(m.t)} · 객체 ${m.n}개)으로 바꿉니다.\nCtrl+Z 로 되돌릴 수 있습니다. 바꿀까요?`)) return false;
       pushUndo(); doc = normDoc(JSON.parse(json)); sel.clear(); changed(); zoomExtents();
       if (m.name) { window.__muccaStem = m.name; }
       savedVer = ver(); savedDoc = doc; dirty = true;
+      if (auto) { try { SAMPLE_GV = ver(); } catch (_) { } /* 손대지 않은 채 DXF·DWG 를 열면 섞이지 않게 비우고 엶(첫 화면 예제와 같은 처리) */
+        log(`마지막 도면을 열었습니다 — ${m.name ? '「' + m.name + '」 · ' : ''}${fmtT(m.t)} 저장 · 객체 ${m.n}개 (이 브라우저에 남은 마지막 작업)`, 'ok'); evt('AUTOSAVE_AUTOOPEN'); return true; }
       log(`자동저장 도면을 복구했습니다 — ${fmtT(m.t)}${m.name ? ' · 「' + m.name + '」' : ''} · 객체 ${m.n}개. 파일로도 저장해 두세요 ([저장 ▾]).`, 'ok');
       evt('AUTOSAVE_RESTORE'); return true;
     } catch (e) { log('자동저장 복구 실패: ' + (e && e.message || e), 'err'); evt1('AUTOSAVE_FAIL_' + code(e)); return false; }
@@ -147,17 +154,21 @@
     } catch (e) { if (!(e && e.code === 'declined')) log('파일로 받기 실패: ' + (e && e.message || e), 'err'); }
   }
 
+  /* 12-14: 시작할 때 이 브라우저의 마지막 도면을 바로 엶 (예전: '저장하지 않은 도면이 있습니다 [복구]' 줄) */
   async function offer() {
-    if (document.getElementById('asBar') || has()) return; /* 빈 도면 또는 손대지 않은 예제 도면일 때만 */
-    const list = (await allMeta()).filter(m => m.sid !== SID && !m.saved && !m.dismissed && m.n > 0 && Date.now() - m.t < 30 * 864e5);
+    if (document.getElementById('asBar') || has()) return; /* 빈 화면일 때만 */
+    try { const q = new URLSearchParams(location.search); if (q.get('import') || q.get('ai') || q.get('new') === '1') return; } catch (_) { } /* 커뮤니티 가져오기·AI 시작·새 도면 주소는 그대로 */
+    const list = (await allMeta()).filter(m => m.sid !== SID && m.n > 0 && Date.now() - m.t < 180 * 864e5);
     if (!list.length || has()) return;
     const m = list[0], v = document.getElementById('view'); if (!v) return;
+    if (!(await restore(m, true))) return;
     const b = document.createElement('div'); b.id = 'asBar'; b.setAttribute('role', 'status');
-    b.innerHTML = `<span><b>저장하지 않은 도면이 있습니다</b> <span class="d">· 자동저장 ${esc(fmtT(m.t))}${m.name ? ' · 「' + esc(m.name) + '」' : ''} · 객체 ${m.n}개</span></span>`;
+    b.innerHTML = `<span><b>마지막 도면을 열었습니다</b> <span class="d">· ${m.name ? '「' + esc(m.name) + '」 · ' : ''}${esc(fmtT(m.t))} 저장 · 객체 ${m.n}개</span></span>`;
     const mk = (t, cls, fn) => { const x = document.createElement('button'); x.className = 'tbtn ' + (cls || ''); x.textContent = t; x.onclick = fn; return x; };
-    b.append(mk('복구', 'primary', async () => { if (await restore(m)) b.remove(); }), mk('목록·위치', '', () => { b.remove(); openPanel(); }), mk('닫기', '', () => { b.remove(); /* 지금 보여 줄 수 있던 작업 모두 '닫음' — 목록·위치 창에서는 계속 복구 가능 */ tx(['meta'], 'readwrite', t => { for (const x of list) { x.dismissed = true; t.objectStore('meta').put(x, x.sid); } }).catch(() => { }); evt1('AUTOSAVE_DISMISS'); }));
-    v.appendChild(b); evt('AUTOSAVE_OFFER');
-    const stop = setInterval(() => { if (!document.getElementById('asBar')) return clearInterval(stop); if (has() && doc !== savedDoc) { b.remove(); clearInterval(stop); } /* 그리기 시작하면 줄을 치움 */ }, 2000);
+    b.append(mk('새 도면', '', () => { b.remove(); evt1('AUTOSAVE_AUTOOPEN_NEW'); try { pushUndo(); doc.entities.length = 0; sel.clear(); window.__muccaStem = ''; changed(); savedVer = ver(); savedDoc = doc; dirty = true; log('새 도면으로 시작합니다 (Ctrl+Z 로 마지막 도면 되돌리기)', 'ok'); } catch (_) { } }),
+      mk('목록·위치', '', () => { b.remove(); openPanel(); }), mk('닫기', 'primary', () => b.remove()));
+    v.appendChild(b);
+    setTimeout(() => { if (b.isConnected) b.remove(); }, 15000);
   }
 
   /* ---------- 자동저장 창: 저장 위치 · 최근 목록 ---------- */
@@ -222,8 +233,8 @@
   cfgGet('dir').then(async h => { if (h && CAN_DIR) { dirH = h; await checkDir(false); } status(); });
   status();
   /* 로그인 화면(.cl-gate)이 닫히고 빈 도면이면 복구 줄 */
-  let tries = 0; const wait = setInterval(() => { tries++; if (tries > 120) return clearInterval(wait);
+  let tries = 0; const wait = setInterval(() => { tries++; if (tries > 600) return clearInterval(wait);
     if (document.querySelector('.cl-gate') || !document.getElementById('view')) return; clearInterval(wait);
-    setTimeout(() => offer().catch(() => { }), 2500); }, 500);
-  window.MUCCA_AUTOSAVE = { save: () => save('api'), open: openPanel, list: allMeta, pending, sid: SID, _offer: offer };
+    setTimeout(() => offer().catch(() => { }), 600); }, 500);
+  window.MUCCA_AUTOSAVE = { save: () => save('api'), markSaved, open: openPanel, list: allMeta, pending, sid: SID, _offer: offer };
 })();

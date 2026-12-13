@@ -33,7 +33,7 @@ await ctx.addInitScript(UID => {
 const pg = await ctx.newPage(); const errs = []; pg.on('pageerror', e => errs.push(String(e)));
 await pg.goto(URL0); await pg.waitForTimeout(3500);
 await pg.evaluate(() => { const w = document.getElementById('mnWrap'); if (w) w.remove(); const g = document.getElementById('guWrap'); if (g) g.remove(); });
-ok('1 판 v1.10.44', await pg.evaluate(() => APP_VER === 'v1.10.44'));
+ok('1 판 v1.10.44 이상', await pg.evaluate(() => /^v1\.10\.(4[4-9]|[5-9]\d)/.test(APP_VER)));
 await pg.click('.acct .chip'); await pg.waitForTimeout(1500);
 const t = await pg.evaluate(() => { const m = [...document.querySelectorAll('.modal')].pop(); return m ? m.textContent : ''; });
 ok('2 프로필 누르면 "계정 정보" 창', /계정 정보/.test(t) && /나의닉/.test(t), t.slice(0, 80));
@@ -57,6 +57,16 @@ ok('9 닉네임 맞으면 delete_my_account → 로그아웃 → 완료 안내',
 await pg.evaluate(() => { try { PARTFORMS.draw('scaffold', { L: 9000, H: 7200, span: 3000, lift: 1800, type: 'double', W: 900, gap: 300, deck: 'all', rail: true, dimscale: true }, { x: 0, y: 0 }); } catch (_) { } });
 const sev = await pg.evaluate(() => window.__ev.filter(e => /^SCAF_/.test(e)));
 ok('10 강관비계 기둥 간격 한도 넘김 → SCAF_FAIL_RANGE_SPAN_MAX (MM 아님)', sev.includes('SCAF_FAIL_RANGE_SPAN_MAX'), JSON.stringify(sev));
+/* 12-14: 다른 페이지 프로필 → /cad/?account=1 → 계정 정보 창 바로 */
+{ const p2 = await ctx.newPage(); p2.on('pageerror', e => errs.push(String(e)));
+  await p2.goto(URL0.replace('?dev=1', '?dev=1&account=1')); await p2.waitForTimeout(4500);
+  const r = await p2.evaluate(() => ({ open: [...document.querySelectorAll('.modal')].some(m => /계정 정보/.test(m.textContent)), url: location.search }));
+  ok('12 /cad/?account=1 → 계정 정보 창 바로 열림 + 주소에서 account 지움', r.open && !/account/.test(r.url), JSON.stringify(r));
+  const home = URL0.replace(/\/cad\/.*$/, '/');
+  await p2.goto(home); await p2.waitForTimeout(3000);
+  const href = await p2.evaluate(() => { const a = document.querySelector('[data-who] a.nick'); return a ? a.getAttribute('href') : null; });
+  ok('13 홈 오른쪽 위 프로필 링크 = /cad/?account=1', href === '/cad/?account=1', String(href));
+  await p2.close(); }
 ok('11 페이지 오류 0', errs.length === 0, errs.join(' | ').slice(0, 300));
 console.log(R.join('\n')); console.log(R.filter(r => r.startsWith('PASS')).length + '/' + R.length);
 await b.close();
