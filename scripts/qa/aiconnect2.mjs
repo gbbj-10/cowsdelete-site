@@ -15,7 +15,7 @@ const skip=async ms=>{for(let t=0;t<ms;t+=60000){await pg.clock.fastForward(Math
 const ev=()=>pg.evaluate(()=>window.__ev.slice());
 const waitTxt=()=>pg.evaluate(()=>{const w=document.querySelector('#aicDlg .aicWait');return w?w.textContent:''});
 const ls=()=>pg.evaluate(()=>{try{return JSON.parse(localStorage.getItem('muccacad.aicdl')||'null')}catch(_){return 'x'}});
-ok('1 판 v1.10.39',await pg.evaluate(()=>APP_VER==='v1.10.39'));
+ok('1 판 v1.10.39 이상',await pg.evaluate(()=>/^v1\.10\.(39|[4-9]\d)/.test(APP_VER)));
 ok('2 창 닫기 기록 함수 __muccaEvtKeep 있음',await pg.evaluate(()=>typeof window.__muccaEvtKeep==='function'));
 // 3) 아무것도 안 누르고 닫기
 await pg.evaluate(()=>openAic('claude'));await pg.clock.runFor(300);
