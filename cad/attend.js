@@ -57,23 +57,42 @@
     } catch (_) { evt('ATTEND_FAIL_NET'); } finally { busy = false; }
   }
   async function loadMine() { if (!(await signedIn())) return null; try { const { data } = await cloud().rpc('attend_my'); if (data) { stats = data; if (data.done && !st.done) { st.done = true; st.sent = Math.max(st.sent, 1); save(); } } return data; } catch (_) { return null; } }
-  async function loadRank() { const sb = cloud(); if (!sb) return []; try { const { data } = await sb.rpc('attend_ranking', { p_limit: 10 }); const R = data || []; paintRibbon(R); return R; } catch (_) { return []; } }
-  /* 리본 오른쪽 (예전 광고 자리): 연속 출석 1~3위 — 누르면 출석부 */
-  function paintRibbon(R) {
+  /* 12-13 조미료님 "출석 순위 옆에 점수 순위도" — 연속 출석 + 기여 점수 순위를 같이 받음 */
+  let prank = [];
+  async function loadRank() {
+    const sb = cloud(); if (!sb) return [];
+    try {
+      const [a, p] = await Promise.all([sb.rpc('attend_ranking', { p_limit: 10 }), sb.rpc('points_ranking', { p_limit: 10 })]);
+      const R = (a && a.data) || []; prank = (p && p.data) || []; paintRibbon(R, prank); return R;
+    } catch (_) { return []; }
+  }
+  const gsrc = g => { g = (g | 0) === 9 ? 9 : Math.min(5, Math.max(1, g | 0 || 1)); return `/assets/grade/g${g}.png`; };
+  /* 리본 오른쪽 (예전 광고 자리): 명예의 전당 — 🔥 연속 출석 1~3위 | ⭐ 점수 1~3위 (좁은 화면은 출석만) — 누르면 출석부 */
+  function paintRibbon(R, P) {
     const box = document.getElementById('ribbonRank'); if (!box) return;
-    box.hidden = false; box.title = '명예의 전당 (연속 출석 1~3위) — 눌러서 출석부·10위까지 보기'; box.onclick = () => open();
+    box.title = '명예의 전당 — 연속 출석·기여 점수 1~3위 (눌러서 출석부·10위까지 보기)'; box.onclick = () => open();
     box.textContent = '';
+    const A3 = (R || []).filter(r => r.rk <= 3).slice(0, 3), P3 = (P || []).filter(r => r.rk <= 3).slice(0, 3);
+    if (!A3.length && !P3.length) { box.hidden = true; return; } /* 12-13 조미료님: 빈 안내 문구 없앰 — 1위가 생기기 전에는 칸을 숨김 */
+    box.hidden = false;
     const h = document.createElement('div'); h.className = 'h'; const t = document.createElement('b'); t.textContent = '🏆 명예의 전당'; h.append(t, document.createTextNode('출석부 ›')); box.append(h);
-    const top = (R || []).filter(r => r.rk <= 3).slice(0, 3);
-    if (!top.length) { box.hidden = true; return; } /* 12-13 조미료님: 빈 안내 문구 없앰 — 1위가 생기기 전에는 칸을 숨김 */
-    for (const r of top) {
-      const row = document.createElement('div'); row.className = 'r' + (r.me ? ' me' : '');
-      const md = document.createElement('span'); md.textContent = r.rk === 1 ? '🥇' : r.rk === 2 ? '🥈' : '🥉';
-      const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = r.nickname;
-      const gi = document.createElement('img'); const gg = (r.grade | 0) === 9 ? 9 : Math.min(5, Math.max(1, r.grade | 0 || 1)); gi.src = `/assets/grade/g${gg}.png`; gi.alt = ''; nm.append(gi);
-      const d = document.createElement('span'); d.className = 'd'; d.textContent = r.streak + '일';
-      row.append(md, nm, d); box.append(row);
-    }
+    const cols = document.createElement('div'); cols.className = 'cols'; box.append(cols);
+    const col = (cls, label, rows, val) => {
+      const c = document.createElement('div'); c.className = 'col ' + cls; const lb = document.createElement('div'); lb.className = 'lb'; lb.textContent = label; c.append(lb);
+      if (!rows.length) { const e = document.createElement('div'); e.className = 'r0'; e.textContent = '—'; c.append(e); }
+      for (const r of rows) {
+        const row = document.createElement('div'); row.className = 'r' + (r.me ? ' me' : '');
+        const md = document.createElement('span'); md.textContent = r.rk === 1 ? '🥇' : r.rk === 2 ? '🥈' : '🥉';
+        const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = r.nickname;
+        const gi = document.createElement('img'); gi.src = gsrc(r.grade); gi.alt = ''; nm.append(gi);
+        const d = document.createElement('span'); d.className = 'd'; d.textContent = val(r);
+        row.append(md, nm, d); c.append(row);
+      }
+      cols.append(c);
+    };
+    col('ca', '🔥 연속 출석', A3, r => r.streak + '일');
+    col('cp', '⭐ 기여 점수', P3, r => r.points + '점');
+    box.classList.toggle('only-p', !A3.length);
   }
   setTimeout(() => { loadRank(); }, 800); setInterval(() => { if (document.visibilityState === 'visible') loadRank(); }, 10 * 60 * 1000);
 
@@ -115,17 +134,23 @@
   .att .rk1{color:#f1c232;font-weight:700}
   .att .empty{color:#9aa4b2;font-size:13px;padding:10px 4px}
   @media (max-width:640px){.att .stats{grid-template-columns:repeat(2,1fr)}}
-  #ribbonRank{grid-column:2;grid-row:2;align-self:center;justify-self:end;margin:4px 12px 4px 6px;width:260px;background:#121821;border:1px solid #2a313c;border-radius:8px;padding:6px 10px 5px;cursor:pointer;color:var(--ink,#e8e8e8);font-size:13px}
+  #ribbonRank{grid-column:2;grid-row:2;align-self:center;justify-self:end;margin:4px 12px 4px 6px;width:440px;background:#121821;border:1px solid #2a313c;border-radius:8px;padding:6px 10px 5px;cursor:pointer;color:var(--ink,#e8e8e8);font-size:13px}
   #ribbonRank:hover{border-color:#f1c232}
   #ribbonRank .h{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#9aa4b2;margin-bottom:3px}
   #ribbonRank .h b{color:#f1c232;font-weight:700;font-size:12.5px}
-  #ribbonRank .r{display:grid;grid-template-columns:22px minmax(0,1fr) auto;align-items:center;gap:4px;height:20px}
+  #ribbonRank .cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  #ribbonRank .lb{font-size:11px;color:#9aa4b2;height:15px}
+  #ribbonRank .r0{color:#5b6573;height:20px;line-height:20px}
+  #ribbonRank .r{display:grid;grid-template-columns:20px minmax(0,1fr) auto;align-items:center;gap:3px;height:19px}
   #ribbonRank .r .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #ribbonRank .r .nm img{width:14px;height:14px;vertical-align:-2px;margin-left:3px}
   #ribbonRank .r .d{color:#f1c232;font-variant-numeric:tabular-nums;font-weight:600}
   #ribbonRank .r.me .nm{color:#f6d77a}
   #ribbonRank .e{font-size:12px;color:#9aa4b2;line-height:1.5;padding:2px 0}
-  @media (max-width:1279px){#ribbonRank{display:none!important}}`;
+  @media (max-width:1499px){#ribbonRank{width:230px}#ribbonRank .cols{grid-template-columns:1fr}#ribbonRank .cp{display:none}#ribbonRank.only-p .cp{display:block}#ribbonRank.only-p .ca{display:none}}
+  @media (max-width:1279px){#ribbonRank{display:none!important}}
+  .att .rk2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  @media (max-width:700px){.att .rk2{grid-template-columns:1fr}}`;
   document.head.append(css);
   const btn = document.createElement('button');
   btn.className = 'tbtn att-btn'; btn.type = 'button';
@@ -207,25 +232,27 @@
     lg.append(el('span', null, '많음 (하루 사용 5·30·60·120분)')); box.append(lg);
     box.append(el('p', 'rule', '무카 CAD에서 하루(한국 시간 0~24시) 5분 이상 쓰고 명령을 1번 이상 쓰면 출석됩니다. 출석한 날에는 카우스 소거법 마크가 찍히고, 출석 5일마다 등급 점수 1점이 쌓입니다.'));
     requestAnimationFrame(() => { wrap.scrollLeft = wrap.scrollWidth; });
-    /* 랭킹 */
-    box.append(el('h4', null, '🏆 연속 출석 랭킹'));
-    const R = rank || [];
-    if (!R.length) { box.append(el('p', 'empty', '아직 출석한 사람이 없습니다. 오늘 첫 출석의 주인공이 되어 보세요!')); return; }
-    const tb = el('table'), hd = el('tr');
-    for (const [t, c] of [['순위'], ['닉네임'], ['연속', 'n'], ['누적', 'n']]) hd.append(el('th', c || null, t));
-    tb.append(hd);
-    let gap = false;
-    for (let i = 0; i < R.length; i++) {
-      const r = R[i];
-      if (i > 0 && r.me && R[i - 1].rk < r.rk - 1 && r.rk > 10 && !gap) { gap = true; const tr = el('tr'); const td2 = el('td', null, '…'); td2.colSpan = 4; tr.append(td2); tb.append(tr); }
-      const tr = el('tr', r.me ? 'me' : null);
-      tr.append(el('td', r.rk === 1 ? 'rk1' : null, r.rk === 1 ? '🥇 1' : r.rk === 2 ? '🥈 2' : r.rk === 3 ? '🥉 3' : String(r.rk)));
-      const nm = el('td', null, r.nickname + (r.me ? ' (나)' : ''));
-      const gi = el('img', 'gr'); const gg = (r.grade | 0) === 9 ? 9 : Math.min(5, Math.max(1, r.grade | 0 || 1)); gi.src = `/assets/grade/g${gg}.png`; gi.alt = ''; nm.append(gi);
-      tr.append(nm, el('td', 'n', r.streak + '일'), el('td', 'n', r.total + '일'));
-      tb.append(tr);
-    }
-    box.append(tb);
+    /* 랭킹: 🔥 연속 출석 | ⭐ 기여 점수 (12-13 조미료님 "출석 순위 옆에 점수 순위도") — 각 10위 + 내 순위 */
+    const two = el('div', 'rk2'); box.append(two);
+    const table = (title, R, heads, cells, empty) => {
+      const c = el('div'); c.append(el('h4', null, title)); two.append(c);
+      if (!R.length) { c.append(el('p', 'empty', empty)); return; }
+      const tb = el('table'), hd = el('tr'); for (const [t, cl] of heads) hd.append(el('th', cl || null, t)); tb.append(hd);
+      let gap = false;
+      for (let i = 0; i < R.length; i++) {
+        const r = R[i];
+        if (i > 0 && r.me && R[i - 1].rk < r.rk - 1 && r.rk > 10 && !gap) { gap = true; const tr = el('tr'); const td2 = el('td', null, '…'); td2.colSpan = heads.length; tr.append(td2); tb.append(tr); }
+        const tr = el('tr', r.me ? 'me' : null);
+        tr.append(el('td', r.rk === 1 ? 'rk1' : null, r.rk === 1 ? '🥇 1' : r.rk === 2 ? '🥈 2' : r.rk === 3 ? '🥉 3' : String(r.rk)));
+        const nm = el('td', null, r.nickname + (r.me ? ' (나)' : '')); const gi = el('img', 'gr'); gi.src = gsrc(r.grade); gi.alt = ''; nm.append(gi); tr.append(nm);
+        for (const v of cells(r)) tr.append(el('td', 'n', v));
+        tb.append(tr);
+      }
+      c.append(tb);
+    };
+    table('🔥 연속 출석 랭킹', rank || [], [['순위'], ['닉네임'], ['연속', 'n'], ['누적', 'n']], r => [r.streak + '일', r.total + '일'], '아직 출석한 사람이 없습니다. 오늘 첫 출석의 주인공이 되어 보세요!');
+    table('⭐ 기여 점수 랭킹', prank || [], [['순위'], ['닉네임'], ['점수', 'n']], r => [r.points + '점'], '아직 점수가 있는 회원이 없습니다.');
+    box.append(el('p', 'rule', '기여 점수: 공유 확정 1점 · 다른 회원이 내 블록을 가져갈 때마다 1점 · 요청 채택 2점 · 출석 5일마다 1점'));
   }
 
   /* ---- 명령 ---- */

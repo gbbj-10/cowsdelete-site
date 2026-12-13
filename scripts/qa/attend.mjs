@@ -20,6 +20,7 @@ async function page(logged, w = 1400, gu = false) {
       { rk: 2, nickname: '<img src=x onerror="window.__xss=1">', grade: 2, streak: 9, total: 15, me: false },
       { rk: 3, nickname: '도면장인', grade: 1, streak: 5, total: 5, me: false },
       { rk: 34, nickname: '나의닉', grade: 3, streak: 4, total: 12, me: true }] }); }
+    if (/\/rpc\/points_ranking/.test(u)) { calls.push(['prank']); return r.fulfill({ json: [{ rk: 1, nickname: '점수왕', grade: 5, points: 40, me: false }, { rk: 2, nickname: '용접장인', grade: 3, points: 12, me: false }, { rk: 3, nickname: '셋째', grade: 2, points: 4, me: false }, { rk: 15, nickname: '나의닉', grade: 3, points: 3, me: true }] }); }
     if (/\/rpc\/grade_up_my/.test(u)) return r.fulfill({ json: gu ? { id: 7, old: 1, new: 2, points: 3, share: 1, copies: 0, answers: 0, attend: 12, tree_tier: 'pro', tree_bonus: 1 } : null });
     if (/\/rpc\/my_wallet/.test(u)) return r.fulfill({ json: { credits: 3, pending: 0, points: 0, grade: 2, base: 1, tree_bonus: 1, tree_tier: 'pro', tree_verified: true, next: 3, rank: 5, users: 3214, master_pct: 10, master_cut: 30, import_cost: 1, free_daily: 3, free_left: 3 } });
     if (/\/rpc\/(settle|recalc)/.test(u)) return r.fulfill({ json: null });
@@ -47,7 +48,7 @@ const minutes = async (pg, n) => { for (let i = 0; i < n; i++) { await pg.mouse.
 /* A. 로그인 안 함 */
 {
   const { ctx, pg, calls, errs } = await page(false);
-  ok('A1 판 v1.10.42', await pg.evaluate(() => APP_VER === 'v1.10.42'));
+  ok('A1 판 v1.10.43', await pg.evaluate(() => APP_VER === 'v1.10.43'));
   const pos = await pg.evaluate(() => { const b = document.querySelector('.att-btn'); if (!b) return null; const n = b.nextElementSibling; return { next: n && n.textContent.trim(), title: b.title }; });
   ok('A2 상단 [출석] 버튼이 [문의] 앞에', pos && pos.next === '문의', JSON.stringify(pos));
   ok('A3 버튼 안내 0/5분 · 0/1번', pos && /0\/5분/.test(pos.title) && /0\/1번/.test(pos.title));
@@ -87,15 +88,19 @@ const minutes = async (pg, n) => { for (let i = 0; i < n; i++) { await pg.mouse.
   ok('B10 출석한 날 = 카우스 소거법 마크 (6일 + 오늘)', g.y === 7 && /attend-mark/.test(g.bg), g.y + ' ' + g.bg.slice(0, 60));
   ok('B11 120분 넘은 날 빛남(l4) 1칸 · 오늘 칸 테두리', g.l4 === 1 && g.today === 1);
   ok('B12 숫자 4칸 (연속·최고·누적·이번 달)', g.stats.length === 4 && g.stats[0] === '4일', g.stats.join(','));
-  ok('B13 랭킹: 내 줄 강조 + 34위 앞 … 줄', g.rows === 1 && g.gap && /나의닉 \(나\)/.test(g.txt));
+  ok('B13 랭킹: 내 줄 강조(출석·점수 각 1줄) + 34위 앞 … 줄', g.rows === 2 && g.gap && /나의닉 \(나\)/.test(g.txt));
   ok('B14 닉네임은 글자로만 (XSS 없음)', g.xss === 0 && /<img src=x/.test(g.txt));
   ok('B15 오늘 출석 완료 줄', /✓ 오늘 출석 완료/.test(g.txt));
+  const pt = await pg.evaluate(() => { const h = [...document.querySelectorAll('.att .rk2 h4')].map(x => x.textContent); const tables = document.querySelectorAll('.att .rk2 table'); return { h, n: tables.length, p: tables[1] ? tables[1].textContent : '' }; });
+  ok('B15b 출석부: 연속 출석 랭킹 옆에 기여 점수 랭킹 (내 15위 … 줄)', pt.n === 2 && /기여 점수 랭킹/.test(pt.h[1]) && /점수왕/.test(pt.p) && /나의닉 \(나\)/.test(pt.p) && /…/.test(pt.p), JSON.stringify(pt).slice(0, 200));
   if (SHOT) { await pg.screenshot({ path: SHOT + '/attend_dlg.png' }); const box = await pg.$('.att'); if (box) await box.screenshot({ path: SHOT + '/attend_box.png' }); }
   await pg.click('.modal [data-x]'); await pg.clock.runFor(300);
   await pg.fill('#cmdIn', 'ATTEND'); await pg.press('#cmdIn', 'Enter'); await pg.clock.runFor(1200);
   ok('B16 ATTEND 명령 → 창 · ATTEND_OPEN', !!(await pg.$('.att')) && (await pg.evaluate(() => window.__ev.includes('ATTEND_OPEN'))));
   const rb = await pg.evaluate(() => { const b = document.getElementById('ribbonRank'); if (!b) return null; const r = b.getBoundingClientRect(); return { vis: !b.hidden && r.width > 0, title: b.querySelector('.h b').textContent, rows: [...b.querySelectorAll('.r')].map(x => x.textContent), right: Math.round(innerWidth - r.right), ad: !!document.getElementById('ribbonAd'), adsjs: [...document.scripts].some(x => /ads\.js/.test(x.src)), xss: window.__xss || 0 }; });
-  ok('B18 리본 오른쪽 "🏆 명예의 전당" 1~3위 (광고 자리 없음)', rb && rb.vis && rb.title === '🏆 명예의 전당' && rb.rows.length === 3 && /부지런소/.test(rb.rows[0]) && /21일/.test(rb.rows[0]) && !rb.ad && !rb.adsjs && rb.right < 40 && rb.xss === 0, JSON.stringify(rb));
+  const rb2 = await pg.evaluate(() => { const b = document.getElementById('ribbonRank'); return { ca: [...b.querySelectorAll('.ca .r')].map(x => x.textContent), cp: [...b.querySelectorAll('.cp .r')].map(x => x.textContent), cpVis: getComputedStyle(b.querySelector('.cp')).display !== 'none', w: Math.round(b.getBoundingClientRect().width) }; });
+  ok('B18 리본 오른쪽 "🏆 명예의 전당" 출석 1~3위 (광고 자리 없음)', rb && rb.vis && rb.title === '🏆 명예의 전당' && rb2.ca.length === 3 && /부지런소/.test(rb2.ca[0]) && /21일/.test(rb2.ca[0]) && !rb.ad && !rb.adsjs && rb.right < 40 && rb.xss === 0, JSON.stringify(rb));
+  ok('B18b 점수 1~3위도 들어 있음 (1400 폭에서는 출석만 보임)', rb2.cp.length === 3 && /점수왕/.test(rb2.cp[0]) && /40점/.test(rb2.cp[0]) && !rb2.cpVis, JSON.stringify(rb2));
   if (SHOT) await pg.screenshot({ path: SHOT + '/ribbon_rank.png', clip: { x: 700, y: 0, width: 700, height: 160 } });
   await pg.click('#ribbonRank'); await pg.clock.runFor(1200);
   ok('B19 명예의 전당 누르면 출석부', !!(await pg.$('.att')));
@@ -117,6 +122,16 @@ const minutes = async (pg, n) => { for (let i = 0; i < n; i++) { await pg.mouse.
   ok('C2 페이지 오류 0', errs.length === 0, errs.join(' | ').slice(0, 300));
   await ctx.close();
 }
+/* E. 1600 폭: 명예의 전당 출석 | 점수 두 줄 */
+{
+  const { ctx, pg, errs } = await page(true, 1600);
+  await pg.clock.runFor(2500);
+  const e = await pg.evaluate(() => { const b = document.getElementById('ribbonRank'); const r = b.getBoundingClientRect(); return { cp: getComputedStyle(b.querySelector('.cp')).display !== 'none', ca: getComputedStyle(b.querySelector('.ca')).display !== 'none', right: Math.round(innerWidth - r.right), sw: document.documentElement.scrollWidth, w: innerWidth }; });
+  ok('E1 1600 폭: 명예의 전당에 출석·점수 두 줄 다 보임, 가로 스크롤 없음', e.cp && e.ca && e.right < 40 && e.sw <= e.w, JSON.stringify(e));
+  if (SHOT) await pg.screenshot({ path: SHOT + '/ribbon_rank1600.png', clip: { x: 1000, y: 60, width: 600, height: 110 } });
+  ok('E2 페이지 오류 0', errs.length === 0, errs.join(' | ').slice(0, 300));
+  await ctx.close();
+}
 /* D. 등급 상승 팝업 */
 const waitGU = async pg => { await pg.evaluate(() => { const w = document.getElementById('mnWrap'); if (w) w.remove(); }); for (let i = 0; i < 30 && !(await pg.$('#guWrap')); i++) { await pg.clock.runFor(300); await pg.waitForTimeout(100); } };
 {
@@ -125,6 +140,7 @@ const waitGU = async pg => { await pg.evaluate(() => { const w = document.getEle
   let t = await pg.evaluate(() => { const c = document.getElementById('guCard'); return c ? c.textContent : ''; });
   ok('D1 등급 오르면 팝업: 기능사→산업기사 · 무카트리 PRO +1단계 · 출석 12일', /산업기사 달성/.test(t) && /무카트리 PRO 회원\+1단계/.test(t) && /출석 \(5일마다 1점\)12일 → 2점/.test(t) && /기능사에서 산업기사로 올랐어요/.test(t) && /오늘 보지 않기/.test(t), t.slice(0, 140) + ' calls=' + JSON.stringify(calls.map(c=>c[0])) + ' dbg=' + JSON.stringify(await pg.evaluate(() => [!!document.getElementById('mnWrap'), sessionStorage.getItem('muccacad.gradeup.seen'), localStorage.getItem('muccacad.local.gradeup.hide'), typeof window.__muccaGradeUp])));
   if (SHOT) { const c = await pg.$('#guCard'); if (c) await c.screenshot({ path: SHOT + '/gradeup.png' }); }
+  ok('D1b "블록 공유를 해 보세요!" + 점수 안내 + [블록 공유하기]·[커뮤니티에 글 남기기]', /블록 공유를 해 보세요!/.test(t) && /\+1점/.test(t) && /블록 공유하기/.test(t) && /커뮤니티에 글 남기기/.test(t));
   await pg.click('#guCard .ok'); await pg.clock.runFor(300);
   ok('D2 [확인] → 닫힘, 같은 탭에서 다시 안 뜸', !(await pg.$('#guWrap')) && (await pg.evaluate(async () => { await window.__muccaGradeUp.check(); return !document.getElementById('guWrap'); })));
   await pg.evaluate(() => sessionStorage.removeItem('muccacad.gradeup.seen'));

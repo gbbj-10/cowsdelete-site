@@ -2,7 +2,8 @@
    - 서버 grade_events(등급이 오를 때마다 refresh_grades 가 한 줄) → grade_up_my(): 최근 2일 안에 오른 것 + 지금 점수의 이유
    - 로그인해서 도면 화면이 열리면 한 번(탭마다), 새 소식 팝업(#mnWrap)이 떠 있으면 닫힌 뒤에. 오늘 출석으로 점수가 올라 등급이 바뀐 때도 바로
    - [오늘 보지 않기] 체크 → 바로 닫히고 오늘(한국 날짜)은 안 뜸, 내일 다시(오른 지 2일까지). [확인] 은 이 탭에서만 닫음
-   - 기록: GRADEUP_SHOW · GRADEUP_HIDE */
+   - 12-13: '블록 공유를 해 보세요!' 안내 + [블록 공유하기](공유 창) · [커뮤니티에 글 남기기](엔지니어 갤러리 /board/)
+   - 기록: GRADEUP_SHOW · GRADEUP_HIDE · GRADEUP_SHARE · GRADEUP_BOARD */
 (() => {
   const GRADES = ['', '기능사', '산업기사', '기사', '기술사', '명장']; GRADES[9] = '운영자';
   const K_HIDE = 'muccacad.local.gradeup.hide', K_SEEN = 'muccacad.gradeup.seen';
@@ -29,6 +30,11 @@
 #guCard li{display:flex;justify-content:space-between;gap:10px;padding:10px 14px;font-size:14px;border-top:1px solid #e8e8ed}
 #guCard li:first-child{border-top:0}#guCard li b{font-weight:600;color:#1d1d1f;white-space:nowrap}
 #guCard li.t{color:#a05a00;font-weight:600}
+#guCard .tip{background:#fff8e6;border:1px solid #f5d98b;border-radius:14px;padding:12px 14px;margin:0 0 14px;text-align:left;font-size:13.5px;line-height:1.55;color:#5c4400}
+#guCard .tip b{display:block;font-size:15px;color:#1d1d1f;margin-bottom:2px}
+#guCard .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 10px}
+#guCard .acts button{border:1px solid #d2d2d7;background:#fff;border-radius:12px;padding:10px 6px;font-size:14px;font-weight:600;color:#1d1d1f;cursor:pointer}
+#guCard .acts button.p{background:#f1c232;border-color:#f1c232}
 #guCard .ok{width:100%;border:0;border-radius:12px;background:#1d1d1f;color:#fff;font-size:15px;font-weight:600;padding:12px;cursor:pointer}
 #guCard label{display:inline-flex;align-items:center;gap:6px;margin-top:12px;font-size:13px;color:#6e6e73;cursor:pointer;user-select:none}
 #guCard label input{width:16px;height:16px;cursor:pointer}`;
@@ -59,10 +65,19 @@
     if (d.answers) li('요청에 답해 채택', `${d.answers}번 × 2점`);
     if (d.attend) li('출석 (5일마다 1점)', `${d.attend}일 → ${Math.floor(d.attend / 5)}점`);
     card.append(ul);
+    /* 12-13 조미료님: "블록 공유를 해보세요! · 점수를 올릴 수 있다고 명시 · 커뮤니티 글 남기는 것도 유도" */
+    const tip = el('div', 'tip'); tip.append(el('b', null, '블록 공유를 해 보세요!'), document.createTextNode('공유가 확정되면 +1점, 다른 회원이 내 블록을 가져갈 때마다 +1점이 쌓여 다음 등급이 빨라집니다. 커뮤니티(엔지니어 갤러리)에 작업 이야기나 질문도 남겨 보세요.'));
+    card.append(tip);
+    const acts = el('div', 'acts');
+    const bS = el('button', 'p', '블록 공유하기'); bS.type = 'button';
+    const bB = el('button', null, '커뮤니티에 글 남기기'); bB.type = 'button';
+    acts.append(bS, bB); card.append(acts);
     const ok = el('button', 'ok', '확인'); ok.type = 'button';
     const lab = el('label'); const cb = el('input'); cb.type = 'checkbox'; lab.append(cb, document.createTextNode('오늘 보지 않기'));
     card.append(ok, lab); wrap.append(card); document.body.append(wrap);
     const close = () => wrap.remove();
+    bS.onclick = () => { evt('GRADEUP_SHARE'); close(); const bar = document.getElementById('bPanel') && document.getElementById('bPanel').parentNode; const b = bar && [...bar.querySelectorAll('button')].find(x => x.textContent.trim() === '공유'); if (b) b.click(); else window.open('/community/', '_blank', 'noopener'); };
+    bB.onclick = () => { evt('GRADEUP_BOARD'); window.open('/board/', '_blank', 'noopener'); };
     ok.onclick = close;
     cb.onchange = () => { if (cb.checked) { ls(K_HIDE, today() + ':' + d.id); evt('GRADEUP_HIDE'); close(); } };
     wrap.addEventListener('pointerdown', e => { if (e.target === wrap) close(); });
