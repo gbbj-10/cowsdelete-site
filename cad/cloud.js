@@ -218,7 +218,9 @@
       $('div', { class: 'cl-p', text: `오늘 무료 ${w.free_left ?? '-'}/${w.free_daily ?? 3} · 크레딧 ${w.credits}${w.pending ? ` (확정 대기 ${w.pending})` : ''}` }),
       /* 12-01 (문의 51): 그릴 때마다 크레딧이 빠지는 줄 아는 혼동 */
       $('div', { class: 'cl-hint', text: '크레딧은 커뮤니티 블록·도면을 처음 가져올 때만 씁니다 (그리기·AI 그리기는 쓰지 않음). 무료는 매일 0시에 3개로 다시 채워집니다.' }),
-      $('div', { class: 'cl-hint', text: '공유가 확정되면 +1점, 다른 사람이 내 블록을 가져갈 때마다 +1점, 요청에 답해 채택되면 +2점' }),
+      /* 12-13 조미료님: 무카트리 PRO +1단계 · MAX +2단계 (같은 카카오 계정, 기술사까지, 회원 확인된 것만) */
+      ...(w.tree_tier ? [$('div', { class: 'cl-hint', style: 'color:#f1c232', text: w.tree_bonus > 0 ? `무카트리 ${String(w.tree_tier).toUpperCase()} 회원 +${w.tree_bonus}단계 (기술사까지 · 무카트리 이용이 끝나면 빠집니다)` : `무카트리 ${String(w.tree_tier).toUpperCase()} — 유튜브 회원 확인이 끝나면 등급이 +${w.tree_tier === 'max' ? 2 : 1}단계 올라갑니다` })] : []),
+      $('div', { class: 'cl-hint', text: '공유가 확정되면 +1점, 다른 사람이 내 블록을 가져갈 때마다 +1점, 요청에 답해 채택되면 +2점, 출석 5일마다 +1점' }),
       $('a', { href: '/requests/', target: '_blank', rel: 'noopener', class: 'cl-hint', text: '요청 게시판 보기' })));
   }
   function openDelete() {

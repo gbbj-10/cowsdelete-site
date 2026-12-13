@@ -52,7 +52,7 @@
         const first = !st.done; st.done = true; st.sent = step; save(); stats = { ...(stats || {}), ...data };
         if (data.new) { evt('ATTEND_MARK'); try { toast(`오늘 출석 완료 · 연속 ${data.streak}일`); log(`🐮 오늘 출석 완료 — 연속 ${data.streak}일 · 누적 ${data.total}일 (상단 [출석]에서 출석부·랭킹 보기)`, 'ok'); } catch (_) { } }
         else if (first) { /* 다른 탭·기기에서 이미 출석 */ }
-        paintBtn(); if (dlg && dlg.isConnected) render(); if (data.new) loadRank();
+        paintBtn(); if (dlg && dlg.isConnected) render(); if (data.new) { loadRank(); setTimeout(() => { try { window.__muccaGradeUp && window.__muccaGradeUp.check(); } catch (_) { } }, 1500); }
       }
     } catch (_) { evt('ATTEND_FAIL_NET'); } finally { busy = false; }
   }
@@ -65,7 +65,7 @@
     box.textContent = '';
     const h = document.createElement('div'); h.className = 'h'; const t = document.createElement('b'); t.textContent = '🏆 명예의 전당'; h.append(t, document.createTextNode('출석부 ›')); box.append(h);
     const top = (R || []).filter(r => r.rk <= 3).slice(0, 3);
-    if (!top.length) { const e = document.createElement('div'); e.className = 'e'; e.textContent = '아직 출석한 사람이 없어요. 5분 쓰고 명령 1번이면 오늘 1등!'; box.append(e); return; }
+    if (!top.length) { box.hidden = true; return; } /* 12-13 조미료님: 빈 안내 문구 없앰 — 1위가 생기기 전에는 칸을 숨김 */
     for (const r of top) {
       const row = document.createElement('div'); row.className = 'r' + (r.me ? ' me' : '');
       const md = document.createElement('span'); md.textContent = r.rk === 1 ? '🥇' : r.rk === 2 ? '🥈' : '🥉';

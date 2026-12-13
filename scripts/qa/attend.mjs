@@ -6,7 +6,7 @@ const R = []; const ok = (n, c, x = '') => { console.error((c ? 'PASS ' : 'FAIL 
 const b = await chromium.launch();
 const kst = (t = Date.now()) => new Date(t + 9 * 3600e3).toISOString().slice(0, 10);
 const daysAgo = n => kst(Date.now() - n * 864e5);
-async function page(logged, w = 1400) {
+async function page(logged, w = 1400, gu = false) {
   const ctx = await b.newContext({ viewport: { width: w, height: 900 }, deviceScaleFactor: SHOT ? 2 : 1 });
   const calls = [];
   await ctx.route(/coupang|googlesyndication|fonts\.g|youtube|ytimg|127\.0\.0\.1:17337|claude\.ai/, r => r.abort());
@@ -20,6 +20,9 @@ async function page(logged, w = 1400) {
       { rk: 2, nickname: '<img src=x onerror="window.__xss=1">', grade: 2, streak: 9, total: 15, me: false },
       { rk: 3, nickname: '도면장인', grade: 1, streak: 5, total: 5, me: false },
       { rk: 34, nickname: '나의닉', grade: 3, streak: 4, total: 12, me: true }] }); }
+    if (/\/rpc\/grade_up_my/.test(u)) return r.fulfill({ json: gu ? { id: 7, old: 1, new: 2, points: 3, share: 1, copies: 0, answers: 0, attend: 12, tree_tier: 'pro', tree_bonus: 1 } : null });
+    if (/\/rpc\/my_wallet/.test(u)) return r.fulfill({ json: { credits: 3, pending: 0, points: 0, grade: 2, base: 1, tree_bonus: 1, tree_tier: 'pro', tree_verified: true, next: 3, rank: 5, users: 3214, master_pct: 10, master_cut: 30, import_cost: 1, free_daily: 3, free_left: 3 } });
+    if (/\/rpc\/(settle|recalc)/.test(u)) return r.fulfill({ json: null });
     if (/\/auth\/v1\/user/.test(u)) return r.fulfill({ json: { id: '00000000-0000-4000-8000-000000000001', aud: 'authenticated', role: 'authenticated', user_metadata: {} } });
     if (/\/rest\/v1\/profiles/.test(u)) return r.fulfill({ json: [{ id: '00000000-0000-4000-8000-000000000001', nickname: '나의닉', grade: 3, points: 12 }] });
     return r.fulfill({ json: [] });
@@ -44,7 +47,7 @@ const minutes = async (pg, n) => { for (let i = 0; i < n; i++) { await pg.mouse.
 /* A. 로그인 안 함 */
 {
   const { ctx, pg, calls, errs } = await page(false);
-  ok('A1 판 v1.10.41', await pg.evaluate(() => APP_VER === 'v1.10.41'));
+  ok('A1 판 v1.10.42', await pg.evaluate(() => APP_VER === 'v1.10.42'));
   const pos = await pg.evaluate(() => { const b = document.querySelector('.att-btn'); if (!b) return null; const n = b.nextElementSibling; return { next: n && n.textContent.trim(), title: b.title }; });
   ok('A2 상단 [출석] 버튼이 [문의] 앞에', pos && pos.next === '문의', JSON.stringify(pos));
   ok('A3 버튼 안내 0/5분 · 0/1번', pos && /0\/5분/.test(pos.title) && /0\/1번/.test(pos.title));
@@ -97,6 +100,10 @@ const minutes = async (pg, n) => { for (let i = 0; i < n; i++) { await pg.mouse.
   await pg.click('#ribbonRank'); await pg.clock.runFor(1200);
   ok('B19 명예의 전당 누르면 출석부', !!(await pg.$('.att')));
   await pg.click('.modal [data-x]'); await pg.clock.runFor(300);
+  await pg.evaluate(() => { const c = document.querySelector('.acct .chip'); c && c.click(); }); await pg.clock.runFor(1500);
+  const acc = await pg.evaluate(() => { const m = [...document.querySelectorAll('.modal')].pop(); return m ? m.textContent : ''; });
+  ok('B20 내 정보: 무카트리 PRO +1단계 · 출석 5일마다 +1점 안내', /무카트리 PRO 회원 \+1단계/.test(acc) && /출석 5일마다 \+1점/.test(acc) && /기사까지 3점/.test(acc), acc.slice(0, 160));
+  await pg.evaluate(() => document.querySelectorAll('.modal,.cl-sheet').forEach(x => x.remove()));
   ok('B17 페이지 오류 0', errs.length === 0, errs.join(' | ').slice(0, 300));
   await ctx.close();
 }
@@ -108,6 +115,28 @@ const minutes = async (pg, n) => { for (let i = 0; i < n; i++) { await pg.mouse.
   ok('C1 1280 폭: [AI 연결]·[출석] 모두 화면 안, 가로 스크롤 없음', r.ai && r.ai[1] <= 1280 && r.att && r.att[1] <= 1280 && r.sw <= 1280, JSON.stringify(r));
   if (SHOT) await pg.screenshot({ path: SHOT + '/attend_top1280.png', clip: { x: 0, y: 0, width: 1280, height: 60 } });
   ok('C2 페이지 오류 0', errs.length === 0, errs.join(' | ').slice(0, 300));
+  await ctx.close();
+}
+/* D. 등급 상승 팝업 */
+const waitGU = async pg => { await pg.evaluate(() => { const w = document.getElementById('mnWrap'); if (w) w.remove(); }); for (let i = 0; i < 30 && !(await pg.$('#guWrap')); i++) { await pg.clock.runFor(300); await pg.waitForTimeout(100); } };
+{
+  const { ctx, pg, errs, calls } = await page(true, 1400, true);
+  await pg.clock.runFor(3500); await waitGU(pg);
+  let t = await pg.evaluate(() => { const c = document.getElementById('guCard'); return c ? c.textContent : ''; });
+  ok('D1 등급 오르면 팝업: 기능사→산업기사 · 무카트리 PRO +1단계 · 출석 12일', /산업기사 달성/.test(t) && /무카트리 PRO 회원\+1단계/.test(t) && /출석 \(5일마다 1점\)12일 → 2점/.test(t) && /기능사에서 산업기사로 올랐어요/.test(t) && /오늘 보지 않기/.test(t), t.slice(0, 140) + ' calls=' + JSON.stringify(calls.map(c=>c[0])) + ' dbg=' + JSON.stringify(await pg.evaluate(() => [!!document.getElementById('mnWrap'), sessionStorage.getItem('muccacad.gradeup.seen'), localStorage.getItem('muccacad.local.gradeup.hide'), typeof window.__muccaGradeUp])));
+  if (SHOT) { const c = await pg.$('#guCard'); if (c) await c.screenshot({ path: SHOT + '/gradeup.png' }); }
+  await pg.click('#guCard .ok'); await pg.clock.runFor(300);
+  ok('D2 [확인] → 닫힘, 같은 탭에서 다시 안 뜸', !(await pg.$('#guWrap')) && (await pg.evaluate(async () => { await window.__muccaGradeUp.check(); return !document.getElementById('guWrap'); })));
+  await pg.evaluate(() => sessionStorage.removeItem('muccacad.gradeup.seen'));
+  await pg.reload(); await pg.clock.runFor(3500); await waitGU(pg);
+  ok('D3 새로 열면(2일 안) 다시 뜸', !!(await pg.$('#guWrap')));
+  await pg.click('#guCard label input'); await pg.clock.runFor(300);
+  const hid = await pg.evaluate(() => ({ gone: !document.getElementById('guWrap'), ls: localStorage.getItem('muccacad.local.gradeup.hide'), ev: window.__ev.filter(e => /GRADEUP/.test(e)) }));
+  ok('D4 [오늘 보지 않기] 체크 → 바로 꺼짐 + 오늘 기억 + 기록', hid.gone && /:7$/.test(hid.ls || '') && hid.ev.includes('GRADEUP_HIDE'), JSON.stringify(hid));
+  await pg.evaluate(() => sessionStorage.removeItem('muccacad.gradeup.seen'));
+  await pg.reload(); await pg.clock.runFor(3500); await waitGU(pg);
+  ok('D5 오늘은 다시 안 뜸', !(await pg.$('#guWrap')));
+  ok('D6 페이지 오류 0', errs.length === 0, errs.join(' | ').slice(0, 300));
   await ctx.close();
 }
 console.log(R.join('\n')); console.log(R.filter(r => r.startsWith('PASS')).length + '/' + R.length);
