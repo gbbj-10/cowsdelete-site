@@ -52,12 +52,30 @@
         const first = !st.done; st.done = true; st.sent = step; save(); stats = { ...(stats || {}), ...data };
         if (data.new) { evt('ATTEND_MARK'); try { toast(`오늘 출석 완료 · 연속 ${data.streak}일`); log(`🐮 오늘 출석 완료 — 연속 ${data.streak}일 · 누적 ${data.total}일 (상단 [출석]에서 출석부·랭킹 보기)`, 'ok'); } catch (_) { } }
         else if (first) { /* 다른 탭·기기에서 이미 출석 */ }
-        paintBtn(); if (dlg && dlg.isConnected) render();
+        paintBtn(); if (dlg && dlg.isConnected) render(); if (data.new) loadRank();
       }
     } catch (_) { evt('ATTEND_FAIL_NET'); } finally { busy = false; }
   }
   async function loadMine() { if (!(await signedIn())) return null; try { const { data } = await cloud().rpc('attend_my'); if (data) { stats = data; if (data.done && !st.done) { st.done = true; st.sent = Math.max(st.sent, 1); save(); } } return data; } catch (_) { return null; } }
-  async function loadRank() { const sb = cloud(); if (!sb) return []; try { const { data } = await sb.rpc('attend_ranking', { p_limit: 30 }); return data || []; } catch (_) { return []; } }
+  async function loadRank() { const sb = cloud(); if (!sb) return []; try { const { data } = await sb.rpc('attend_ranking', { p_limit: 10 }); const R = data || []; paintRibbon(R); return R; } catch (_) { return []; } }
+  /* 리본 오른쪽 (예전 광고 자리): 연속 출석 1~3위 — 누르면 출석부 */
+  function paintRibbon(R) {
+    const box = document.getElementById('ribbonRank'); if (!box) return;
+    box.hidden = false; box.title = '명예의 전당 (연속 출석 1~3위) — 눌러서 출석부·10위까지 보기'; box.onclick = () => open();
+    box.textContent = '';
+    const h = document.createElement('div'); h.className = 'h'; const t = document.createElement('b'); t.textContent = '🏆 명예의 전당'; h.append(t, document.createTextNode('출석부 ›')); box.append(h);
+    const top = (R || []).filter(r => r.rk <= 3).slice(0, 3);
+    if (!top.length) { const e = document.createElement('div'); e.className = 'e'; e.textContent = '아직 출석한 사람이 없어요. 5분 쓰고 명령 1번이면 오늘 1등!'; box.append(e); return; }
+    for (const r of top) {
+      const row = document.createElement('div'); row.className = 'r' + (r.me ? ' me' : '');
+      const md = document.createElement('span'); md.textContent = r.rk === 1 ? '🥇' : r.rk === 2 ? '🥈' : '🥉';
+      const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = r.nickname;
+      const gi = document.createElement('img'); const gg = (r.grade | 0) === 9 ? 9 : Math.min(5, Math.max(1, r.grade | 0 || 1)); gi.src = `/assets/grade/g${gg}.png`; gi.alt = ''; nm.append(gi);
+      const d = document.createElement('span'); d.className = 'd'; d.textContent = r.streak + '일';
+      row.append(md, nm, d); box.append(row);
+    }
+  }
+  setTimeout(() => { loadRank(); }, 800); setInterval(() => { if (document.visibilityState === 'visible') loadRank(); }, 10 * 60 * 1000);
 
   /* ---- 상단 [출석] 버튼 ---- */
   const css = document.createElement('style');
@@ -96,7 +114,18 @@
   .att td .gr{width:16px;height:16px;vertical-align:-3px;margin-left:4px}
   .att .rk1{color:#f1c232;font-weight:700}
   .att .empty{color:#9aa4b2;font-size:13px;padding:10px 4px}
-  @media (max-width:640px){.att .stats{grid-template-columns:repeat(2,1fr)}}`;
+  @media (max-width:640px){.att .stats{grid-template-columns:repeat(2,1fr)}}
+  #ribbonRank{grid-column:2;grid-row:2;align-self:center;justify-self:end;margin:4px 12px 4px 6px;width:260px;background:#121821;border:1px solid #2a313c;border-radius:8px;padding:6px 10px 5px;cursor:pointer;color:var(--ink,#e8e8e8);font-size:13px}
+  #ribbonRank:hover{border-color:#f1c232}
+  #ribbonRank .h{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#9aa4b2;margin-bottom:3px}
+  #ribbonRank .h b{color:#f1c232;font-weight:700;font-size:12.5px}
+  #ribbonRank .r{display:grid;grid-template-columns:22px minmax(0,1fr) auto;align-items:center;gap:4px;height:20px}
+  #ribbonRank .r .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #ribbonRank .r .nm img{width:14px;height:14px;vertical-align:-2px;margin-left:3px}
+  #ribbonRank .r .d{color:#f1c232;font-variant-numeric:tabular-nums;font-weight:600}
+  #ribbonRank .r.me .nm{color:#f6d77a}
+  #ribbonRank .e{font-size:12px;color:#9aa4b2;line-height:1.5;padding:2px 0}
+  @media (max-width:1279px){#ribbonRank{display:none!important}}`;
   document.head.append(css);
   const btn = document.createElement('button');
   btn.className = 'tbtn att-btn'; btn.type = 'button';
@@ -188,7 +217,7 @@
     let gap = false;
     for (let i = 0; i < R.length; i++) {
       const r = R[i];
-      if (i > 0 && r.me && R[i - 1].rk < r.rk - 1 && r.rk > 30 && !gap) { gap = true; const tr = el('tr'); const td2 = el('td', null, '…'); td2.colSpan = 4; tr.append(td2); tb.append(tr); }
+      if (i > 0 && r.me && R[i - 1].rk < r.rk - 1 && r.rk > 10 && !gap) { gap = true; const tr = el('tr'); const td2 = el('td', null, '…'); td2.colSpan = 4; tr.append(td2); tb.append(tr); }
       const tr = el('tr', r.me ? 'me' : null);
       tr.append(el('td', r.rk === 1 ? 'rk1' : null, r.rk === 1 ? '🥇 1' : r.rk === 2 ? '🥈 2' : r.rk === 3 ? '🥉 3' : String(r.rk)));
       const nm = el('td', null, r.nickname + (r.me ? ' (나)' : ''));

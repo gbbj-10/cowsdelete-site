@@ -44,7 +44,7 @@ const minutes = async (pg, n) => { for (let i = 0; i < n; i++) { await pg.mouse.
 /* A. 로그인 안 함 */
 {
   const { ctx, pg, calls, errs } = await page(false);
-  ok('A1 판 v1.10.40', await pg.evaluate(() => APP_VER === 'v1.10.40'));
+  ok('A1 판 v1.10.41', await pg.evaluate(() => APP_VER === 'v1.10.41'));
   const pos = await pg.evaluate(() => { const b = document.querySelector('.att-btn'); if (!b) return null; const n = b.nextElementSibling; return { next: n && n.textContent.trim(), title: b.title }; });
   ok('A2 상단 [출석] 버튼이 [문의] 앞에', pos && pos.next === '문의', JSON.stringify(pos));
   ok('A3 버튼 안내 0/5분 · 0/1번', pos && /0\/5분/.test(pos.title) && /0\/1번/.test(pos.title));
@@ -91,6 +91,12 @@ const minutes = async (pg, n) => { for (let i = 0; i < n; i++) { await pg.mouse.
   await pg.click('.modal [data-x]'); await pg.clock.runFor(300);
   await pg.fill('#cmdIn', 'ATTEND'); await pg.press('#cmdIn', 'Enter'); await pg.clock.runFor(1200);
   ok('B16 ATTEND 명령 → 창 · ATTEND_OPEN', !!(await pg.$('.att')) && (await pg.evaluate(() => window.__ev.includes('ATTEND_OPEN'))));
+  const rb = await pg.evaluate(() => { const b = document.getElementById('ribbonRank'); if (!b) return null; const r = b.getBoundingClientRect(); return { vis: !b.hidden && r.width > 0, title: b.querySelector('.h b').textContent, rows: [...b.querySelectorAll('.r')].map(x => x.textContent), right: Math.round(innerWidth - r.right), ad: !!document.getElementById('ribbonAd'), adsjs: [...document.scripts].some(x => /ads\.js/.test(x.src)), xss: window.__xss || 0 }; });
+  ok('B18 리본 오른쪽 "🏆 명예의 전당" 1~3위 (광고 자리 없음)', rb && rb.vis && rb.title === '🏆 명예의 전당' && rb.rows.length === 3 && /부지런소/.test(rb.rows[0]) && /21일/.test(rb.rows[0]) && !rb.ad && !rb.adsjs && rb.right < 40 && rb.xss === 0, JSON.stringify(rb));
+  if (SHOT) await pg.screenshot({ path: SHOT + '/ribbon_rank.png', clip: { x: 700, y: 0, width: 700, height: 160 } });
+  await pg.click('#ribbonRank'); await pg.clock.runFor(1200);
+  ok('B19 명예의 전당 누르면 출석부', !!(await pg.$('.att')));
+  await pg.click('.modal [data-x]'); await pg.clock.runFor(300);
   ok('B17 페이지 오류 0', errs.length === 0, errs.join(' | ').slice(0, 300));
   await ctx.close();
 }
