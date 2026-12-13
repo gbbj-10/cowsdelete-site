@@ -79,6 +79,18 @@
   .acct .chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--rule);border-radius:999px;padding:3px 10px 3px 4px;background:var(--chrome-2);color:var(--ink)}
   .acct .chip img{width:20px;height:20px;border-radius:50%;object-fit:cover;background:var(--rule)}
   .acct .chip img.gr,.cl-gr{width:18px;height:18px;border-radius:0;background:none;object-fit:contain}
+  .ac-head{display:flex;gap:14px;align-items:center;margin:0 0 12px}
+  .ac-av{width:56px;height:56px;border-radius:50%;object-fit:cover;background:#222}
+  .ac-av0{display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700;color:#f1c232;background:#2a313c}
+  .ac-nick{display:flex;align-items:center;gap:6px}.ac-nick b{font-size:18px}.ac-nick img{width:22px;height:22px}
+  .ac-h{font-size:13px;font-weight:600;margin:12px 0 6px;color:var(--ink)}
+  .ac-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 10px}
+  .ac-t{border:1px solid var(--rule);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:1px}
+  .ac-t b{font-size:18px;color:#f1c232;line-height:1.2}.ac-t span{font-size:12px;color:var(--muted,#9aa4b2)}.ac-t i{font-size:10.5px;font-style:normal;color:#6b7480}
+  .ac-del{background:none;border:0;padding:4px 0;color:#e06c6c;font-size:12px;text-decoration:underline;cursor:pointer;margin-top:4px}
+  .ac-ul{margin:0 0 6px 18px;padding:0;font-size:13px;line-height:1.7}
+  .ac-go{background:#c0392b!important;border-color:#c0392b!important;color:#fff!important}
+  @media (max-width:520px){.ac-stats{grid-template-columns:repeat(2,1fr)}}
   .cl-wallet{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;border:1px solid var(--rule);border-radius:8px;padding:12px;margin:0 0 12px}
   .cl-wallet img{width:48px;height:48px}
   .cl-wallet b{font-size:16px}
@@ -141,7 +153,7 @@
     if (!READY) return;
     if (!user) { acct.append($('button', { class: 'kakao', text: '카카오 로그인', onclick: login })); return; }
     const img = $('img', { alt: '' }); const pic = user.user_metadata && (user.user_metadata.avatar_url || user.user_metadata.picture); if (pic) img.src = pic;
-    const chip = $('button', { class: 'chip', title: '계정 · 크레딧', onclick: openAccount }, img, $('span', { text: profile ? profile.nickname : '닉네임 설정 필요' }));
+    const chip = $('button', { class: 'chip', title: '계정 정보 · 등급 · 내 활동 기록', onclick: openAccount }, img, $('span', { text: profile ? profile.nickname : '닉네임 설정 필요' }));
     if (profile) chip.append(gradeImg(profile.grade));
     acct.append(chip);
   }
@@ -194,21 +206,43 @@
     setTimeout(() => inp.focus(), 50);
   }
 
+  /* 12-14 조미료님: "프로필 사진을 누르면 계정정보 확인 팝업 · 가입일·내 점수·등급·공유글 등 전반적인 기록 · 거기에 탈퇴 버튼" */
+  const ymd = t => { if (!t) return '-'; const d = new Date(t); if (isNaN(d)) return '-'; const k = new Date(d.getTime() + 9 * 3600e3); return k.toISOString().slice(0, 10); };
+  const dday = t => { const d = new Date(t); return isNaN(d) ? '' : ` · ${Math.max(1, Math.floor((Date.now() - d.getTime()) / 864e5) + 1)}일째`; };
   async function openAccount() {
+    const pic = user && user.user_metadata && (user.user_metadata.avatar_url || user.user_metadata.picture);
+    const av = pic ? $('img', { class: 'ac-av', alt: '' }) : $('div', { class: 'ac-av ac-av0', text: (profile && profile.nickname || '?').slice(0, 1) }); if (pic) av.src = pic;
+    const head = $('div', { class: 'ac-head' }, av, $('div', {},
+      $('div', { class: 'ac-nick' }, $('b', { text: profile ? profile.nickname : '(닉네임 없음)' }), ...(profile ? [gradeImg(profile.grade)] : [])),
+      $('div', { class: 'cl-hint ac-join', text: '불러오는 중…' })));
     const wbox = $('div', { class: 'cl-wallet' }, $('span', { class: 'cl-hint', text: '불러오는 중…' }));
-    const rows = [
-      wbox,
-      $('p', { class: 'cl-p', text: `닉네임: ${profile ? profile.nickname : '(없음)'}` }),
-      $('p', { class: 'cl-hint', text: '저장한 도면은 본인만 볼 수 있습니다(비공개). 회사 기밀 도면은 올리지 않기를 권장합니다.' })
-    ];
-    const m = sheet('계정', rows, [
+    const stats = $('div', { class: 'ac-stats' });
+    const del = $('button', { class: 'ac-del', text: '회원 탈퇴', onclick: () => { m.remove(); openDelete(); } });
+    const rows = [head, wbox, $('div', { class: 'ac-h', text: '내 활동 기록' }), stats,
+      $('p', { class: 'cl-hint', text: '저장한 도면은 본인만 볼 수 있습니다(비공개). 회사 기밀 도면은 올리지 않기를 권장합니다.' }), del];
+    const m = sheet('계정 정보', rows, [
       $('button', { class: 'tbtn', text: '닉네임 바꾸기', onclick: () => { m.remove(); openNickname(false); } }),
-      $('button', { class: 'tbtn', text: '계정 삭제', onclick: () => { m.remove(); openDelete(); } }),
       $('button', { class: 'tbtn primary', text: '로그아웃', onclick: () => { m.remove(); logout(); } })
     ]);
-    const { data: w, error } = await sb.rpc('my_wallet');
+    { const sh = m.querySelector('.sheet'); if (sh) sh.style.width = 'min(620px,100%)'; }
+    try { window.__muccaEvt && window.__muccaEvt('unknown_cmd', { cmd: 'ACCOUNT_OPEN' }); } catch (_) { }
+    const [{ data: w, error }, { data: a }] = await Promise.all([sb.rpc('my_wallet'), sb.rpc('my_account_summary').then(r => r, () => ({ data: null }))]);
+    /* 가입일·로그인 */
+    const jn = head.querySelector('.ac-join');
+    if (a) jn.textContent = `카카오 로그인 · ${ymd(a.joined || a.signup)} 가입${dday(a.joined || a.signup)}` + (a.last_login ? ` · 마지막 로그인 ${ymd(a.last_login)}` : '');
+    else jn.textContent = '카카오 로그인';
+    /* 활동 기록 칸 */
+    if (a) {
+      const tile = (v, l, sub) => $('div', { class: 'ac-t' }, $('b', { text: String(v) }), $('span', { text: l }), ...(sub ? [$('i', { text: sub })] : []));
+      stats.append(
+        tile(a.shares_block, '공유한 블록'), tile(a.shares_drawing, '공유한 도면'), tile(a.copied_by_others, '내 공유를 가져간 수'),
+        tile(a.likes_got, '받은 좋아요'), tile(a.imports, '가져온 블록·도면'), tile(a.answers_won, '채택된 답', '요청 게시판'),
+        tile(a.requests, '요청 글'), tile(a.posts, '갤러리 글'), tile(a.comments, '갤러리 댓글'),
+        tile(a.qna, '문의 글'), tile(`${a.drawings}/300`, '클라우드 도면'), tile(a.attend_total + '일', '누적 출석'));
+    } else stats.append($('span', { class: 'cl-hint', text: '기록을 불러오지 못했습니다' }));
+    /* 등급·점수·크레딧 */
     wbox.textContent = '';
-    if (error || !w) { wbox.append($('span', { class: 'cl-hint', text: '크레딧을 불러오지 못했습니다' })); return; }
+    if (error || !w) { wbox.append($('span', { class: 'cl-hint', text: '등급·크레딧을 불러오지 못했습니다' })); return; }
     if (profile && profile.grade !== w.grade) { profile.grade = w.grade; renderAcct(); }
     const pct = w.next ? Math.min(100, Math.round(w.points / w.next * 100)) : 100;
     const bar = $('div', { class: 'cl-bar' }); const fill = document.createElement('i'); fill.style.width = pct + '%'; bar.append(fill);
@@ -223,14 +257,27 @@
       $('div', { class: 'cl-hint', text: '공유가 확정되면 +1점, 다른 사람이 내 블록을 가져갈 때마다 +1점, 요청에 답해 채택되면 +2점, 출석 5일마다 +1점' }),
       $('a', { href: '/requests/', target: '_blank', rel: 'noopener', class: 'cl-hint', text: '요청 게시판 보기' })));
   }
+  /* 12-14 조미료님: 탈퇴하면 저장 정보만 지우고, 사이트에 남긴 글·블록은 그대로('탈퇴한 회원'으로 표시) */
   function openDelete() {
-    const inp = $('input', { class: 'cl-in', placeholder: profile ? profile.nickname : '' });
-    const go = $('button', { class: 'tbtn', text: '삭제' });
-    const m = sheet('계정 삭제', [$('p', { class: 'cl-p', text: '계정과 저장한 도면·설정이 모두 지워지고 되돌릴 수 없습니다. 계속하려면 닉네임을 입력하세요.' }), inp], [go]);
+    const inp = $('input', { class: 'cl-in', placeholder: profile ? profile.nickname : '', autocomplete: 'off' });
+    const go = $('button', { class: 'tbtn ac-go', text: '탈퇴하기' });
+    const li = t => $('li', { text: t });
+    const m = sheet('회원 탈퇴', [
+      $('p', { class: 'cl-p', text: '탈퇴하면 되돌릴 수 없습니다.' }),
+      $('div', { class: 'ac-h', text: '지워지는 것' }),
+      $('ul', { class: 'ac-ul' }, li('계정과 닉네임'), li('클라우드에 저장한 도면·단축키 등 설정·제도 스타일'), li('크레딧·기여 점수·등급·출석 기록'), li('무카트리 이용 코드')),
+      $('div', { class: 'ac-h', text: '남는 것 (작성자는 "탈퇴한 회원"으로 표시)' }),
+      $('ul', { class: 'ac-ul' }, li('커뮤니티에 공유한 블록·도면'), li('요청 게시판 글·답, 엔지니어 갤러리 글·댓글, 문의 글')),
+      $('p', { class: 'cl-hint', text: '남기고 싶지 않은 글·공유는 탈퇴 전에 직접 지워 주세요. 내 PC에 파일로 저장한 도면은 그대로 남습니다. 나중에 카카오로 다시 로그인하면 새 계정으로 시작합니다.' }),
+      $('p', { class: 'cl-p', text: '계속하려면 닉네임을 입력하세요.' }), inp], [go]);
     go.onclick = async () => {
-      if (!profile || inp.value.trim() !== profile.nickname) { inp.focus(); return; }
-      go.disabled = true; const { error } = await sb.rpc('delete_my_account'); if (error) { go.disabled = false; const missing = /function|schema cache|PGRST202/i.test(error.message + (error.code || '')); say(missing ? '계정 삭제 기능을 준비 중입니다. [의견 보내기]로 삭제를 요청해 주시면 처리해 드립니다.' : '계정 삭제 실패: ' + error.message, 'err'); return; }
+      if (!profile || inp.value.trim() !== profile.nickname) { inp.focus(); say('닉네임이 맞지 않습니다', 'err'); return; }
+      go.disabled = true;
+      try { window.__muccaEvt && window.__muccaEvt('unknown_cmd', { cmd: 'ACCOUNT_DELETE' }); } catch (_) { }
+      const { error } = await sb.rpc('delete_my_account');
+      if (error) { go.disabled = false; say('탈퇴 처리 실패: ' + error.message + ' — [문의]로 알려 주시면 운영자가 처리해 드립니다.', 'err'); return; }
       m.remove(); await sb.auth.signOut(); user = null; profile = null; cur = null; renderAcct(); gate('login');
+      say('탈퇴가 완료되었습니다. 이용해 주셔서 감사합니다.', 'ok');
     };
   }
 

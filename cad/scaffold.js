@@ -5,7 +5,7 @@
               맨 위에서 31m 아래 부분 기둥은 2본) · 제59조(벽이음 수직·수평 5m 이하) · 제56조(작업발판 폭 40cm 이상) · 제13조(안전난간 상부 90cm 이상)
    물량은 초안(이음 겹침·할증·현장 조건 반영 전). 가새 간격 10m 는 예시.
    명령: 비계 · 강관비계 · SCAFFOLD   · AI: {"cmd":"part_form","id":"scaffold","values":{"L":30000,"H":10000}}
-   기록: SCAF_OPEN · SCAF_DRAW · SCAF_FAIL_<원인> */
+   기록: SCAF_OPEN · SCAF_DRAW · SCAF_FAIL_<원인> (입력 한도는 SCAF_FAIL_RANGE_<L|H|SPAN|LIFT|W|GAP>_<MIN|MAX|NAN>, 12-14) */
 (function () {
   'use strict';
   if (!window.PARTFORMS || typeof runBatch !== 'function') return;
@@ -192,7 +192,15 @@
   /* 그리기 성공·실패 기록 (PARTFORMS.draw 를 감쌈) */
   const _draw = PARTFORMS.draw;
   PARTFORMS.draw = function (id, v, at) { if (id !== 'scaffold') return _draw.apply(this, arguments);
-    try { const r = _draw.apply(this, arguments); evt('SCAF_DRAW'); return r; } catch (e) { evt('SCAF_FAIL_' + String(e && e.message || e).replace(/[^A-Za-z]+/g, '').slice(0, 12).toUpperCase()); throw e; } };
+    try { const r = _draw.apply(this, arguments); evt('SCAF_DRAW'); return r; } catch (e) { evt(scafWhy(e)); throw e; } };
+  /* 12-14 (운영보고 요청서 문의59·비계): 입력 한도 실패가 'SCAF_FAIL_MM' 로만 남던 것 → 어느 칸이 한도를 넘었는지 (예: SCAF_FAIL_RANGE_SPAN_MAX) */
+  function scafWhy(e) {
+    const msg = String(e && e.message || e || '');
+    const FL = [['L', '전체 연장'], ['H', '비계 높이'], ['span', '기둥 간격'], ['lift', '띠장 간격'], ['W', '비계 폭'], ['gap', '벽과 이격']];
+    const hit = FL.find(([, l]) => msg.startsWith(l));
+    if (hit) return 'SCAF_FAIL_RANGE_' + hit[0].toUpperCase() + (/이상/.test(msg) ? '_MIN' : /이하/.test(msg) ? '_MAX' : /숫자/.test(msg) ? '_NAN' : '');
+    return 'SCAF_FAIL_' + (msg.replace(/[^A-Za-z]+/g, '').slice(0, 12).toUpperCase() || 'OTHER');
+  }
   window.MUCCA_SCAFFOLD = { calc };
 
   const G = `강관비계 자동 작도 (입면·평면·측면 + 자재 물량표)

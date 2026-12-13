@@ -48,7 +48,7 @@ const minutes = async (pg, n) => { for (let i = 0; i < n; i++) { await pg.mouse.
 /* A. 로그인 안 함 */
 {
   const { ctx, pg, calls, errs } = await page(false);
-  ok('A1 판 v1.10.43', await pg.evaluate(() => APP_VER === 'v1.10.43'));
+  ok('A1 판 v1.10.43 이상', await pg.evaluate(() => /^v1\.10\.(4[3-9]|[5-9]\d)/.test(APP_VER)));
   const pos = await pg.evaluate(() => { const b = document.querySelector('.att-btn'); if (!b) return null; const n = b.nextElementSibling; return { next: n && n.textContent.trim(), title: b.title }; });
   ok('A2 상단 [출석] 버튼이 [문의] 앞에', pos && pos.next === '문의', JSON.stringify(pos));
   ok('A3 버튼 안내 0/5분 · 0/1번', pos && /0\/5분/.test(pos.title) && /0\/1번/.test(pos.title));
