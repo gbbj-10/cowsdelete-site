@@ -269,7 +269,7 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:
 <body>
 <div class="app" id="app">
   <div class="top">
-    <div class="brand"><img class="brandlogo" src="../assets/mucca-logo.png" srcset="../assets/mucca-logo.png 1x, ../assets/mucca-logo@2x.png 2x" width="26" height="26" alt="">무카 CAD <small>베타 v1.10.38</small></div>
+    <div class="brand"><img class="brandlogo" src="../assets/mucca-logo.png" srcset="../assets/mucca-logo.png 1x, ../assets/mucca-logo@2x.png 2x" width="26" height="26" alt="">무카 CAD <small>베타 v1.10.39</small></div>
     <button class="tbtn" id="bNew" title="새 도면">새 도면</button>
     <label class="tbtn" title="도면(JSON·DXF) 열기 · 그리기 명령(JSON 배열)은 그리는 과정으로 재생">열기<input type="file" id="fileIn" accept=".json,.dxf,.txt,.dwg,.pdf,.png,.jpg,.jpeg" hidden></label>
     <button class="tbtn" id="bSave" title="JSON 저장">저장</button>
@@ -5149,7 +5149,7 @@ COMMANDS.roughsnap=(c,ctx)=>{const ids=c.ids?resolveIds(c.ids,ctx):doc.entities.
 Object.assign(ALIAS,{RSNAP:'roughsnap',ROUGHSNAP:'roughsnap'});Object.assign(CMD_KO,{roughsnap:'거칠기 기호 붙이기'});Object.assign(CMD_WORD,{roughsnap:['ROUGHSNAP','거칠기 붙이기']});
 TOOLS.roughsnap=()=>{const ids=[...sel].filter(id=>{const e=byId(id);return e&&e.type==='dim'&&e.kind==='rough'});const r=runBatch({cmd:'roughsnap',ids:ids.length?ids:undefined});if(r.ok)log(`거칠기 기호 ${r.results[0].count||0}개를 가까운 선 위로 붙였습니다`,'ok');return null};
 /* ================= v1.6.2 확장 50: 정보·라이선스 창 (베타 배포 준비) — 글꼴 라이선스(SIL OFL 1.1) 고지 · 상표 비제휴 고지 · 베타 면책 ================= */
-const APP_VER='v1.10.38';
+const APP_VER='v1.10.39';
 /* 상단 이름표 버전도 APP_VER 를 따른다 (10-25: v1.9.11 에 멈춰 있었음) */
 try{const _bv=document.querySelector('.brand small');if(_bv)_bv.textContent='베타 '+APP_VER;}catch(_){}
 /* v1.9.11: AI 연결 사용 기록 (세션당 1번) — AI_DLG 연결 창 열기 · AI_ON 연결됨(AI_ON_CC Claude Code · AI_ON_GPT · AI_ON_GEMINI) · AI_ASK 입력칸 요청 · AI_DRAW AI가 그림 */
@@ -5396,7 +5396,7 @@ const AIC={base:'http://127.0.0.1:17337',state:'off',claude:null,engines:null,en
 
   const verLt=(a,b)=>{a=String(a||'0').split('.').map(Number);b=String(b||'0').split('.').map(Number);for(let i=0;i<3;i++){if((a[i]||0)!==(b[i]||0))return (a[i]||0)<(b[i]||0)}return false};
   const outdated=()=>!!AIC.ver&&verLt(AIC.ver,MUCCA_MCP_VER);
-  function setState(s,msg){if(s==='on'&&AIC.state!=='on'){window.__muccaEvt&&window.__muccaEvt('unknown_cmd',{cmd:'AI_ON'});if(AIC.claude)window.__muccaEvt&&window.__muccaEvt('unknown_cmd',{cmd:'AI_ON_CC'});if(AIC.engines&&AIC.engines.codex)window.__muccaEvt&&window.__muccaEvt('unknown_cmd',{cmd:'AI_ON_GPT'});if(AIC.engines&&AIC.engines.gemini)window.__muccaEvt&&window.__muccaEvt('unknown_cmd',{cmd:'AI_ON_GEMINI'})}AIC.state=s;if(top)top.dataset.st=s;if(msg!=null)AIC.err=msg;renderDlg();
+  function setState(s,msg){if(s==='on'&&AIC.state!=='on'){window.__muccaEvt&&window.__muccaEvt('unknown_cmd',{cmd:'AI_ON'});try{window.__aicOnAfter&&window.__aicOnAfter()}catch(_){}if(AIC.claude)window.__muccaEvt&&window.__muccaEvt('unknown_cmd',{cmd:'AI_ON_CC'});if(AIC.engines&&AIC.engines.codex)window.__muccaEvt&&window.__muccaEvt('unknown_cmd',{cmd:'AI_ON_GPT'});if(AIC.engines&&AIC.engines.gemini)window.__muccaEvt&&window.__muccaEvt('unknown_cmd',{cmd:'AI_ON_GEMINI'})}AIC.state=s;if(top)top.dataset.st=s;if(msg!=null)AIC.err=msg;renderDlg();
     if(!AIC.busy&&!sampleFn)aiSt.textContent=s==='on'?(outdated()?'연결 프로그램 업데이트가 필요합니다 (설치됨 v'+AIC.ver+' → 최신 v'+MUCCA_MCP_VER+'). 아래 [새 연결 파일 받기]를 누르세요.':engList()?'연결됨 · 쓸 수 있는 AI: '+engList()+' · 요청을 쓰고 [그리기]를 누르세요.':'연결됨 · 이 PC에 Claude Code·Codex·Gemini CLI가 없어 입력칸은 쓸 수 없습니다. Claude 앱 대화로 그려 보세요.'):'상단 [AI 연결]을 하면 내 Claude·GPT·Gemini로 그릴 수 있습니다.'}
   /* v1.9.0: 입력칸 AI 고르기 (Claude · GPT(Codex CLI) · Gemini(Gemini CLI)) — 연결 프로그램 v1.0.6 이상 */
   const ENG={claude:'Claude(클로드)',codex:'GPT',gemini:'Gemini'};/* v1.10.26 (문의 45): 'Claude'를 '클라우드'로 읽고 클라우드 저장과 헷갈림 → 화면에는 한글 읽기를 함께 */
@@ -5667,18 +5667,30 @@ const AIC={base:'http://127.0.0.1:17337',state:'off',claude:null,engines:null,en
   /* v1.10.38 (12-11 운영보고 요청서 문의57 ②): 받기 뒤 어디서 막히는지 — 받기 기록 + 3분 안에 연결이 안 되면 한 번 기록 */
   const aicEvt=c=>{try{window.__muccaEvt&&window.__muccaEvt('unknown_cmd',{cmd:c})}catch(_){}};
   const aicEng=()=>({claude:'CLAUDE',codex:'GPT',gpt:'GPT',gemini:'GEMINI'}[typeof curTab==='function'?curTab():(AIC.tab||AIC.engine)]||'CLAUDE');
-  function waitInstall(){clearInterval(AIC.waitT);AIC.waiting=Date.now();AIC.err='';AIC.waitLogged=false;const eng=aicEng();renderDlg();
+  /* v1.10.39 (12-12 운영보고 요청서 mcpb설치단계멈춤): 3분이 지나도 계속 기다림(30분) + 확인할 것 안내 · 늦게 연결되면 걸린 분 기록 · 창 닫은 단계 기록 */
+  const LSDL='muccacad.aicdl';
+  const dlGet=()=>{try{const v=JSON.parse(localStorage.getItem(LSDL)||'null');return v&&typeof v.t==='number'?v:null}catch(_){return null}};
+  const dlSet=v=>{try{v?localStorage.setItem(LSDL,JSON.stringify(v)):localStorage.removeItem(LSDL)}catch(_){}};
+  /* 연결됐을 때: 받은 뒤 3분을 넘겼던 사람이면 받기부터 걸린 분을 한 번 남김 (새로고침·다음 날 접속도 24시간 안이면 셈) */
+  function aicOnAfter(){const v=dlGet();if(!v)return;dlSet(null);const m=Math.round((Date.now()-v.t)/60000);if(!v.to||m<0||m>24*60)return;aicEvt('AI_ON_AFTER_TIMEOUT_'+(m>120?'120P':m))}
+  window.__aicOnAfter=aicOnAfter;
+  /* 받고 기다리는 중에 탭·창을 닫으면 한 줄 (Claude 앱으로 넘어가는 것은 pagehide 가 아니라 세지 않음) */
+  addEventListener('pagehide',()=>{if(AIC.waiting&&AIC.state!=='on'&&window.__muccaEvtKeep)window.__muccaEvtKeep('AI_PAGE_CLOSE_'+(AIC.lastStep||'NONE'))});
+  function waitInstall(resume){clearInterval(AIC.waitT);AIC.waiting=Date.now();AIC.err='';AIC.waitStopped=false;const eng=aicEng();
+    if(!resume){AIC.waitLogged=false;AIC.timedOut=false;AIC.dlAt=Date.now();if(AIC.state!=='on')dlSet({t:AIC.dlAt,to:0,e:eng})}
+    renderDlg();
     AIC.waitT=setInterval(async()=>{
-      if(!AIC.waitLogged&&AIC.state!=='on'&&Date.now()-AIC.waiting>3*60*1000){AIC.waitLogged=true;aicEvt('AI_WAIT_TIMEOUT_'+eng)}
-      if((AIC.state==='on'&&!outdated())||Date.now()-AIC.waiting>15*60*1000){clearInterval(AIC.waitT);AIC.waiting=0;renderDlg();return}
+      if(!AIC.waitLogged&&AIC.state!=='on'&&Date.now()-(AIC.dlAt||AIC.waiting)>3*60*1000){AIC.waitLogged=true;AIC.timedOut=true;AIC.lastStep='TIMEOUT';aicEvt('AI_WAIT_TIMEOUT_'+eng);const v=dlGet();if(v){v.to=1;dlSet(v)}renderDlg()}
+      if(AIC.state==='on'&&!outdated()){clearInterval(AIC.waitT);AIC.waiting=0;renderDlg();return}
+      if(Date.now()-AIC.waiting>30*60*1000){clearInterval(AIC.waitT);AIC.waiting=0;AIC.waitStopped=true;renderDlg();return}
       let st=null;try{st=await fetch(AIC.base+'/status',{cache:'no-store'}).then(r=>r.json())}catch(_){}
       if(st&&st.app==='mucca-mcp'&&verLt(st.version,MUCCA_MCP_VER)){AIC.err='이전 버전(v'+st.version+') 연결 프로그램이 실행 중입니다. 방금 받은 파일을 더블클릭하거나 Claude 앱 설정 › 확장 프로그램 › 고급 설정 화면에 끌어다 놓고 [설치]하면 자동으로 이어집니다. 안 되면 Claude 앱을 껐다 켜 보세요.';renderDlg()}
       else if(st&&st.app==='mucca-mcp'){const ok=await connect(lsGet(),{silent:true});
         if(ok){clearInterval(AIC.waitT);AIC.waiting=0;log('AI 연결 완료 — 설치한 연결 프로그램과 자동으로 연결했습니다','ok');renderDlg()}
         else{AIC.err='이전에 설치한 연결 프로그램이 실행 중입니다. 방금 받은 파일로 Claude 앱에서 다시 설치하면 자동으로 이어집니다.';renderDlg()}}
     },2000)}
-  const getJs=()=>{aicEvt('AI_JS_DL');offer('mucca-mcp.js',new Blob([connectorSrc(newPresetCode())],{type:'text/plain;charset=utf-8'}));waitInstall()};
-  const getMcpb=()=>{aicEvt('AI_MCPB_DL');offer('mucca-cad.mcpb',mcpbBlob());waitInstall()};
+  const getJs=()=>{aicEvt('AI_JS_DL');AIC.lastStep='JS';offer('mucca-mcp.js',new Blob([connectorSrc(newPresetCode())],{type:'text/plain;charset=utf-8'}));waitInstall()};
+  const getMcpb=()=>{aicEvt('AI_MCPB_DL');AIC.lastStep='MCPB';offer('mucca-cad.mcpb',mcpbBlob());waitInstall()};
 
   /* --- 6) Claude 연결 창 --- */
   const copyBtn=txt=>{const b=document.createElement('button');b.className='tbtn';b.textContent='복사';b.onclick=async()=>{try{await navigator.clipboard.writeText(txt);b.textContent='복사됨'}catch(_){b.textContent='선택해서 복사'}setTimeout(()=>b.textContent='복사',1600)};return b};
@@ -5688,6 +5700,15 @@ const AIC={base:'http://127.0.0.1:17337',state:'off',claude:null,engines:null,en
   const ENG_TABS={claude:'Claude',codex:'GPT (ChatGPT)',gemini:'Gemini'};
   function curTab(){let t=AIC.tab||AIC.engine;if(!ENG[t]){try{t=localStorage.getItem(LSE)}catch(_){}}return ENG[t]?t:'claude'}
   function setEngine(k){AIC.tab=k;AIC.engine=k;try{localStorage.setItem(LSE,k)}catch(_){}const sel=document.getElementById('aiEngine');if(sel&&[...sel.options].some(o=>o.value===k))sel.value=k}
+  /* 기다리는 줄: 받은 직후 · 앱도 막 받은 경우 · 3분 지남(확인할 것 ①~④) · 30분 지나 멈춤([다시 기다리기]) — 고정 글자만 씀 */
+  function aicWaitHtml(tab){if(AIC.state==='on')return '✓ 연결됐습니다.';const cl=tab==='claude';
+    const chk=cl?'<span style="display:block;font-weight:400;color:#e8e8e8;margin-top:4px;line-height:1.7">① Claude <b>데스크톱 앱</b>이 설치·로그인되어 <b>켜져 있나요?</b> (0번)<br>② 받은 <code>mucca-cad.mcpb</code> 를 <b>더블클릭</b>했나요? (안 되면 앱 설정 › 확장 프로그램 화면에 끌어다 놓기)<br>③ Claude 앱에 뜬 창에서 <b>[설치]</b>를 눌렀나요?<br>④ 그래도 안 되면 Claude 앱을 <b>완전히 껐다</b>(작업 표시줄 아이콘 › 종료) 다시 켜 보세요.</span>'
+      :'<span style="display:block;font-weight:400;color:#e8e8e8;margin-top:4px;line-height:1.7">① 검은 창(명령 프롬프트)에 위 ③번 명령을 붙여 넣고 <b>Enter</b>를 눌렀나요?<br>② 그 검은 창을 <b>닫지 않고</b> 열어 두었나요?<br>③ <code>node -v</code> 를 쳤을 때 버전이 나오나요? (안 나오면 ①번 Node.js 설치)</span>';
+    if(AIC.waitStopped)return '⏸ 기다리기를 멈췄습니다. 설치를 마쳤으면 <button class="tbtn" data-rewait style="margin-left:6px">다시 기다리기</button>'+chk;
+    if(!AIC.waiting)return '';
+    if(AIC.timedOut)return '⏳ 아직 연결되지 않았어요 — 설치 중이면 이 창을 그대로 두세요. 계속 기다리고 있습니다.'+chk;
+    if(cl&&AIC.appDlAt&&Math.abs((AIC.dlAt||0)-AIC.appDlAt)<10*60*1000)return '⏳ Claude 앱 설치·로그인을 먼저 끝내세요. 그다음 다운로드 폴더의 <code>mucca-cad.mcpb</code> 를 더블클릭 → [설치]하면 자동으로 연결됩니다. (파일은 다시 받지 않아도 됩니다)';
+    return cl?'⏳ 설치를 기다리는 중… Claude 앱에서 [설치]를 누르면 자동으로 연결됩니다.':'⏳ 연결 프로그램을 기다리는 중… 검은 창에서 명령을 실행하면 자동으로 연결됩니다.'}
   function renderDlg(){const d=AIC.dlg;if(!d||!d.isConnected)return;const tab=curTab(),L=ENG[tab],V='연결됨 · 연결 프로그램 v'+(AIC.ver||'?');
     const s=d.querySelector('.aicStat');s.dataset.st=AIC.state;let txt;
     if(AIC.state==='on'){
@@ -5697,7 +5718,7 @@ const AIC={base:'http://127.0.0.1:17337',state:'off',claude:null,engines:null,en
     }else txt=AIC.state==='connecting'?'연결하는 중…':'연결 안 됨 — 아래 순서대로 연결하세요';
     s.querySelector('.txt').textContent=txt;
     const e=d.querySelector('.aicErr');e.textContent=AIC.err||'';e.hidden=!AIC.err;
-    const w=d.querySelector('.aicWait');if(w)w.textContent=(AIC.waiting&&AIC.state!=='on')?(tab==='claude'?'⏳ 설치를 기다리는 중… Claude 앱에서 [설치]를 누르면 자동으로 연결됩니다.':'⏳ 연결 프로그램을 기다리는 중… 검은 창에서 명령을 실행하면 자동으로 연결됩니다.'):(AIC.state==='on'?'✓ 연결됐습니다.':'');
+    const w=d.querySelector('.aicWait');if(w){w.innerHTML=aicWaitHtml(tab);const rb=w.querySelector('[data-rewait]');if(rb)rb.onclick=()=>waitInstall(true)}
     const dc=d.querySelector('#aicDisc');if(dc)dc.hidden=AIC.state!=='on'&&!AIC.code;
     d.querySelectorAll('.aicTab').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.e===tab)))}
   const stepEl=(n,title)=>el('div','aicStep','<b><span class="n">'+n+'</span>'+title+'</b>');
@@ -5755,9 +5776,10 @@ const AIC={base:'http://127.0.0.1:17337',state:'off',claude:null,engines:null,en
   function claudeSteps(){const out=[];
     /* v1.10.35 (12-10 조미료님): 클로드 처음인 사람이 1번에서 막히지 않게 — 데스크톱 앱 설치를 0번으로 */
     const s0=stepEl(0,'Claude 데스크톱 앱 설치·로그인 (처음 한 번)');
-    const r0=el('div','aicRow');const a0=el('a','tbtn');a0.href='https://claude.ai/download';a0.target='_blank';a0.rel='noopener';a0.textContent='Claude 데스크톱 앱 받기 ↗';a0.style.cssText='border:1px solid #f1c232;color:#f1c232;text-decoration:none;display:inline-block;border-radius:6px';a0.onclick=()=>{window.__muccaEvt&&window.__muccaEvt('unknown_cmd',{cmd:'AI_CLAUDE_APPDL'})};r0.append(a0);s0.append(r0);
+    const r0=el('div','aicRow');const a0=el('a','tbtn');a0.href='https://claude.ai/download';a0.target='_blank';a0.rel='noopener';a0.textContent='Claude 데스크톱 앱 받기 ↗';a0.style.cssText='border:1px solid #f1c232;color:#f1c232;text-decoration:none;display:inline-block;border-radius:6px';a0.onclick=()=>{window.__muccaEvt&&window.__muccaEvt('unknown_cmd',{cmd:'AI_CLAUDE_APPDL'});AIC.appDlAt=Date.now();if(!AIC.lastStep||AIC.lastStep==='NONE')AIC.lastStep='APP';renderDlg()};r0.append(a0);s0.append(r0);
     s0.append(el('p','sub','Windows·Mac 용 <b>Claude 데스크톱 앱</b>을 설치하고 Claude 계정으로 로그인하세요(<b>무료 계정도 됩니다</b>). 웹사이트(claude.ai)나 휴대폰 앱으로는 연결되지 않습니다. 이미 있으면 최신 버전으로 업데이트만 하세요.'));out.push(s0);
     const s1=stepEl(1,'연결 파일 받기');
+    const n0=el('p','sub','☝ Claude 앱이 아직 없으면 <b>0번(앱 설치·로그인)을 먼저</b> 끝낸 뒤 받으세요.');n0.style.cssText='color:#f1c232;font-weight:600;margin:2px 0 6px';s1.append(n0);
     const r1=el('div','aicRow');const bM=el('button','tbtn primary');bM.id='aicMcpb';bM.textContent='Claude 연결 파일 받기';bM.onclick=getMcpb;r1.append(bM);s1.append(r1);
     s1.append(el('p','sub','<code>mucca-cad.mcpb</code> 파일이 내려받아집니다. 이 브라우저 전용 연결 코드가 파일 안에 미리 들어 있습니다.'));out.push(s1);
     const s2=stepEl(2,'Claude 앱에 설치');
@@ -5780,7 +5802,7 @@ const AIC={base:'http://127.0.0.1:17337',state:'off',claude:null,engines:null,en
   function openAic(eng){
     window.__muccaEvt&&window.__muccaEvt('unknown_cmd',{cmd:'AI_DLG'}); /* v1.10.5: 연결 창 열기 기록 복구 (v1.10.1 에서 빠짐) */
     if(typeof eng==='string'&&ENG[eng])setEngine(eng);
-    if(AIC.dlg&&AIC.dlg.isConnected){try{AIC.dlg.remove()}catch(_){}}
+    if(AIC.dlg&&AIC.dlg.isConnected){AIC.dlg._reopen=true;try{AIC.dlg.remove()}catch(_){}}
     const box=el('div','aicBox');
     box.append(el('div','aicStat','<span class="dot"></span><span class="txt"></span>'));
     const err=el('p','aicErr');err.style.cssText='color:#eb5757;margin:8px 0 0';box.append(err);
@@ -5795,7 +5817,9 @@ const AIC={base:'http://127.0.0.1:17337',state:'off',claude:null,engines:null,en
     box.append(el('p','sub aicTabHint','고른 AI에 맞는 순서만 보여 드립니다. 여기서 고른 AI가 오른쪽 입력칸의 기본 AI가 됩니다.'));
     panel.append(...stepsFor(curTab()));box.append(panel);
     box.append(el('p','sub','보안: 연결 프로그램은 이 PC(127.0.0.1)에서만 열리고, 이 사이트에서 온 요청이면서 연결 코드가 맞을 때만 응답합니다. Claude Code·Codex·Gemini CLI는 무카 CAD 도구와 웹 검색만 쓰도록 실행되어 파일·명령 실행 도구를 쓰지 않습니다.'));
-    AIC.dlg=modal('AI 연결 — 내 AI로 그리기',[box]);AIC.dlg.id='aicDlg';renderDlg();
+    AIC.dlg=modal('AI 연결 — 내 AI로 그리기',[box]);AIC.dlg.id='aicDlg';if(!AIC.lastStep||AIC.state==='on')AIC.lastStep='NONE';renderDlg();
+    /* 연결 전에 창을 닫으면 마지막 단계 한 줄 (NONE 아무것도 안 누름 · APP 앱 받기 · MCPB/JS 연결 파일 받기 · TIMEOUT 3분 지남) */
+    const dlg=AIC.dlg,vw=dlg.parentNode;if(vw&&window.MutationObserver){const mo=new MutationObserver(()=>{if(dlg.isConnected)return;mo.disconnect();if(!dlg._reopen&&AIC.state!=='on')aicEvt('AI_DLG_CLOSE_'+(AIC.lastStep||'NONE'))});mo.observe(vw,{childList:true})}
     }
   window.openAic=openAic;
   Object.assign(ALIAS,{AICONNECT:'aiconnect',MCP:'aiconnect',CLAUDE:'aiconnect',GPT:'aiconnect',CODEX:'aiconnect',GEMINI:'aiconnect'});Object.assign(CMD_KO,{aiconnect:'AI 연결'});TOOLS.aiconnect=()=>{openAic();return null};
@@ -6367,10 +6391,10 @@ window.cad=Object.freeze({
   }else{if(!window.__aic||window.__aic.state!=='on')aiSt.textContent='상단 [AI 연결]을 하면 내 Claude로 그릴 수 있습니다.'}
 })();
 </script>
-<script src="../assets/config.js?v=20261212a"></script>
+<script src="../assets/config.js?v=20261213a"></script>
 <script src="../assets/ads.js?v=20261122a"></script>
 <script src="../assets/vendor/supabase.js"></script>
-<script src="cloud.js?v=20261209a"></script>
+<script src="cloud.js?v=20261213a"></script>
 <script src="/cad/news.js?v=5"></script><script src="/cad/autosave.js?v=3"></script>
 <!-- v1.10.0 (2026-11-01, 3화): 테스트 서버에서 검증한 3D 기능 본체 반영 — 2D|3D 보기·사진→3D·2D 대조·영업 에셋·3D→도면·3MF·가공 전 점검 -->
 <script src="lab3d.js?v=27"></script>

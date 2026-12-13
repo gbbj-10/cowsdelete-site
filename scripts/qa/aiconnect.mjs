@@ -10,7 +10,7 @@ const R=[];const ok=(n,c,x='')=>R.push((c?'PASS ':'FAIL ')+n+(x?' — '+x:''));
 const errs=[];const pg=await ctx.newPage();pg.on('pageerror',e=>errs.push(String(e)));
 await pg.clock.install();
 await pg.goto(URL0);await pg.clock.runFor(4000);
-ok('1 판 v1.10.38',await pg.evaluate(()=>typeof APP_VER!=='undefined'&&APP_VER==='v1.10.38'));
+ok('1 판 v1.10.38 이상',await pg.evaluate(()=>typeof APP_VER!=='undefined'&&/^v1\.10\.(3[89]|[4-9]\d)/.test(APP_VER)));
 await pg.evaluate(()=>openAic('claude'));await pg.clock.runFor(500);
 const txt=await pg.textContent('body');
 ok('2 Claude 2번에 "창이 안 뜨면 앱 켜져 있는지" 안내',/더블클릭해도 아무 창이 안 뜨면/.test(txt)&&/켜져 있는지/.test(txt));

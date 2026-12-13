@@ -339,6 +339,15 @@
       } catch (_) { }
       return '';
     };
+    /* 12-13: 창을 닫는 순간 남길 AI 기록 한 줄 (일반 요청은 끊기므로 keepalive) — 우리 기록 이름만 */
+    window.__muccaEvtKeep = cmd => {
+      const c = String(cmd || '').toUpperCase(); if (!/^AI_[A-Z0-9_]{1,37}$/.test(c) || sent.unknown_cmd.has(c) || ++sent.n > 40) return; sent.unknown_cmd.add(c);
+      try {
+        fetch(CFG.supabaseUrl.replace(/\/$/, '') + '/rest/v1/events', { method: 'POST', keepalive: true,
+          headers: { apikey: CFG.supabaseKey, Authorization: 'Bearer ' + (tokenNow() || CFG.supabaseKey), 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+          body: JSON.stringify({ kind: 'unknown_cmd', payload: { cmd: c }, app_ver: APP_VER, page }) }).catch(() => { });
+      } catch (_) { }
+    };
     const flush = final => {
       if (!mins || n >= 150) { mins = 0; ticks = 0; return; }
       const m = mins; mins = 0; ticks = 0; n++;
