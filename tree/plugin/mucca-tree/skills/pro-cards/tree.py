@@ -10,7 +10,7 @@ URL = "https://bsvefchazvkcqjslzwqy.supabase.co/rest/v1/rpc/"
 PUB = "sb_publishable_F_d9GtNWuHni48Kiivcdmg_E74B-Mpp"   # 사이트 공개 키 (비밀 아님)
 
 
-VER = "0.9.1"   # .claude-plugin/plugin.json 의 version 과 같이 올린다
+VER = "0.9.2"   # .claude-plugin/plugin.json 의 version 과 같이 올린다
 HOME = os.path.join(os.path.expanduser("~"), ".mucca-tree")
 
 
@@ -46,6 +46,9 @@ def fail(code, text, msg=""):
     sys.exit(text)
 
 
+WAIT = "이용 코드가 잠시 멈춰 있습니다: 신청한 지 7일이 지났는데 멤버십 확인이 아직 끝나지 않았습니다. https://cowsdelete.com/tree/pro/ 에서 상태를 보고, 핸들을 잘못 적었으면 회원 전용 링크로 다시 적어 주세요."
+
+
 def key():
     k = os.environ.get("MUCCA_TREE_KEY", "").strip()
     if not k:
@@ -75,12 +78,12 @@ def main(a):
     if len(a) == 1 and a[0] == "check":
         d = call("tree_index", {"p_key": key()})
         if not d.get("ok"):
-            fail("check_" + str(d.get("error")), "연결 안 됨: 이용 코드가 틀렸거나 꺼져 있습니다. https://cowsdelete.com/tree/pro/ 에서 확인하세요.")
+            fail("check_" + str(d.get("error")), WAIT if d.get("error") == "unverified_expired" else "연결 안 됨: 이용 코드가 틀렸거나 꺼져 있습니다. https://cowsdelete.com/tree/pro/ 에서 확인하세요.")
         print(f"연결됨 · 등급 {d['tier'].upper()} · 받을 수 있는 카드 {len(d['cards'])}장")
     elif len(a) == 1 and a[0] == "index":
         d = call("tree_index", {"p_key": key()})
         if not d.get("ok"):
-            fail("index_" + str(d.get("error")), "오류: " + str(d.get("error")))
+            fail("index_" + str(d.get("error")), WAIT if d.get("error") == "unverified_expired" else "오류: " + str(d.get("error")))
         print(f"등급 {d['tier']} · 카드 {len(d['cards'])}장")
         for c in d["cards"]:
             print(f"- [{c['kind']}] {c['id']} — {c['description'][:90]}")
@@ -89,7 +92,7 @@ def main(a):
         if not d.get("ok"):
             if d.get("error") != "not_found":   # 카드 이름을 잘못 적은 것은 오류로 세지 않는다
                 report("get_" + str(d.get("error")))
-            sys.exit("오류: " + str(d.get("error")))
+            sys.exit(WAIT if d.get("error") == "unverified_expired" else "오류: " + str(d.get("error")))
         sys.stdout.write(d["body"] + "\n")
     else:
         sys.exit(__doc__)
