@@ -48,10 +48,11 @@ assert all(s.count(n) == 1 for n in ('labpartforms.js','labaisteps.js','labspec.
 #        테스트 서버 먼저 → 확인 뒤 본체 MUCCA_MCP_SRC 로 옮김. 원본: scripts/mucca-mcp-1.0.7.js
 # 11-08: v1.0.7 본체 반영(문의 34번 Gemini 고침 포함) — 본체 MUCCA_MCP_SRC 가 곧 원본과 같아야 함
 import json as _json
-_mcp = pathlib.Path('scripts/mucca-mcp-1.0.7.js').read_text(encoding='utf-8')
+# 12-17: v1.0.8 (AutoCAD 그림 영역 바로 붙여넣기) 본체 반영
+_mcp = pathlib.Path('scripts/mucca-mcp-1.0.8.js').read_text(encoding='utf-8')
 _m = re.search(r'const MUCCA_MCP_SRC=("(?:[^"\\]|\\.)*");', s); assert _m, 'MUCCA_MCP_SRC'
-assert _json.loads(_m.group(1)) == _mcp, '본체 MUCCA_MCP_SRC 가 scripts/mucca-mcp-1.0.7.js 와 다름'
-assert "const MUCCA_MCP_VER='1.0.7';" in s, 'MUCCA_MCP_VER'
+assert _json.loads(_m.group(1)) == _mcp, '본체 MUCCA_MCP_SRC 가 scripts/mucca-mcp-1.0.8.js 와 다름'
+assert "const MUCCA_MCP_VER='1.0.8';" in s, 'MUCCA_MCP_VER'
 # 12-10: 자동저장(cad/autosave.js) — 테스트 서버 먼저. 본체 index.html 에 이미 있으면 그대로 둠
 if 'autosave.js' not in s:
     _m = re.search(r'<script src="/cad/news\.js\?v=[^"]+"></script>', s); assert _m, 'news tag'

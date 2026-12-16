@@ -12,7 +12,7 @@ await pg.goto(URL0);await pg.waitForTimeout(2500);
 await pg.evaluate(()=>{const m=document.getElementById('mnWrap');m&&m.remove()});
 const prev=()=>pg.evaluate(()=>{const p=document.querySelector('#aicDlg .aicPrev');return p&&!p.hidden?p.textContent:''});
 const close=async()=>{await pg.click('#aicDlg [data-x]');await pg.waitForTimeout(200)};
-ok('1 판 v1.10.46',await pg.evaluate(()=>APP_VER==='v1.10.46'));
+ok('1 판 v1.10.46 이상',await pg.evaluate(()=>/^v1\.10\.(4[6-9]|[5-9]\d)/.test(APP_VER)));
 await pg.evaluate(()=>{localStorage.removeItem('muccacad.aiPrev');openAic('codex')});await pg.waitForTimeout(300);
 ok('2 기록 없으면 안내 없음',(await prev())==='');
 await close();
