@@ -26,7 +26,7 @@ ok('5 다른 탭으로 바꿔도 안내 한 줄만',await pg.evaluate(()=>docume
 ok('6 기록 AI_PREV_HINT_GPT 한 번',(await pg.evaluate(()=>window.__ev)).filter(e=>e==='AI_PREV_HINT_GPT').length===1,JSON.stringify(await pg.evaluate(()=>window.__ev)));
 await close();
 await pg.evaluate(()=>{localStorage.setItem('muccacad.aiPrev',JSON.stringify({e:'claude',t:Date.now()}));openAic('claude')});await pg.waitForTimeout(300);
-t=await prev();ok('7 Claude 로 연결했던 브라우저 → "Claude 데스크톱 앱만 켜 두고"',/Claude 로 연결하셨어요/.test(t)&&/앱만 켜 두고/.test(t),t);
+t=await prev();ok('7 Claude 로 연결했던 브라우저 → [다시 연결하기] (v1.10.48)',/Claude(\(클로드\))? 로 연결(하셨어요|돼 있었어요)/.test(t)&&/다시 연결하기/.test(t),t);
 await close();
 await pg.evaluate(()=>{localStorage.setItem('muccacad.aiPrev','{망가진값');openAic('codex')});await pg.waitForTimeout(300);
 ok('8 망가진 기록이어도 오류 없이 안내 없음',(await prev())==='');

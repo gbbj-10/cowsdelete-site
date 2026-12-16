@@ -271,7 +271,7 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:
 <body>
 <div class="app" id="app">
   <div class="top">
-    <div class="brand"><img class="brandlogo" src="../assets/mucca-logo.png" srcset="../assets/mucca-logo.png 1x, ../assets/mucca-logo@2x.png 2x" width="26" height="26" alt="">무카 CAD <small>베타 v1.10.47</small></div>
+    <div class="brand"><img class="brandlogo" src="../assets/mucca-logo.png" srcset="../assets/mucca-logo.png 1x, ../assets/mucca-logo@2x.png 2x" width="26" height="26" alt="">무카 CAD <small>베타 v1.10.48</small></div>
     <button class="tbtn" id="bNew" title="새 도면">새 도면</button>
     <label class="tbtn" title="도면(JSON·DXF) 열기 · 그리기 명령(JSON 배열)은 그리는 과정으로 재생">열기<input type="file" id="fileIn" accept=".json,.dxf,.txt,.dwg,.pdf,.png,.jpg,.jpeg" hidden></label>
     <button class="tbtn" id="bSave" title="JSON 저장">저장</button>
@@ -1458,7 +1458,9 @@ function handleCommandText(raw){
   if(ALIAS[up]==='layer_mgr'){log('명령: 도면층 특성 관리자','me');openLM();return}
   if(ALIAS[up]){startTool(ALIAS[up]);return}
   if(up==='U'||up==='UNDO'){undo();return}if(up==='REDO'){redo();return}
-  if(up==='ZE'){zoomExtents();return}
+  if(up==='ZE'||up==='ZA'){zoomExtents();return}   /* v1.10.48: ZA(ㅋㅁ) 도 줌 전체 */
+  /* v1.10.48: 'ㅣㅣ'(LL)처럼 같은 글자를 여러 번 친 것 → 한 번으로 보고 실행 */
+  if(/^([A-Z])\1{1,3}$/.test(up)&&ALIAS[up[0]]){log(`'${s}' → ${up[0]} (${CMD_KO[ALIAS[up[0]]]||ALIAS[up[0]]}) 로 실행 — 같은 글자를 여러 번 친 것으로 봤습니다`,'me');window.__muccaEvt&&window.__muccaEvt('unknown_cmd',{cmd:'CMD_REPEAT_'+up[0]});startTool(ALIAS[up[0]]);return}
   if(up==='HELP'||up==='?'){(window.__muccaHelp||openApi)();return}
   (window.__muccaEvt&&window.__muccaEvt('unknown_cmd',{cmd:up}));if(window.__muccaUnknown&&window.__muccaUnknown(s,up))return;const sg=cmdSuggest(up);if(sg){log(`알 수 없는 명령: ${s} — 혹시 ${sg} (${CMD_KO[ALIAS[sg]]||ALIAS[sg]}) 인가요? 다시 입력해 주세요.`,'err');return}log(`알 수 없는 명령: ${s}  (L, C, REC, PL, A, T, M, CO, RO, MI, O, E, DLI, DAL, DDI, DRA)`,'err');
 }
@@ -1838,6 +1840,9 @@ async function openSpecial(f){
     /* 크기 구간 기록 (2026-10-25): M15 = 10~15MB. TRY 만 있고 OK·FAIL 이 없으면 메모리 부족 등으로 탭이 멈춘 것 */
     const MB=mb<1?'M1':mb<3?'M3':mb<5?'M5':mb<10?'M10':mb<15?'M15':mb<20?'M20':mb<30?'M30':mb<50?'M50':'M99';
     window.__muccaEvt&&window.__muccaEvt('unknown_cmd',{cmd:'DWG_TRY_'+MB});
+    /* v1.10.48 (12-16 요청): 열기 단계 표시 — 다음에 화면이 열릴 때 남아 있으면 '멈췄다'로 기록·안내 */
+    const stage=st=>{try{if(st)localStorage.setItem('muccacad.dwgOpening',JSON.stringify({t:Date.now(),mb:Math.round(mb),MB,st}));else localStorage.removeItem('muccacad.dwgOpening')}catch(_){}};
+    stage('RS');window.__dwgStage=stage;
     log(`${f.name}: DWG 읽는 중…${mb>=10?` (${mb.toFixed(0)}MB 큰 파일 — ${mb>=30?'2~4분':'1~2분'}쯤 걸립니다${mb>=30?'. 30MB가 넘으면 브라우저 메모리 한계로 탭이 멈출 수 있습니다. 안 열리면 AutoCAD에서 PURGE(소거)로 줄이거나, 필요한 부분만 WBLOCK으로 따로 저장해서 여세요':mb>=30?'. 컴퓨터 메모리가 부족하면 탭이 멈출 수 있습니다':''})`:''}${first?' (처음 한 번은 변환 도구 약 1.5MB를 받습니다. 파일은 서버로 올라가지 않고 이 브라우저 안에서만 바뀝니다)':''}`,'me');
     const G=openGauge(f.name,mb,MuccaDWG.cancel?()=>MuccaDWG.cancel():null);G.set(1,'DWG 파일 여는 중',4);
     const fmtN=n=>Number(n).toLocaleString('ko-KR');
@@ -1848,11 +1853,16 @@ async function openSpecial(f){
         else if(p.st==='dxf')G.set(62+13*q,'무카 CAD 형식으로 바꾸는 중',62+13*Math.min(1,q+.1));
         else if(p.st==='send')G.set(75,'넘겨받는 중',79)});
       log(`DWG(AutoCAD ${MuccaDWG.NAMES[r.ver]||r.ver} 형식) 변환 완료 (${((performance.now()-t0)/1000).toFixed(1)}초) — 가져오는 중…`,'ok');
-      window.__muccaSrcName=f.name;const df={name:f.name.replace(/\.dwg$/i,'.dxf'),size:r.dxf.size!=null?r.dxf.size:r.dxf.length,_txt:r.dxf};r.dxf=null;   /* v1.10.23: 큰 DWG — 변환 결과를 File 로 다시 감싸지 않고 넘기고 참조를 바로 놓음 */
+      stage('IMPORT');window.__muccaSrcName=f.name;const df={name:f.name.replace(/\.dwg$/i,'.dxf'),size:r.dxf.size!=null?r.dxf.size:r.dxf.length,_txt:r.dxf};r.dxf=null;   /* v1.10.23: 큰 DWG — 변환 결과를 File 로 다시 감싸지 않고 넘기고 참조를 바로 놓음 */
       try{await openFile(df,G)}finally{window.__muccaSrcName=null;df._txt=null}
       if(first)log((MuccaDWG.lastEngine==='acadrust'?'DWG 변환: 오픈소스 acadrust(MPL-2.0) 사용.':'DWG 변환: 오픈소스 acad-ts(MIT) 사용.')+' 다중 지시선·표·3D 객체 등 일부는 빠질 수 있습니다. (오픈소스 고지: cowsdelete.com/oss/)','');
-      window.__muccaEvt&&window.__muccaEvt('unknown_cmd',{cmd:'DWG_OK_'+MB})}
-    catch(e){if(e&&e.cancel){G.done(false,'다른 파일을 열거나 다시 [열기]를 누르세요','열기를 취소했습니다');log(`${f.name}: DWG 열기를 취소했습니다`,'');window.__muccaEvt&&window.__muccaEvt('unknown_cmd',{cmd:'DWG_CANCEL_'+MB});return true}
+      stage(null);window.__muccaEvt&&window.__muccaEvt('unknown_cmd',{cmd:'DWG_OK_'+MB})}
+    catch(e){stage(null);
+      if(e&&e.bigStop){G.done(false,'큰 도면이라 멈출 수 있어 여기서 멈췄습니다','도면을 열지 못했습니다');window.__muccaEvt&&window.__muccaEvt('unknown_cmd',{cmd:'DWG_BIGSTOP_'+MB});
+        const p=document.createElement('p');p.style.cssText='line-height:1.6;max-width:520px';p.textContent=`${f.name} (${mb.toFixed(0)}MB)은 커서 새 변환기로 열지 못했습니다. 기존 변환기로 다시 시도하면 메모리를 많이 써서 화면이 멈출 수 있습니다. AutoCAD 에서 PURGE(소거)로 줄이거나, 필요한 부분만 WBLOCK 으로 따로 저장해 열어 주세요.`;
+        const go=document.createElement('button');go.className='tbtn';go.textContent='그래도 열어 보기';const md=modal('큰 도면 열기',[p],[go]);go.onclick=()=>{try{md&&md.remove&&md.remove()}catch(_){}window.__muccaEvt&&window.__muccaEvt('unknown_cmd',{cmd:'DWG_BIGTRY_'+MB});window.__dwgForceTs=true;openSpecial(f)};
+        log(`${f.name}: 큰 도면이라 새 변환기로 열지 못했습니다 — PURGE·WBLOCK 으로 줄여서 열어 주세요.`,'err');return true}
+      if(e&&e.cancel){G.done(false,'다른 파일을 열거나 다시 [열기]를 누르세요','열기를 취소했습니다');log(`${f.name}: DWG 열기를 취소했습니다`,'');window.__muccaEvt&&window.__muccaEvt('unknown_cmd',{cmd:'DWG_CANCEL_'+MB});return true}
       G.done(false,String(e&&e.message||e).slice(0,80));log(`${f.name}: DWG 변환 실패 (${String(e&&e.message||e).slice(0,120)}). ${FALLBACK}`,'err');let hv='X';try{const h=new TextDecoder().decode(new Uint8Array(await f.slice(0,6).arrayBuffer()));hv=/^AC\d{4}$/.test(h)?h:'NOTDWG'}catch(_){}window.__muccaEvt&&window.__muccaEvt('unknown_cmd',{cmd:'DWG_FAIL_'+hv+'_'+MB})}
     return true}
   if(window.AIREF&&AIREF.accepts(f)&&!/\.(json|dxf|txt)$/i.test(f.name)){
@@ -1865,6 +1875,10 @@ async function openSpecial(f){
     log(ready?`첨부 ${n}장 — 오른쪽 입력칸에 원하는 내용을 쓰고 [그리기]를 누르면 Claude가 보고 그립니다.`:`첨부 ${n}장 — 그리려면 상단 [AI 연결]이 필요합니다. 입력칸은 내 PC의 Claude Code(Pro 이상)로 그리고, 무료 요금제라면 이 파일을 Claude 앱 대화창에 첨부해 "무카 CAD에 그대로 그려줘"라고 쓰면 됩니다.`,'ok');
     if(!aiIn.value.trim())aiIn.value='첨부한 도면을 그대로 2D 도면으로 그려줘';aiIn.focus();return true}
   return false}
+/* v1.10.48 (12-16 요청): 지난번 DWG 를 여는 도중 화면이 멈췄거나 새로 열렸으면 — 기록 + 한 줄 안내 */
+setTimeout(()=>{try{const v=JSON.parse(localStorage.getItem('muccacad.dwgOpening')||'null');if(!v)return;localStorage.removeItem('muccacad.dwgOpening');if(!(Date.now()-v.t<86400000))return;
+  window.__muccaEvt&&window.__muccaEvt('unknown_cmd',{cmd:'DWG_STUCK_'+String(v.st||'X').slice(0,6)+'_'+String(v.MB||'M0').slice(0,4)});
+  if((v.mb|0)>=10)log(`지난번 큰 도면(${v.mb|0}MB)을 열다가 멈췄습니다. 다시 열어도 같으면 AutoCAD 에서 PURGE(소거)로 줄이거나, 필요한 부분만 WBLOCK 으로 따로 저장해서 열어 주세요.`,'err')}catch(_){}},3000);
 let SAMPLE_GV=-1;
 async function openFile(f,G){if(!G&&await openSpecial(f))return;
   /* 2026-10-30 (유튜브 댓글 'DWG 1장 안 열림'): 첫 화면 예제를 손대지 않은 채 DXF·DWG 를 열면 예제를 비우고 연다.
@@ -4077,7 +4091,7 @@ const _join25=COMMANDS.join;COMMANDS.join=(c,ctx)=>{const ids=resolveIds(c.ids,c
   const id=newEnt(n,{layer:first.layer});execOne({cmd:'delete',ids:[...used]});return {merged:used.size-1,id}};
 /* ID — 점 좌표 */
 TOOLS.id=function(){const T={name:'id',prompt:'점 지정:',onPoint(p){log(`X = ${fmt(p.x)}     Y = ${fmt(p.y)}     Z = 0`,'ok');endTool()}};return T};
-Object.assign(ALIAS,{Z:'zoom',ZOOM:'zoom',PE:'pedit',PEDIT:'pedit',ID:'id',MIRRTEXT:'mirrtext'});Object.assign(CMD_KO,{zoom:'줌',pedit:'폴리선 편집',id:'점 좌표',mirrtext:'MIRRTEXT'});Object.assign(CMD_WORD,{pedit:['PEDIT','폴리선 편집'],setvar:['SETVAR','시스템 변수']});
+Object.assign(ALIAS,{DIL:'dimlin',Z:'zoom',ZOOM:'zoom',PE:'pedit',PEDIT:'pedit',ID:'id',MIRRTEXT:'mirrtext'});Object.assign(CMD_KO,{zoom:'줌',pedit:'폴리선 편집',id:'점 좌표',mirrtext:'MIRRTEXT'});Object.assign(CMD_WORD,{pedit:['PEDIT','폴리선 편집'],setvar:['SETVAR','시스템 변수']});
 
 /* ================= v1.1 확장 26 (검증 12회차): 점(POINT) · 점 스타일(PDMODE/PDSIZE, DDPTYPE) · 등분할(DIVIDE) · 길이 분할(MEASURE) · 노드 스냅 ================= */
 doc.pdmode=doc.pdmode??0;doc.pdsize=doc.pdsize??0;
@@ -5164,7 +5178,7 @@ COMMANDS.roughsnap=(c,ctx)=>{const ids=c.ids?resolveIds(c.ids,ctx):doc.entities.
 Object.assign(ALIAS,{RSNAP:'roughsnap',ROUGHSNAP:'roughsnap'});Object.assign(CMD_KO,{roughsnap:'거칠기 기호 붙이기'});Object.assign(CMD_WORD,{roughsnap:['ROUGHSNAP','거칠기 붙이기']});
 TOOLS.roughsnap=()=>{const ids=[...sel].filter(id=>{const e=byId(id);return e&&e.type==='dim'&&e.kind==='rough'});const r=runBatch({cmd:'roughsnap',ids:ids.length?ids:undefined});if(r.ok)log(`거칠기 기호 ${r.results[0].count||0}개를 가까운 선 위로 붙였습니다`,'ok');return null};
 /* ================= v1.6.2 확장 50: 정보·라이선스 창 (베타 배포 준비) — 글꼴 라이선스(SIL OFL 1.1) 고지 · 상표 비제휴 고지 · 베타 면책 ================= */
-const APP_VER='v1.10.47';
+const APP_VER='v1.10.48';
 /* 상단 이름표 버전도 APP_VER 를 따른다 (10-25: v1.9.11 에 멈춰 있었음) */
 try{const _bv=document.querySelector('.brand small');if(_bv)_bv.textContent='베타 '+APP_VER;}catch(_){}
 /* v1.9.11: AI 연결 사용 기록 (세션당 1번) — AI_DLG 연결 창 열기 · AI_ON 연결됨(AI_ON_CC Claude Code · AI_ON_GPT · AI_ON_GEMINI) · AI_ASK 입력칸 요청 · AI_DRAW AI가 그림 */
@@ -5480,7 +5494,8 @@ const AIC={base:'http://127.0.0.1:17337',state:'off',claude:null,engines:null,en
     b.textContent=ENG[k]+' 연결 방법 보기';b.onclick=()=>openAic(k);b.hidden=false}
   window.__aicEngineSel=engineSel;window.__aicPost=post;
   /* v1.10.47: AutoCAD 그림 영역 바로 붙여넣기 — 연결 프로그램(v1.0.8+, Windows)이 켜져 있을 때만 */
-  window.__aicAcad=()=>({on:AIC.state==='on',acad:!!AIC.acad,ver:AIC.ver||''});   /* v1.10.9: 판정 AI 가 연결 프로그램에 요청 */
+  window.__aicAcad=()=>({on:AIC.state==='on',acad:!!AIC.acad,ver:AIC.ver||''});
+  window.__aicStopWait=()=>{clearInterval(AIC.waitT);AIC.waiting=0};   /* v1.10.48: 탈퇴 뒤 기다리기 끄기 */   /* v1.10.9: 판정 AI 가 연결 프로그램에 요청 */
 
   /* --- 2) 연결 --- */
   async function connect(code,{silent=false}={}){
@@ -5575,7 +5590,7 @@ const AIC={base:'http://127.0.0.1:17337',state:'off',claude:null,engines:null,en
       if(GEM_TIER_RE.test(String(d.text||''))){geminiPolicyHelp(t);return}
       /* v1.10.27 (문의 47): Windows 에 claude 명령이 없으면 cmd 가 CP949 로 "내부 또는 외부 명령이 아닙니다"를 내고,
          연결 프로그램이 이걸 UTF-8 로 읽어 글자가 깨져(�) 그대로 보였음 → 원인을 알아보고 쉬운 설치 안내로 바꿈 + 실패 원인 기록 */
-      if(d.kind!=='done'||!d.ok){const why=aiFailWhy(d);aiFailLog(d.engine||AIC.engine,why);if(why==='NOTFOUND'||why==='GARBLED'){installHelp(d.engine||AIC.engine,why,t);return}}
+      if(d.kind!=='done'||!d.ok){const why=aiFailWhy(d);aiFailLog(d.engine||AIC.engine,why,d);if(why==='NOTFOUND'||why==='GARBLED'){installHelp(d.engine||AIC.engine,why,t);return}}
       aiSt.textContent=t;log((d.kind==='done'&&d.ok?LB+': ':'AI 실패: ')+t,d.kind==='done'&&d.ok?'ok':'err');
       if(d.kind==='done'&&d.ok)return;
       if(d.engine&&d.engine!=='claude'){if(d.engine==='gemini'&&aiFailWhy(d)==='APIKEY'){geminiKeyHelp(t);return}if(d.code==='login')loginHelp(t,d.engine);return}
@@ -5590,7 +5605,9 @@ const AIC={base:'http://127.0.0.1:17337',state:'off',claude:null,engines:null,en
     if(/API key not valid|API_KEY_INVALID|invalid api key|api key (?:expired|not found)|API_KEY_EXPIRED/i.test(r))return 'APIKEY'; /* 12-09 문의 55: Gemini 키 거절을 LOGIN 으로 세던 것 */
     if(d.code==='login'||/authenticat|oauth|\blog ?in\b|401|credential|로그인/i.test(r))return 'LOGIN';
     if(/중지|abort|cancel/i.test(r))return 'STOP';return 'OTHER'}
-  function aiFailLog(eng,why){try{const E={claude:'CLAUDE',codex:'GPT',gpt:'GPT',gemini:'GEMINI'}[eng]||'CLAUDE';window.__muccaEvt&&window.__muccaEvt('unknown_cmd',{cmd:'AI_FAIL_'+E+'_'+why})}catch(_){}}
+  /* v1.10.48 (12-15 요청): 로그인 실패를 '로그인 안 됨(OUT)·로그인했는데 거절(REJ)·모름(UNK)'으로 한 번 더 나눠 기록. 같은 화면 실패 횟수도 셈 */
+  function aiFailLog(eng,why,d){try{const E={claude:'CLAUDE',codex:'GPT',gpt:'GPT',gemini:'GEMINI'}[eng]||'CLAUDE';const ev=c=>window.__muccaEvt&&window.__muccaEvt('unknown_cmd',{cmd:c});ev('AI_FAIL_'+E+'_'+why);
+    if(why==='LOGIN'){const a=d&&d.auth;ev('AI_FAIL_'+E+'_LOGIN_'+(a&&a.loggedIn===false?'OUT':a&&a.loggedIn===true?'REJ':'UNK'));AIC.loginFails=(AIC.loginFails||0)+1}}catch(_){}}
   /* v1.10.27: 이 PC 에서 AI 프로그램(claude·codex·gemini 명령)을 못 찾음 → 깨진 글 대신 설치 순서 */
   function installHelp(eng,why,t){const NM={claude:'Claude Code(클로드 코드)',codex:'Codex(GPT)',gemini:'Gemini CLI'}[eng]||'Claude Code(클로드 코드)',CMD={claude:'claude',codex:'codex',gemini:'gemini'}[eng]||'claude';
     const msg=why==='GARBLED'?'AI 실패: PC 프로그램이 낸 오류 글자가 깨져 보입니다. 대부분 이 PC 에서 '+NM+' 를 찾지 못한 경우입니다.':'AI 실패: 무카 CAD 와 연결 프로그램은 연결됐지만, 이 PC 에서 '+NM+' ('+CMD+' 명령)를 찾지 못했습니다.';
@@ -5629,8 +5646,8 @@ const AIC={base:'http://127.0.0.1:17337',state:'off',claude:null,engines:null,en
   function loginHelp(t,eng){eng=eng||'claude';
     if(eng!=='claude'){const L=ENG[eng];aiSt.textContent=t||(L+' CLI 로그인이 필요합니다.');
       const box=helpBox('aiLoginHelp');const lb=document.createElement('button');lb.className='tbtn primary';lb.textContent=L+' 로그인 창 열기';
-      lb.onclick=async()=>{lb.disabled=true;const r=await post('/login',{engine:eng});lb.disabled=false;aiSt.textContent=r&&r.ok?'로그인 창을 열었습니다. 검은 창의 안내대로 로그인하고, 끝나면 [그리기]를 다시 누르세요.':((r&&r.error)||'로그인 창을 열지 못했습니다.')};
-      box.replaceChildren(lb,tipEl(eng==='codex'?'ChatGPT 계정(Plus·Pro 등)으로 로그인합니다. 사용량은 내 ChatGPT 요금제에서 나갑니다.':'주의: 구글 정책으로 2026-06-18부터 개인 구글 계정 로그인(Login with Google)으로는 Gemini CLI를 쓸 수 없습니다. 처음 실행하면 나오는 로그인 방법에서 "Use Gemini API Key"를 고르고 유료 Gemini API 키를 넣으세요. 무료로 그리려면 GPT나 Claude를 쓰세요.'));return}
+      lb.onclick=async()=>{lb.disabled=true;const r=await post('/login',{engine:eng});lb.disabled=false;window.__muccaEvt&&window.__muccaEvt('unknown_cmd',{cmd:r&&r.ok?'AI_LOGIN_OPEN':'AI_LOGIN_OPEN_FAIL'});aiSt.textContent=r&&r.ok?'로그인 창을 열었습니다. 검은 창의 안내대로 로그인하고, 끝나면 [그리기]를 다시 누르세요.':((r&&r.error)||'로그인 창을 열지 못했습니다.')};
+      box.replaceChildren(...((AIC.loginFails||0)>=2?[tipEl('연결 파일은 다시 받지 않아도 됩니다 — '+L+' 로그인만 하면 됩니다. 로그인 창에서 끝까지 로그인한 뒤 [그리기]를 다시 누르세요.')]:[]),lb,tipEl(eng==='codex'?'ChatGPT 계정(Plus·Pro 등)으로 로그인합니다. 사용량은 내 ChatGPT 요금제에서 나갑니다.':'주의: 구글 정책으로 2026-06-18부터 개인 구글 계정 로그인(Login with Google)으로는 Gemini CLI를 쓸 수 없습니다. 처음 실행하면 나오는 로그인 방법에서 "Use Gemini API Key"를 고르고 유료 Gemini API 키를 넣으세요. 무료로 그리려면 GPT나 Claude를 쓰세요.'));return}
     if(outdated()){aiSt.textContent='이 PC의 Claude Code가 로그인되어 있지 않거나 거절됐습니다. 연결 프로그램을 최신(v'+MUCCA_MCP_VER+')으로 바꾸면 원인(로그인·요금제·API 키)을 정확히 알려 주고 로그인 창도 열 수 있습니다 — 아래 [새 연결 파일 받기]를 누르세요.';updateHelp();return}
     aiSt.textContent=t?t.split('\n')[0]:'이 PC의 Claude Code가 로그인되어 있지 않습니다. 아래 [Claude Code 로그인 창 열기]를 눌러 로그인한 뒤 [그리기]를 다시 누르세요.';
     log('AI: '+(t||'Claude Code 로그인이 필요합니다')+' — 오른쪽 [Claude Code 로그인 창 열기]를 누르세요. 그동안 Claude 앱 대화창에서 "무카 CAD에 ○○ 그려줘"라고 써도 됩니다.','err');
@@ -5640,11 +5657,12 @@ const AIC={base:'http://127.0.0.1:17337',state:'off',claude:null,engines:null,en
       const lb=document.createElement('button');lb.className='tbtn primary';lb.id='aiLoginBtn';lb.textContent='Claude Code 로그인 창 열기';
       const tip=document.createElement('div');tip.className='empty';tip.style.cssText='font-size:12px;line-height:1.5';
       tip.textContent='내 PC에 로그인 창(검은 창)이 열립니다. 브라우저에서 Claude Pro·Max 계정으로 로그인하면 끝나고, 창 아래에 로그인 상태가 나옵니다. 무료 요금제는 Claude Code를 쓸 수 없어서 로그인해도 이 입력칸은 안 됩니다 — 그럴 땐 Claude 앱 대화창에서 "무카 CAD에 ○○ 그려줘"라고 쓰면 그려집니다.';
-      lb.onclick=async()=>{lb.disabled=true;const r=await post('/login');lb.disabled=false;
+      lb.onclick=async()=>{lb.disabled=true;const r=await post('/login');lb.disabled=false;window.__muccaEvt&&window.__muccaEvt('unknown_cmd',{cmd:r&&r.ok?'AI_LOGIN_OPEN':'AI_LOGIN_OPEN_FAIL'});
         if(r&&r.ok){aiSt.textContent='로그인 창을 열었습니다. 작업 표시줄의 검은 창에서 안내대로 로그인하고, 끝나면 [그리기]를 다시 누르세요.'}
         else if(r&&/not found/i.test(r.error||'')){aiSt.textContent='연결 프로그램이 예전 버전이라 로그인 창을 못 엽니다. 아래 [새 연결 파일 받기]로 업데이트하세요.';updateHelp()}
         else aiSt.textContent=(r&&r.error)||'로그인 창을 열지 못했습니다. PowerShell에서 claude 를 실행해 로그인해 주세요.'};
       box.append(lb,tip);aiSt.after(box)}
+    {let t2=box.querySelector('.aiLogin2');if((AIC.loginFails||0)>=2){if(!t2){t2=tipEl('');t2.classList.add('aiLogin2');t2.style.cssText+=';color:#f1c232;font-weight:600';box.prepend(t2)}t2.textContent='두 번째 로그인 실패입니다. 로그인 창(검은 창) 맨 아래의 \'지금 로그인 상태\'를 확인해 주세요. 무료 요금제이거나 그래도 안 되면, Claude 앱 대화창에서 "무카 CAD에 ○○ 그려줘"라고 쓰면 그려집니다. 연결 파일은 다시 받지 않아도 됩니다.'}else if(t2)t2.remove()}
     box.hidden=false}
   const prevAi=bAi.onclick;
   bAi.onclick=async ev=>{
@@ -5731,9 +5749,15 @@ const AIC={base:'http://127.0.0.1:17337',state:'off',claude:null,engines:null,en
   const LSP='muccacad.aiPrev';
   function prevSet(){try{const t=curTab();localStorage.setItem(LSP,JSON.stringify({e:t,t:Date.now()}))}catch(_){}}
   function prevGet(){try{const v=JSON.parse(localStorage.getItem(LSP)||'null');return v&&ENG[v.e]?v:null}catch(_){return null}}
-  function prevHint(){const p=prevGet();if(!p)return '';const dd=new Date(p.t),md=(dd.getMonth()+1)+'월 '+dd.getDate()+'일';
-    return p.e==='claude'?'예전에('+md+') Claude 로 연결하셨어요 — 다시 설치할 필요 없이 Claude 데스크톱 앱만 켜 두고 이 화면을 새로고침(Ctrl+F5)하세요.'
-      :'예전에('+md+') '+ENG[p.e]+' 로 연결하셨어요 — PC 를 다시 켰거나 검은 창을 닫았다면, '+ENG[p.e]+' 탭 ③의 명령 한 줄만 다시 실행하세요(파일·설치는 그대로).'}
+  /* v1.10.48 (12-16 요청): 같은 날이면 '조금 전까지 연결돼 있었어요' · Claude 는 [다시 연결하기] · 같은 날 두 번째 안내부터 '앱 완전히 종료' 한 줄 */
+  const dayKey=t=>{const d=new Date(t);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+  function prevSeen(){try{const v=JSON.parse(localStorage.getItem('muccacad.aiPrevSeen')||'null');return v&&v.d===dayKey(Date.now())?v.n|0:0}catch(_){return 0}}
+  function prevSeenBump(){try{localStorage.setItem('muccacad.aiPrevSeen',JSON.stringify({d:dayKey(Date.now()),n:prevSeen()+1}))}catch(_){}}
+  function prevHint(){const p=prevGet();if(!p)return '';const dd=new Date(p.t),today=dayKey(p.t)===dayKey(Date.now()),md=(dd.getMonth()+1)+'월 '+dd.getDate()+'일';
+    const head=today?'조금 전까지 '+ENG[p.e]+' 로 연결돼 있었어요':'예전에('+md+') '+ENG[p.e]+' 로 연결하셨어요';
+    const again=prevSeen()>=1;
+    return p.e==='claude'?head+' — 다시 설치할 필요 없이 Claude 데스크톱 앱이 켜져 있는지 확인하고 [다시 연결하기]를 누르세요.'+(again?' 그래도 안 되면 Claude 앱을 완전히 종료(작업 표시줄 오른쪽 아이콘 → 종료)했다가 다시 켜 주세요.':'')
+      :head+' — PC 를 다시 켰거나 검은 창을 닫았다면, '+ENG[p.e]+' 탭 ③의 명령 한 줄만 다시 실행하세요(파일·설치는 그대로).'+(again?' 검은 창은 닫지 말고 열어 두세요.':'')}
   function renderDlg(){const d=AIC.dlg;if(!d||!d.isConnected)return;const tab=curTab(),L=ENG[tab],V='연결됨 · 연결 프로그램 v'+(AIC.ver||'?');
     const s=d.querySelector('.aicStat');s.dataset.st=AIC.state;let txt;
     if(AIC.state==='on'){
@@ -5743,7 +5767,8 @@ const AIC={base:'http://127.0.0.1:17337',state:'off',claude:null,engines:null,en
       if(!outdated()&&AIC.ver&&verLt(AIC.ver,MUCCA_MCP_VER))txt+=' · 새 판 v'+MUCCA_MCP_VER+' 있음(선택: AutoCAD 그림 영역에 바로 붙여넣기 — '+(tab==='claude'?'①로 새 파일 받아 다시 설치':'③에서 새 파일 받아 다시 실행')+')';
     }else txt=AIC.state==='connecting'?'연결하는 중…':'연결 안 됨 — 아래 순서대로 연결하세요';
     let ph=d.querySelector('.aicPrev');const pv=AIC.state!=='on'&&prevHint();
-    if(pv){if(!ph){ph=el('p','sub aicPrev','');ph.style.cssText='color:#f1c232;font-weight:600;margin:6px 0 0';s.after(ph);if(!AIC.prevLogged){AIC.prevLogged=1;window.__muccaEvt&&window.__muccaEvt('unknown_cmd',{cmd:'AI_PREV_HINT_'+(prevGet().e==='codex'?'GPT':prevGet().e.toUpperCase())})}}ph.textContent=pv;ph.hidden=false}else if(ph)ph.hidden=true;
+    if(pv){if(!ph){ph=el('p','sub aicPrev','');ph.style.cssText='color:#f1c232;font-weight:600;margin:6px 0 0';s.after(ph);if(!AIC.prevLogged){AIC.prevLogged=1;window.__muccaEvt&&window.__muccaEvt('unknown_cmd',{cmd:'AI_PREV_HINT_'+(prevGet().e==='codex'?'GPT':prevGet().e.toUpperCase())});prevSeenBump()}}
+      ph.textContent=pv;if(prevGet().e==='claude'){const rb=el('button','tbtn primary');rb.textContent='다시 연결하기';rb.style.cssText='margin-left:8px;font-size:12px;padding:2px 10px';rb.onclick=()=>{window.__muccaEvt&&window.__muccaEvt('unknown_cmd',{cmd:'AI_PREV_RECONNECT'});waitInstall(true)};ph.append(rb)}ph.hidden=false}else if(ph)ph.hidden=true;
     s.querySelector('.txt').textContent=txt;
     const e=d.querySelector('.aicErr');e.textContent=AIC.err||'';e.hidden=!AIC.err;
     const w=d.querySelector('.aicWait');if(w){w.innerHTML=aicWaitHtml(tab);const rb=w.querySelector('[data-rewait]');if(rb)rb.onclick=()=>waitInstall(true)}
@@ -5818,10 +5843,11 @@ const AIC={base:'http://127.0.0.1:17337',state:'off',claude:null,engines:null,en
     s3.append(el('p','sub','설치가 끝나면 이 화면이 저절로 연결되고 위쪽 불이 초록색으로 바뀝니다. 그다음 Claude 앱 대화에서 <b>"무카 CAD에 플랜지 그려줘"</b>처럼 말하면 이 화면에 그려집니다. PC를 바꾸면 그 PC에서 1~2번을 한 번 더 하세요.'));out.push(s3);
     const s4=el('details','aicStep');s4.append(el('summary',null,'오른쪽 입력칸으로 그리려면 — Claude Code 설치·로그인 (선택)'));
     s4.append(el('p','sub','입력칸 요청은 연결 프로그램이 내 PC의 <b>Claude Code</b>를 실행해 처리합니다. Claude Pro·Max 등 Claude Code를 쓸 수 있는 요금제가 필요합니다(무료 요금제 불가).'));
+    s4.append(el('p','sub','<b>Claude 앱이 아니라</b> 키보드 <b>Windows 키 → PowerShell</b> 을 열어 아래 줄을 붙여 넣고 Enter 를 누르세요(Mac 은 터미널).'));
     s4.append(cmdRow('Windows PowerShell','irm https://claude.ai/install.ps1 | iex'));
     s4.append(cmdRow('macOS · Linux','curl -fsSL https://claude.ai/install.sh | bash'));
     s4.append(cmdRow('설치 후 로그인','claude'));
-    s4.append(el('p','sub','<code>claude</code>를 실행하면 브라우저 로그인 창이 열립니다. 로그인한 뒤 연결 프로그램을 다시 실행하면(Claude 앱은 다시 켜기) "Claude Code 사용 가능"으로 바뀝니다.'));out.push(s4);
+    s4.append(el('p','sub','<code>claude</code>를 실행하면 브라우저 로그인 창이 열립니다. 로그인한 뒤 연결 프로그램을 다시 실행하면(Claude 앱은 완전히 종료했다가 다시 켜기) <b>이 창 맨 윗줄</b>이 "Claude Code 사용 가능"으로 바뀝니다.'));out.push(s4);
     const s5=el('details','aicStep');s5.append(el('summary',null,'Claude Code 대화에서 쓰기 (선택)'));
     s5.append(el('p','sub','터미널의 Claude Code 대화에서도 무카 CAD에 그리려면 직접 실행용 파일을 받은 뒤 한 번 등록하세요. 경로는 파일을 저장한 위치로 바꾸세요.'));
     s5.append(cmdRow('등록','claude mcp add mucca -- node "C:\\Users\\내이름\\Downloads\\mucca-mcp.js"'));out.push(s5);
@@ -5919,7 +5945,7 @@ function preCommand(orig){const t=orig.trim();if(!t||t[0]==='['||t[0]==='{')retu
   if(/[ㄱ-ㅎㅏ-ㅣ가-힣]/.test(t)){const key=t.replace(/\s+/g,'');
     if(KO_CMD[key]){const n=KO_CMD[key];if(n==='layer_mgr'){openLM();return true}startTool(n);return true}
     if(window.LABPARTS&&LABPARTS.handle(key))return true;if(window.MUCCAPARTS&&MUCCAPARTS.handle(key))return true;const en=ko2en(t).toUpperCase().replace(/\s+/g,'');
-    if(ALIAS[en]||['U','UNDO','REDO','ZE','HELP'].includes(en))return false;/* 한/영 전환 실수 → 기존 처리 */
+    if(ALIAS[en]||['U','UNDO','REDO','ZE','ZA','HELP'].includes(en)||(/^([A-Z])\1{1,3}$/.test(en)&&ALIAS[en[0]]))return false;/* 한/영 전환 실수 → 기존 처리 (v1.10.48: ZA·'ㅣㅣ' 같은 겹친 글자 포함) */
     if(window.LABCMDAI)return LABCMDAI.route(t,'KO_'+en.replace(/[^A-Z0-9_.-]/g,'').slice(0,21));
     log('입력: '+t,'me');
     logLink(`'${t}' 은(는) 명령어가 아닙니다. 부품을 찾는다면`,'/community/?q='+encodeURIComponent(t),`커뮤니티에서 '${t}' 블록 찾기`);
@@ -6025,11 +6051,16 @@ function quickCircleTest(s){const t=s.replace(/\s+/g,'');return /^(\d+(?:\.\d+)?
   new MutationObserver(()=>{if(bAi.textContent==='중지')started=true;else if(started&&live){started=false;live.classList.remove('live');live=null}}).observe(bAi,{childList:true,characterData:true,subtree:true});
   const prev=bAi.onclick;
   bAi.onclick=async ev=>{const req=aiIn.value.trim(),A=window.__aic,busy=bAi.textContent==='중지';
-    const can=req&&!busy&&((A&&A.state==='on'&&A.claude)||sampleFn);
+    /* v1.10.48 (12-16 요청): GPT·Gemini 만 있는 사람도 '보냄'으로 봄 — 예전엔 Claude Code 가 있을 때만이라 말풍선·입력칸 비우기가 빠져 다시 Enter → 중지됐음 */
+    const eOk=A&&A.state==='on'&&(A.engines&&A.engine&&A.engine!=='claude'?!!A.engines[A.engine]:!!A.claude);
+    const can=req&&!busy&&(eOk||sampleFn);
     if(!busy&&req&&!can){if(window.__aiChat)window.__aiChat.nudge()}
     if(can){if(live){live.classList.remove('live')}push('me',req);live=push('bot live','생각하는 중…');started=false}
     const r=await prev.call(bAi,ev);if(can){aiIn.value=''}return r};
-  aiIn.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();e.stopPropagation();bAi.click()}});
+  aiIn.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();e.stopPropagation();if(e.repeat)return;
+    /* v1.10.48: 그리는 중 Enter 는 중지가 아님 — 멈추려면 [중지] 버튼 */
+    if(bAi.textContent==='중지'){log('AI가 그리는 중입니다 — 멈추려면 [중지] 버튼을 누르세요','ok');window.__muccaEvt&&window.__muccaEvt('unknown_cmd',{cmd:'AI_ENTER_BUSY'});return}
+    bAi.click()}});
   window.__aiChat={nudge(){paintIntro();const i=logEl.querySelector('.aiIntro');if(i){i.classList.remove('nudge');void i.offsetWidth;i.classList.add('nudge')}else push('bot','먼저 상단 [AI 연결]로 내 Claude(클로드) AI를 연결하세요.')}};
   /* 커뮤니티 등에서 ?ai=문장 으로 들어오면 AI 칸에 채움 */
   try{const q=new URLSearchParams(location.search).get('ai');if(q){aiIn.value=q.slice(0,500);setTimeout(()=>{if(matchMedia('(max-width:820px)').matches)side.classList.add('open');aiIn.focus()},400)}}catch(_){}
@@ -6421,11 +6452,11 @@ window.cad=Object.freeze({
   }else{if(!window.__aic||window.__aic.state!=='on')aiSt.textContent='상단 [AI 연결]을 하면 내 Claude로 그릴 수 있습니다.'}
 })();
 </script>
-<script src="../assets/config.js?v=20261217a"></script>
+<script src="../assets/config.js?v=20261217b"></script>
 <script>window.COWS_CONFIG&&(COWS_CONFIG.appVer="aiteam-"+COWS_CONFIG.appVer)</script>
 <!-- v1.10.41 (12-13): 리본 오른쪽 쿠팡 광고 없앰 → 출석 랭킹 1~3위 (ads.js 안 부름) -->
 <script src="../assets/vendor/supabase.js"></script>
-<script src="../cad/cloud.js?v=20261214c"></script>
+<script src="../cad/cloud.js?v=20261217a"></script>
 <script src="/cad/news.js?v=5"></script><script src="/cad/autosave.js?v=4"></script>
 <!-- v1.10.40 (12-13 조미료님): 출석부 — 하루 5분 이상 + 명령 1번이면 출석, 카우스 소거법 마크 잔디, 연속 출석 랭킹 -->
 <script src="/cad/attend.js?v=7"></script>
@@ -6448,12 +6479,12 @@ window.cad=Object.freeze({
 <script src="../cad/airef.js?v=4"></script>
 <script src="../cad/dwg.js?v=11"></script>
 <!-- v1.10.8 (11-03): DWG 열기 새 변환기(acadrust · MPL-2.0 · wasm, 실패하면 acad-ts) · 3D 5면 자가검사 · 3D 정답 비교 시험 -->
-<script src="labdwgrs.js?v=2"></script>
+<script src="labdwgrs.js?v=3"></script>
 <script src="labcheck3d.js?v=6"></script>
 <!-- v1.10.9 (11-03 저녁): 오토캐드 명령 24개(cadcraft 대조) · 판정 AI · 외부 CAD 가져오기(cadmpeg · Apache-2.0 · wasm) -->
 <script src="labcmds.js?v=1"></script>
 <script src="labjudge.js?v=3"></script>
-<script src="labcadimport.js?v=1"></script>
+<script src="labcadimport.js?v=2"></script>
 <!-- v1.10.10 (11-03 밤): 부품 양식 창(OpnForm 방식) · AI 진행 단계 카드(assistant-ui 방식) · 규격 찾기+출처(morphic 방식) · PDF 양식(pdfme · MIT) -->
 <script src="labpartforms.js?v=3"></script>
 <script src="labaisteps.js?v=2"></script>

@@ -33,7 +33,8 @@
   D.__rs = true;
   D.toDxf = async function (file, onProgress) {
     const eng = engine();
-    if (eng === 'ts') { const r = await orig(file, onProgress); r.engine = 'acad-ts'; D.lastEngine = r.engine; return r; }
+    /* v1.10.48: [그래도 열어 보기] 를 누른 경우 — 기존 변환기(acad-ts)로 바로 */
+    if (eng === 'ts' || window.__dwgForceTs) { window.__dwgForceTs = false; try { window.__dwgStage && window.__dwgStage('TS'); } catch (_) {} const r = await orig(file, onProgress); r.engine = 'acad-ts'; D.lastEngine = r.engine; return r; }
     const t0 = performance.now();
     try {
       const r = await runRs(file, onProgress); rsUsed = true;
@@ -43,7 +44,15 @@
     } catch (e) {
       if (e && e.cancel) throw e;
       window.__muccaEvt && window.__muccaEvt('unknown_cmd', { cmd: 'DWG_RS_FAIL' });
+      /* v1.10.48 (12-16 요청): 실패 원인 종류 + 크기 (파일 이름·내용은 안 보냄) */
+      const mb = (file && file.size || 0) / 1048576, MB = mb < 1 ? 'M1' : mb < 3 ? 'M3' : mb < 5 ? 'M5' : mb < 10 ? 'M10' : mb < 15 ? 'M15' : mb < 20 ? 'M20' : mb < 30 ? 'M30' : mb < 50 ? 'M50' : 'M99';
+      const msg = String(e && e.message || e || '');
+      const why = /memory|메모리|allocat|RangeError|out of bounds|OOM/i.test(msg) ? 'MEM' : /오래 걸|timeout|time/i.test(msg) ? 'TIME' : /불러오지 못|load|fetch|import/i.test(msg) ? 'LOAD' : /pars|invalid|unsupport|corrupt|변환 실패|unexpected/i.test(msg) ? 'PARSE' : 'OTHER';
+      window.__muccaEvt && window.__muccaEvt('unknown_cmd', { cmd: 'DWG_RS_WHY_' + why + '_' + MB });
       if (eng === 'rs') throw e;
+      /* 50MB 넘는 파일은 기존 변환기(메모리 약 3배)로 다시 열면 탭이 멈출 수 있어 — 바로 넘기지 않고 묻기 */
+      if (mb >= 50) throw Object.assign(new Error('큰 도면이라 새 변환기로 열지 못했습니다'), { bigStop: true, mb });
+      try { window.__dwgStage && window.__dwgStage('TS'); } catch (_) {}
       try { (window.log || console.log)(`새 변환기(acadrust)로 못 열어서 기존 변환기로 다시 엽니다 (${String(e && e.message || e).slice(0, 80)})`, ''); } catch (_) {}
       const r = await orig(file, onProgress); r.engine = 'acad-ts'; r.fallback = String(e && e.message || e); D.lastEngine = r.engine; return r;
     }

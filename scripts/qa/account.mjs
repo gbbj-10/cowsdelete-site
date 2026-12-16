@@ -17,6 +17,7 @@ await ctx.route(/supabase\.co/, async r => {
   if (/\/auth\/v1\/user/.test(u)) return r.fulfill({ json: { id: UID, aud: 'authenticated', role: 'authenticated', user_metadata: {} } });
   if (/\/rest\/v1\/profiles/.test(u)) return r.fulfill({ json: [{ id: UID, nickname: '나의닉', grade: 3, created_at: '2026-10-22T23:36:34Z' }] });
   if (/\/rpc\/(attend_ranking|points_ranking)/.test(u)) return r.fulfill({ json: [] });
+  if (/\/rest\/v1\/events/.test(u)) { try { const j = JSON.parse(r.request().postData() || '{}'); calls.push('evt:' + (j.payload && j.payload.cmd || j.kind)); } catch (_) { } return r.fulfill({ status: 201, body: '' }); }
   if (/\/rpc\//.test(u)) return r.fulfill({ json: null });
   return r.fulfill({ json: [] });
 });
@@ -50,9 +51,19 @@ if (SHOT) { const s = [...await pg.$$('.modal .sheet')].pop(); if (s) await s.sc
 const inp = await pg.$$('.modal .cl-in'); const last = inp[inp.length - 1];
 await last.fill('틀린닉'); await pg.click('.ac-go'); await pg.waitForTimeout(500);
 ok('8 닉네임이 틀리면 탈퇴 안 함', !calls.includes('delete'));
+/* v1.10.48: 떠나는 이유 (선택) */
+const whyN = await pg.evaluate(() => document.querySelectorAll('.modal .ac-whyb').length);
+await pg.click('.modal .ac-whyb[data-k="AICONN"]'); await pg.waitForTimeout(200);
+const wh = await pg.evaluate(() => { const h = [...document.querySelectorAll('.modal .ac-whyhelp')].pop(); return h && !h.hidden ? h.textContent : ''; });
+ok('14 떠나는 이유 5개 · "AI 연결이 어려워서" 고르면 문의 게시판 안내', whyN === 5 && /문의 게시판/.test(wh), whyN + ' ' + wh);
+await pg.evaluate(() => { window.__waitStopped = false; const o = window.__aicStopWait; window.__aicStopWait = () => { window.__waitStopped = true; o && o(); }; });
 await last.fill('나의닉'); await pg.click('.ac-go'); await pg.waitForTimeout(2500);
 const after = await pg.evaluate(() => ({ toast: (document.getElementById('toast') || {}).textContent || '', login: !!document.querySelector('.acct .kakao') || !!document.querySelector('[class*=gate]'), ev: window.__ev.filter(e => /ACCOUNT/.test(e)) }));
 ok('9 닉네임 맞으면 delete_my_account → 로그아웃 → 완료 안내', calls.includes('delete') && /탈퇴가 완료되었습니다/.test(after.toast + await pg.evaluate(() => document.body.innerText)) && after.ev.includes('ACCOUNT_DELETE') && after.ev.includes('ACCOUNT_OPEN'), JSON.stringify({ calls, after }));
+{ const ev2 = await pg.evaluate(() => ({ ev: window.__ev.slice(), st: window.__waitStopped }));
+  ok('15 탈퇴 끝난 뒤 ACCOUNT_WHY_AICONN 1번 · AI 기다리기 끔', ev2.ev.filter(e => e === 'ACCOUNT_WHY_AICONN').length === 1 && ev2.st === true, JSON.stringify(ev2)); }
+await pg.evaluate(() => window.__muccaEvt('unknown_cmd', { cmd: 'AUTOSAVE_FOLDER_FAIL_NOTALLOWED' })); await pg.waitForTimeout(800);
+ok('16 24자 넘는 우리 기록(AUTOSAVE_FOLDER_FAIL_NOTALLOWED)도 보냄', calls.includes('evt:AUTOSAVE_FOLDER_FAIL_NOTALLOWED'), calls.filter(c => c.startsWith('evt:')).slice(-5).join(','));
 /* 강관비계 한도 실패 기록 */
 await pg.evaluate(() => { try { PARTFORMS.draw('scaffold', { L: 9000, H: 7200, span: 3000, lift: 1800, type: 'double', W: 900, gap: 300, deck: 'all', rail: true, dimscale: true }, { x: 0, y: 0 }); } catch (_) { } });
 const sev = await pg.evaluate(() => window.__ev.filter(e => /^SCAF_/.test(e)));

@@ -26,17 +26,22 @@
     evt('CADIMP_TRY_' + ext.toUpperCase());
     log(`${f.name}: ${kind} 파일을 3D 로 여는 중…${!STEP.test(f.name) && !used ? ' (처음 한 번은 변환 도구 약 13MB를 받습니다. 파일은 서버로 올라가지 않습니다)' : ''}`, 'me');
     const G = typeof openGauge === 'function' ? openGauge(f.name, mb, null) : null; if (G) G.set(5, STEP.test(f.name) ? 'STEP 읽는 중' : kind + ' → STEP 바꾸는 중', 60);
+    let stage = 'READ';   /* v1.10.48: 어느 단계에서 실패했는지 (CADIMP_WHY_…) */
     try {
       let step, info = {};
       if (STEP.test(f.name)) step = new Uint8Array(await f.arrayBuffer());
       else { used = true; const r = await toStep(f); step = r.step; info = r.info || {}; }
       if (G) G.set(65, '3D 엔진에 넣는 중', 90);
+      stage = 'ENGINE';
       const v = window.LAB3D._v(); await v.ensure3D(); if (v.mode() === '2d') v.setMode('split'); const R = await v.ensureOCC();
+      stage = 'READ';
       const shape = await R.importSTEP(new Blob([step], { type: 'application/step' }));
-      if (!shape || !shape.wrapped) throw new Error('STEP 안에 3D 형상이 없습니다');
+      if (!shape || !shape.wrapped) { stage = 'EMPTY'; throw new Error('STEP 안에 3D 형상이 없습니다'); }
+      stage = 'SIZE';
       /* 변환이 깨진 경우(끝없는 면 등): 크기가 말이 안 되면 넣지 않음 (11-03 시험: CATIA 공개 시험 파일 1개가 이렇게 나옴) */
       try { const B = shape.boundingBox.bounds, sz = [0, 1, 2].map(i => B[1][i] - B[0][i]);
         if (!sz.every(x => isFinite(x) && x >= 0 && x < 1e6)) { try { shape.delete(); } catch (_) { } throw new Error(`${kind} 파일을 바꾸는 중 형상이 깨졌습니다(크기 계산 불가)`); } } catch (e) { if (/깨졌/.test(e.message)) throw e; }
+      stage = 'MODEL';
       window.__muccaImport = [shape];
       const nm = f.name.replace(/\.[^.]+$/, '').replace(/["\\]/g, '').slice(0, 40) || '가져온 부품';
       const r = (await window.LABPHOTO.cmds([{ cmd: 'model3d', code: `part("I1", ${JSON.stringify(nm)}, "metal", window.__muccaImport.shift())` }])).results[0];
@@ -48,8 +53,16 @@
       evt('CADIMP_OK_' + ext.toUpperCase());
     } catch (e) {
       if (G) G.done(false, String(e && e.message || e).slice(0, 80));
-      log(`${f.name}: 3D 로 열지 못했습니다 (${String(e && e.message || e).slice(0, 200)}). 원래 프로그램에서 STEP(.step)으로 저장해 열면 가장 확실합니다.`, 'err');
+      const msg = String(e && e.message || e);
+      /* v1.10.48 (12-15 요청): STEP 이면 'STEP 으로 저장하라'는 안내가 맞지 않음 → 다른 문장. 원인 종류·크기만 기록 (파일 이름·내용은 안 보냄) */
+      log(STEP.test(f.name)
+        ? `${f.name}: 이 STEP 파일을 3D 로 열지 못했습니다 (${msg.slice(0, 160)}). 화면을 새로고침(Ctrl+F5)한 뒤 다시 열어 보고, 그래도 안 되면 원래 프로그램에서 부품 하나씩 나눠 STEP 으로 다시 저장해 열어 주세요.`
+        : `${f.name}: 3D 로 열지 못했습니다 (${msg.slice(0, 200)}). 원래 프로그램에서 STEP(.step)으로 저장해 열면 가장 확실합니다.`, 'err');
       evt('CADIMP_FAIL_' + ext.toUpperCase());
+      const nogl = /webgl|context lost|그래픽/i.test(msg);
+      const why = nogl ? 'NOGL' : /깨졌/.test(msg) ? 'SIZE' : stage === 'ENGINE' && /엔진|wasm|abort|memory|메모리/i.test(msg) ? 'ENGINE' : stage;
+      const MB = mb < 1 ? 'M1' : mb < 5 ? 'M5' : mb < 20 ? 'M20' : mb < 50 ? 'M50' : 'M99';
+      evt('CADIMP_WHY_' + why + '_' + MB);
     }
     return true;
   }

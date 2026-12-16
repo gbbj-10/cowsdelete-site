@@ -90,6 +90,7 @@
   .ac-del{background:none;border:0;padding:4px 0;color:#e06c6c;font-size:12px;text-decoration:underline;cursor:pointer;margin-top:4px}
   .ac-ul{margin:0 0 6px 18px;padding:0;font-size:13px;line-height:1.7}
   .ac-go{background:#c0392b!important;border-color:#c0392b!important;color:#fff!important}
+  .ac-why{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}.ac-why .ac-h{flex-basis:100%}.ac-whyb{font-size:12px!important;padding:4px 10px!important}.ac-whyb[aria-pressed="true"]{background:#f1c232!important;color:#111!important;border-color:#f1c232!important}.ac-whyhelp a{color:#f1c232}
   @media (max-width:520px){.ac-stats{grid-template-columns:repeat(2,1fr)}}
   .cl-wallet{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;border:1px solid var(--rule);border-radius:8px;padding:12px;margin:0 0 12px}
   .cl-wallet img{width:48px;height:48px}
@@ -264,6 +265,15 @@
     const inp = $('input', { class: 'cl-in', placeholder: profile ? profile.nickname : '', autocomplete: 'off' });
     const go = $('button', { class: 'tbtn ac-go', text: '탈퇴하기' });
     const li = t => $('li', { text: t });
+    /* v1.10.48 (12-17 요청): 떠나는 이유 (선택) — 글 입력칸은 두지 않음(개인정보). 탈퇴가 끝났을 때만 ACCOUNT_WHY_<…> 1회 */
+    const WHY = [['AICONN', 'AI 연결이 어려워서'], ['FEATURE', '원하는 기능이 없어서'], ['HARD', '쓰기 어려워서'], ['TRIED', '한번 써 봤을 뿐'], ['ETC', '기타']];
+    let why = '';
+    const whyHelp = $('p', { class: 'cl-hint ac-whyhelp' });
+    whyHelp.hidden = true;
+    whyHelp.append('AI 연결은 ', $('a', { href: '/qna/', target: '_blank', rel: 'noopener', text: '문의 게시판' }), '에 남겨 주시면 순서를 하나씩 알려 드립니다.');
+    const whyBox = $('div', { class: 'ac-why' }, $('div', { class: 'ac-h', text: '떠나는 이유 (선택 — 안 골라도 됩니다)' }),
+      ...WHY.map(([k, t]) => { const b = $('button', { class: 'tbtn ac-whyb', text: t, type: 'button' }); b.dataset.k = k;
+        b.onclick = () => { why = why === k ? '' : k; whyBox.querySelectorAll('.ac-whyb').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.k === why))); whyHelp.hidden = why !== 'AICONN'; }; return b; }));
     const m = sheet('회원 탈퇴', [
       $('p', { class: 'cl-p', text: '탈퇴하면 되돌릴 수 없습니다.' }),
       $('div', { class: 'ac-h', text: '지워지는 것' }),
@@ -271,6 +281,7 @@
       $('div', { class: 'ac-h', text: '남는 것 (작성자는 "탈퇴한 회원"으로 표시)' }),
       $('ul', { class: 'ac-ul' }, li('커뮤니티에 공유한 블록·도면'), li('요청 게시판 글·답, 엔지니어 갤러리 글·댓글, 문의 글')),
       $('p', { class: 'cl-hint', text: '남기고 싶지 않은 글·공유는 탈퇴 전에 직접 지워 주세요. 내 PC에 파일로 저장한 도면은 그대로 남습니다. 나중에 카카오로 다시 로그인하면 새 계정으로 시작합니다.' }),
+      whyBox, whyHelp,
       $('p', { class: 'cl-p', text: '계속하려면 닉네임을 입력하세요.' }), inp], [go]);
     go.onclick = async () => {
       if (!profile || inp.value.trim() !== profile.nickname) { inp.focus(); say('닉네임이 맞지 않습니다', 'err'); return; }
@@ -278,7 +289,9 @@
       try { window.__muccaEvt && window.__muccaEvt('unknown_cmd', { cmd: 'ACCOUNT_DELETE' }); } catch (_) { }
       const { error } = await sb.rpc('delete_my_account');
       if (error) { go.disabled = false; say('탈퇴 처리 실패: ' + error.message + ' — [문의]로 알려 주시면 운영자가 처리해 드립니다.', 'err'); return; }
+      try { window.__aicStopWait && window.__aicStopWait(); } catch (_) { }   /* 탈퇴 뒤 AI 연결 기다리기 끄기 */
       m.remove(); await sb.auth.signOut(); user = null; profile = null; cur = null; renderAcct(); gate('login');
+      if (why) try { window.__muccaEvt && window.__muccaEvt('unknown_cmd', { cmd: 'ACCOUNT_WHY_' + why }); } catch (_) { }
       say('탈퇴가 완료되었습니다. 이용해 주셔서 감사합니다.', 'ok');
     };
   }
@@ -359,7 +372,7 @@
     .replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, '[메일]');
   async function evt(kind, payload) {
     if (!sb) return;
-    if (kind === 'unknown_cmd') { const c = String(payload.cmd || '').toUpperCase(); const lim = /^(AI|FILE|DXF|DWG|L3D|APERTURE|AD|ACAD|SPEC)_/.test(c) ? 40 : 24; /* v1.10.25: 우리 기록 이름은 40자까지 (AI_RECHECK_GEMINI_NO_NOTFOUND 등이 버려지던 것), 사용자가 친 글자는 그대로 24자 */ if (c.length > lim || !/^[A-Z0-9_.\-]+$/.test(c) || sent.unknown_cmd.has(c)) return; /* v1.10.14: 도면 번호처럼 보이는 글자(숫자 2개 이상·'-'·'.' 섞임, 한글 쪽은 숫자 하나라도)는 보내지 않음 */ { const ko = c.startsWith('KO_'), body = ko ? c.slice(3) : (c.includes('_') ? '' : c); if (body && (/[-.]/.test(body) || (body.match(/\d/g) || []).length >= (ko ? 1 : 2))) return; } sent.unknown_cmd.add(c); payload = { cmd: c }; }
+    if (kind === 'unknown_cmd') { const c = String(payload.cmd || '').toUpperCase(); const lim = /^(AI|FILE|DXF|DWG|L3D|APERTURE|AD|ACAD|SPEC|AUTOSAVE|CADIMP|SCAF|ATTEND|GRADEUP|NEWS|ACCOUNT)_/.test(c) ? 40 : 24; /* v1.10.48: AUTOSAVE·CADIMP 등 긴 원인 이름이 24자에서 버려지던 것 */ /* v1.10.25: 우리 기록 이름은 40자까지 (AI_RECHECK_GEMINI_NO_NOTFOUND 등이 버려지던 것), 사용자가 친 글자는 그대로 24자 */ if (c.length > lim || !/^[A-Z0-9_.\-]+$/.test(c) || sent.unknown_cmd.has(c)) return; /* v1.10.14: 도면 번호처럼 보이는 글자(숫자 2개 이상·'-'·'.' 섞임, 한글 쪽은 숫자 하나라도)는 보내지 않음 */ { const ko = c.startsWith('KO_'), body = ko ? c.slice(3) : (c.includes('_') ? '' : c); if (body && (/[-.]/.test(body) || (body.match(/\d/g) || []).length >= (ko ? 1 : 2))) return; } sent.unknown_cmd.add(c); payload = { cmd: c }; }
     if (kind === 'error' && ++sent.err > 5) return;
     if (kind === 'error' && payload) payload = { ...payload, msg: scrub(payload.msg).slice(0, 200) };
     if (++sent.n > 40) return;
