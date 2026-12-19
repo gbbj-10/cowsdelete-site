@@ -26,6 +26,7 @@ assert '../cad/ux14.js' in s, 'ux14 path'
 s=s.replace('<script src="plate-core.js', '<script src="../cad/plate-core.js', 1).replace('<script src="plate-ui.js', '<script src="../cad/plate-ui.js', 1)  # v1.10.19 판 문장 바로 그리기(AI 팀 6회차)는 본체 파일을 씀
 assert '../cad/plate-core.js' in s and '../cad/plate-ui.js' in s, 'plate path'
 s=s.replace('<script src="aibar.js', '<script src="../cad/aibar.js', 1)  # v1.10.51 AI 칸 아이콘 버튼 줄(본체 파일)
+s=s.replace('<script src="uifold.js', '<script src="../cad/uifold.js', 1)  # v1.10.54 화면 칸 접기(본체 파일)
 s=s.replace('<script src="labbom.js', '<script src="../cad/labbom.js', 1)
 s=s.replace('<script src="labelev.js', '<script src="../cad/labelev.js', 1)
 assert '../cad/labbom.js' in s and '../cad/labelev.js' in s, 'bom/elev path'
