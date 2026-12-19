@@ -271,7 +271,7 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:
 <body>
 <div class="app" id="app">
   <div class="top">
-    <div class="brand"><img class="brandlogo" src="../assets/mucca-logo.png" srcset="../assets/mucca-logo.png 1x, ../assets/mucca-logo@2x.png 2x" width="26" height="26" alt="">무카 CAD <small>베타 v1.10.51</small></div>
+    <div class="brand"><img class="brandlogo" src="../assets/mucca-logo.png" srcset="../assets/mucca-logo.png 1x, ../assets/mucca-logo@2x.png 2x" width="26" height="26" alt="">무카 CAD <small>베타 v1.10.52</small></div>
     <button class="tbtn" id="bNew" title="새 도면">새 도면</button>
     <label class="tbtn" title="도면(JSON·DXF) 열기 · 그리기 명령(JSON 배열)은 그리는 과정으로 재생">열기<input type="file" id="fileIn" accept=".json,.dxf,.txt,.dwg,.pdf,.png,.jpg,.jpeg" hidden></label>
     <button class="tbtn" id="bSave" title="JSON 저장">저장</button>
@@ -5182,7 +5182,7 @@ COMMANDS.roughsnap=(c,ctx)=>{const ids=c.ids?resolveIds(c.ids,ctx):doc.entities.
 Object.assign(ALIAS,{RSNAP:'roughsnap',ROUGHSNAP:'roughsnap'});Object.assign(CMD_KO,{roughsnap:'거칠기 기호 붙이기'});Object.assign(CMD_WORD,{roughsnap:['ROUGHSNAP','거칠기 붙이기']});
 TOOLS.roughsnap=()=>{const ids=[...sel].filter(id=>{const e=byId(id);return e&&e.type==='dim'&&e.kind==='rough'});const r=runBatch({cmd:'roughsnap',ids:ids.length?ids:undefined});if(r.ok)log(`거칠기 기호 ${r.results[0].count||0}개를 가까운 선 위로 붙였습니다`,'ok');return null};
 /* ================= v1.6.2 확장 50: 정보·라이선스 창 (베타 배포 준비) — 글꼴 라이선스(SIL OFL 1.1) 고지 · 상표 비제휴 고지 · 베타 면책 ================= */
-const APP_VER='v1.10.51';
+const APP_VER='v1.10.52';
 /* 상단 이름표 버전도 APP_VER 를 따른다 (10-25: v1.9.11 에 멈춰 있었음) */
 try{const _bv=document.querySelector('.brand small');if(_bv)_bv.textContent='베타 '+APP_VER;}catch(_){}
 /* v1.9.11: AI 연결 사용 기록 (세션당 1번) — AI_DLG 연결 창 열기 · AI_ON 연결됨(AI_ON_CC Claude Code · AI_ON_GPT · AI_ON_GEMINI) · AI_ASK 입력칸 요청 · AI_DRAW AI가 그림 */
@@ -5430,8 +5430,8 @@ const AIC={base:'http://127.0.0.1:17337',state:'off',claude:null,engines:null,en
 
   const verLt=(a,b)=>{a=String(a||'0').split('.').map(Number);b=String(b||'0').split('.').map(Number);for(let i=0;i<3;i++){if((a[i]||0)!==(b[i]||0))return (a[i]||0)<(b[i]||0)}return false};
   const outdated=()=>!!AIC.ver&&verLt(AIC.ver,MUCCA_MCP_NEED);
-  function setState(s,msg){if(s==='on'&&AIC.state!=='on'){window.__muccaEvt&&window.__muccaEvt('unknown_cmd',{cmd:'AI_ON'});try{window.__aicOnAfter&&window.__aicOnAfter()}catch(_){}if(AIC.claude)window.__muccaEvt&&window.__muccaEvt('unknown_cmd',{cmd:'AI_ON_CC'});if(AIC.engines&&AIC.engines.codex)window.__muccaEvt&&window.__muccaEvt('unknown_cmd',{cmd:'AI_ON_GPT'});if(AIC.engines&&AIC.engines.gemini)window.__muccaEvt&&window.__muccaEvt('unknown_cmd',{cmd:'AI_ON_GEMINI'});prevSet()}AIC.state=s;if(top)top.dataset.st=s;if(msg!=null)AIC.err=msg;renderDlg();
-    if(!AIC.busy&&!sampleFn)aiSt.textContent=s==='on'?(outdated()?'연결 프로그램 업데이트가 필요합니다 (설치됨 v'+AIC.ver+' → 최신 v'+MUCCA_MCP_VER+'). 아래 [새 연결 파일 받기]를 누르세요.':engList()?'연결됨 · 쓸 수 있는 AI: '+engList()+' · 요청을 쓰고 [그리기]를 누르세요.':'연결됨 · 이 PC에 Claude Code·Codex·Gemini CLI가 없어 입력칸은 쓸 수 없습니다. Claude 앱 대화로 그려 보세요.'):'상단 [AI 연결]을 하면 내 Claude·GPT·Gemini로 그릴 수 있습니다.'}
+  function setState(s,msg){if(s==='on'&&AIC.state!=='on'){window.__muccaEvt&&window.__muccaEvt('unknown_cmd',{cmd:'AI_ON'});try{window.__aicOnAfter&&window.__aicOnAfter()}catch(_){}if(AIC.claude)window.__muccaEvt&&window.__muccaEvt('unknown_cmd',{cmd:'AI_ON_CC'});if(AIC.engines&&AIC.engines.codex)window.__muccaEvt&&window.__muccaEvt('unknown_cmd',{cmd:'AI_ON_GPT'});if(AIC.engines&&AIC.engines.gemini)window.__muccaEvt&&window.__muccaEvt('unknown_cmd',{cmd:'AI_ON_GEMINI'});prevSet()}AIC.state=s;if(top)top.dataset.st=s;if(msg!=null)AIC.err=msg;renderDlg();try{engLabel()}catch(_){}
+    if(!AIC.busy&&!sampleFn)aiSt.textContent=s==='on'?(outdated()?'연결 프로그램 업데이트가 필요합니다 (설치됨 v'+AIC.ver+' → 최신 v'+MUCCA_MCP_VER+'). 아래 [새 연결 파일 받기]를 누르세요.':engList()?'':   /* v1.10.52: 맨 아래 '연결됨 · 쓸 수 있는 AI … [그리기]를 누르세요' 줄 삭제 (AI 고르기 칸에 '(연결됨)' 표시) */'연결됨 · 이 PC에 Claude Code·Codex·Gemini CLI가 없어 입력칸은 쓸 수 없습니다. Claude 앱 대화로 그려 보세요.'):'상단 [AI 연결]을 하면 내 Claude·GPT·Gemini로 그릴 수 있습니다.'}
   /* v1.9.0: 입력칸 AI 고르기 (Claude · GPT(Codex CLI) · Gemini(Gemini CLI)) — 연결 프로그램 v1.0.6 이상 */
   const ENG={claude:'Claude(클로드)',codex:'GPT',gemini:'Gemini'};/* v1.10.26 (문의 45): 'Claude'를 '클라우드'로 읽고 클라우드 저장과 헷갈림 → 화면에는 한글 읽기를 함께 */
   const ENG_INSTALL={claude:'Claude Code: [AI 연결] 창 ③ 참고',codex:'터미널에서 npm i -g @openai/codex 실행 후 codex login (ChatGPT 계정)',gemini:'터미널에서 npm i -g @google/gemini-cli 설치 후 유료 Gemini API 키 등록 (구글 계정 로그인은 2026-06-18부터 막힘)'};
@@ -5485,12 +5485,16 @@ const AIC={base:'http://127.0.0.1:17337',state:'off',claude:null,engines:null,en
         if(v==='gemini'&&!gemNoted){gemNoted=true;log('알림: '+GEM_POLICY,'err')}};
       {const lg=document.getElementById('aiLog');if(lg)lg.before(sel);else bAi.before(sel)}}
     let want=AIC.engine;try{want=localStorage.getItem(LSE)||want}catch(_){}
-    sel.replaceChildren(...Object.keys(ENG).map(k=>{const o=document.createElement('option');o.value=k;o.textContent=ENG[k]+(known&&!engOk(k)?' (설치 필요)':'');return o}));
+    sel.replaceChildren(...Object.keys(ENG).map(k=>{const o=document.createElement('option');o.value=k;o.textContent=ENG[k]+(known&&!engOk(k)?' (설치 필요)':'');return o}));engLabel();
     if(!ENG[want])want='claude';
     if(known&&!engOk(want)){let saved='';try{saved=localStorage.getItem(LSE)||''}catch(_){}const f=Object.keys(ENG).find(engOk);if(f&&!saved)want=f}
     sel.value=want;AIC.engine=want;sel.hidden=false;
     if(known&&engOk(want))engHelp(null);
     if(known&&want!=='claude'&&!engOk(want)&&!AIC.autoRecheck){AIC.autoRecheck=1;setTimeout(()=>engRecheck(want),600)}}
+  /* v1.10.52: 연결되면 AI 고르기 칸 이름 괄호에 '(연결됨)' — 예: Claude(연결됨) · GPT(연결됨). 연결 전에는 원래 이름(Claude(클로드)) */
+  function engLabel(){const sel=document.getElementById('aiEngine');if(!sel)return;const on=AIC.state==='on'&&!!AIC.ver,known=!!AIC.engines;
+    for(const o of sel.options){const k=o.value;if(!ENG[k])continue;const ok=k==='claude'?on:engOk(k);o.textContent=on&&ok?ENG[k].replace(/\(.*\)$/,'')+'(연결됨)':ENG[k]+(known&&k!=='claude'&&!engOk(k)?' (설치 필요)':'')}}   /* Claude 는 앱 연결만으로도 연결됨 */
+  window.__aicEngLabel=engLabel;
   const ENG_CLI={claude:'Claude Code',codex:'Codex CLI',gemini:'Gemini CLI'};
   /* 고른 AI의 연결 방법 바로가기 (입력칸 아래) */
   function engHelp(k){let b=document.getElementById('aiEngHelp');if(!k){if(b)b.hidden=true;return}
@@ -6457,7 +6461,7 @@ window.cad=Object.freeze({
   }else{if(!window.__aic||window.__aic.state!=='on')aiSt.textContent='상단 [AI 연결]을 하면 내 Claude로 그릴 수 있습니다.'}
 })();
 </script>
-<script src="../assets/config.js?v=20261219c"></script>
+<script src="../assets/config.js?v=20261219d"></script>
 <script>window.COWS_CONFIG&&(COWS_CONFIG.appVer="aiteam-"+COWS_CONFIG.appVer)</script>
 <!-- v1.10.41 (12-13): 리본 오른쪽 쿠팡 광고 없앰 → 출석 랭킹 1~3위 (ads.js 안 부름) -->
 <script src="../assets/vendor/supabase.js"></script>
@@ -6494,7 +6498,7 @@ window.cad=Object.freeze({
 <script src="labpartforms.js?v=3"></script>
 <script src="labaisteps.js?v=2"></script>
 <script src="labspec.js?v=1"></script>
-<script src="../cad/aibar.js?v=1"></script>
+<script src="../cad/aibar.js?v=2"></script>
 <script src="labpdfform.js?v=3"></script>
 <script src="../cad/parts.js?v=3"></script>
 <!-- v1.10.37 (12-11): 강관비계 자동 작도 (PARTFORMS 양식 · 입면·평면·측면·물량표) -->
