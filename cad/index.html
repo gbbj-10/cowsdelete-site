@@ -269,7 +269,7 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:
 <body>
 <div class="app" id="app">
   <div class="top">
-    <div class="brand"><img class="brandlogo" src="../assets/mucca-logo.png" srcset="../assets/mucca-logo.png 1x, ../assets/mucca-logo@2x.png 2x" width="26" height="26" alt="">무카 CAD <small>베타 v1.10.50</small></div>
+    <div class="brand"><img class="brandlogo" src="../assets/mucca-logo.png" srcset="../assets/mucca-logo.png 1x, ../assets/mucca-logo@2x.png 2x" width="26" height="26" alt="">무카 CAD <small>베타 v1.10.51</small></div>
     <button class="tbtn" id="bNew" title="새 도면">새 도면</button>
     <label class="tbtn" title="도면(JSON·DXF) 열기 · 그리기 명령(JSON 배열)은 그리는 과정으로 재생">열기<input type="file" id="fileIn" accept=".json,.dxf,.txt,.dwg,.pdf,.png,.jpg,.jpeg" hidden></label>
     <button class="tbtn" id="bSave" title="JSON 저장">저장</button>
@@ -782,9 +782,11 @@ function render(){
   if(snapHit&&cursorScr)drawSnapMarker(c);
   try{drawTrack(c)}catch(_){}
   // 십자선 커서
-  if(cursorScr&&!panning&&!ctxEl&&ISO.on&&tool&&!tool.selecting&&tool.wantsPoint!==false){const q=S(cursor),L=4000;c.strokeStyle='rgba(223,228,234,.8)';c.lineWidth=1;c.beginPath();   // 등각 십자선: 지금 평면의 두 축
+  /* v1.10.51: AutoCAD 처럼 '객체 선택' 단계는 모든 명령에서 십자선 없이 네모(선택 상자)만 — 도구의 pickOnly, 선택 단계(selecting), 또는 '…선택:' 안내 */
+  const pkOnly=!!tool&&(('pickOnly' in tool)?!!tool.pickOnly:(!!tool.selecting||(tool.wantsPoint!==false&&(()=>{let p='';try{p=String(tool.prompt||'')}catch(_){}return /선택( 후 Enter)?\s*(:|\(|또는 \[|$)/.test(p)&&!/지정|하시겠습니까/.test(p)})())));
+  if(cursorScr&&!panning&&!ctxEl&&!pkOnly&&ISO.on&&tool&&!tool.selecting&&tool.wantsPoint!==false){const q=S(cursor),L=4000;c.strokeStyle='rgba(223,228,234,.8)';c.lineWidth=1;c.beginPath();   // 등각 십자선: 지금 평면의 두 축
     for(const a of ISO_AX[ISO.plane]){const ux=Math.cos(a*D2R),uy=-Math.sin(a*D2R);c.moveTo(q.x-ux*L,q.y-uy*L);c.lineTo(q.x+ux*L,q.y+uy*L)}c.stroke()}
-  else if(cursorScr&&!panning&&!ctxEl&&tool&&tool.pickOnly){const q=S(cursor);c.strokeStyle='rgba(223,228,234,.9)';c.lineWidth=1;c.strokeRect(Math.round(q.x)-4.5,Math.round(q.y)-4.5,9,9)}   /* v1.10.49: AutoCAD 처럼 '객체 선택' 단계는 십자선 없이 네모(선택 상자)만 */
+  else if(cursorScr&&!panning&&!ctxEl&&pkOnly){const q=S(cursor);c.strokeStyle='rgba(223,228,234,.9)';c.lineWidth=1;c.strokeRect(Math.round(q.x)-4.5,Math.round(q.y)-4.5,9,9)}   /* v1.10.49: AutoCAD 처럼 '객체 선택' 단계는 십자선 없이 네모(선택 상자)만 */
   else if(cursorScr&&!panning&&!ctxEl){const q=S(cursor),L=4000,pickbox=!tool||tool.selecting||tool.wantsPoint===false;c.strokeStyle='rgba(223,228,234,.8)';c.lineWidth=1;c.beginPath();
     const gap=pickbox?5:0;c.moveTo(q.x-L,q.y+.5);c.lineTo(q.x-gap,q.y+.5);c.moveTo(q.x+gap,q.y+.5);c.lineTo(q.x+L,q.y+.5);c.moveTo(q.x+.5,q.y-L);c.lineTo(q.x+.5,q.y-gap);c.moveTo(q.x+.5,q.y+gap);c.lineTo(q.x+.5,q.y+L);c.stroke();if(pickbox)c.strokeRect(Math.round(q.x)-4.5,Math.round(q.y)-4.5,9,9)}
   dirty=false;
@@ -5178,7 +5180,7 @@ COMMANDS.roughsnap=(c,ctx)=>{const ids=c.ids?resolveIds(c.ids,ctx):doc.entities.
 Object.assign(ALIAS,{RSNAP:'roughsnap',ROUGHSNAP:'roughsnap'});Object.assign(CMD_KO,{roughsnap:'거칠기 기호 붙이기'});Object.assign(CMD_WORD,{roughsnap:['ROUGHSNAP','거칠기 붙이기']});
 TOOLS.roughsnap=()=>{const ids=[...sel].filter(id=>{const e=byId(id);return e&&e.type==='dim'&&e.kind==='rough'});const r=runBatch({cmd:'roughsnap',ids:ids.length?ids:undefined});if(r.ok)log(`거칠기 기호 ${r.results[0].count||0}개를 가까운 선 위로 붙였습니다`,'ok');return null};
 /* ================= v1.6.2 확장 50: 정보·라이선스 창 (베타 배포 준비) — 글꼴 라이선스(SIL OFL 1.1) 고지 · 상표 비제휴 고지 · 베타 면책 ================= */
-const APP_VER='v1.10.50';
+const APP_VER='v1.10.51';
 /* 상단 이름표 버전도 APP_VER 를 따른다 (10-25: v1.9.11 에 멈춰 있었음) */
 try{const _bv=document.querySelector('.brand small');if(_bv)_bv.textContent='베타 '+APP_VER;}catch(_){}
 /* v1.9.11: AI 연결 사용 기록 (세션당 1번) — AI_DLG 연결 창 열기 · AI_ON 연결됨(AI_ON_CC Claude Code · AI_ON_GPT · AI_ON_GEMINI) · AI_ASK 입력칸 요청 · AI_DRAW AI가 그림 */
@@ -6043,7 +6045,7 @@ function quickCircleTest(s){const t=s.replace(/\s+/g,'');return /^(\d+(?:\.\d+)?
       ${on?'':'<button class="tbtn primary cn" type="button">AI 연결하기</button>'}`;
     if(!on){const q=document.createElement('p');q.className='aiNoConn';q.style.cssText='margin:0 0 10px;font-size:12px;line-height:1.5;color:var(--ink);background:rgba(241,194,50,.12);border-radius:7px;padding:5px 8px';q.innerHTML='<b style="display:inline;font-size:inherit">연결 없이도</b> 명령창에 <b style="display:inline;font-size:inherit">가로 300 세로 200</b> · <b style="display:inline;font-size:inherit">30파이</b> 쓰고 클릭';q.title='치수만 쓰고 놓을 곳을 클릭하면 사각형·원이 그려집니다';d.querySelector('b').after(q)}
     d.querySelectorAll('.ex button').forEach(b=>b.onclick=()=>{aiIn.value=b.textContent;aiIn.focus()});const cn=d.querySelector('.cn');if(cn)cn.onclick=()=>window.openAic&&window.openAic();return d}
-  function paintIntro(){if(logEl.querySelector('.aiMsg'))return;const on=window.__aic&&window.__aic.state==='on';if(on){logEl.replaceChildren();return}logEl.replaceChildren(intro())}   /* v1.10.49: 연결되면 카드 없음 */
+  function paintIntro(){if(logEl.querySelector('.aiMsg'))return;logEl.replaceChildren()}   /* v1.10.51: '말로 도면 그리기' 카드 없음 (연결 전·후 모두) */
   paintIntro();setInterval(()=>{if(!logEl.querySelector('.aiMsg')){const on=window.__aic&&window.__aic.state==='on';if(logEl.dataset.on!==String(on)){logEl.dataset.on=String(on);paintIntro()}}},1500);
   function push(cls,text){const i=logEl.querySelector('.aiIntro');if(i)i.remove();const m=document.createElement('div');m.className='aiMsg '+cls;m.textContent=text;logEl.appendChild(m);logEl.scrollTop=logEl.scrollHeight;return m}
   let live=null,started=false;
@@ -6452,7 +6454,7 @@ window.cad=Object.freeze({
   }else{if(!window.__aic||window.__aic.state!=='on')aiSt.textContent='상단 [AI 연결]을 하면 내 Claude로 그릴 수 있습니다.'}
 })();
 </script>
-<script src="../assets/config.js?v=20261219b"></script>
+<script src="../assets/config.js?v=20261219c"></script>
 <!-- v1.10.41 (12-13): 리본 오른쪽 쿠팡 광고 없앰 → 출석 랭킹 1~3위 (ads.js 안 부름) -->
 <script src="../assets/vendor/supabase.js"></script>
 <script src="cloud.js?v=20261217a"></script>
@@ -6485,6 +6487,7 @@ window.cad=Object.freeze({
 <script src="labpartforms.js?v=3"></script>
 <script src="labaisteps.js?v=2"></script>
 <script src="labspec.js?v=1"></script>
+<script src="aibar.js?v=1"></script>
 <script src="labpdfform.js?v=3"></script>
 <script src="parts.js?v=3"></script>
 <!-- v1.10.37 (12-11): 강관비계 자동 작도 (PARTFORMS 양식 · 입면·평면·측면·물량표) -->
