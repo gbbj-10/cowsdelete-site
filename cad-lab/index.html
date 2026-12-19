@@ -270,7 +270,7 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:
 <body>
 <div class="app" id="app">
   <div class="top">
-    <div class="brand"><img class="brandlogo" src="../assets/mucca-logo.png" srcset="../assets/mucca-logo.png 1x, ../assets/mucca-logo@2x.png 2x" width="26" height="26" alt="">무카 CAD <small>베타 v1.10.54</small></div>
+    <div class="brand"><img class="brandlogo" src="../assets/mucca-logo.png" srcset="../assets/mucca-logo.png 1x, ../assets/mucca-logo@2x.png 2x" width="26" height="26" alt="">무카 CAD <small>베타 v1.10.55</small></div>
     <button class="tbtn" id="bNew" title="새 도면">새 도면</button>
     <label class="tbtn" title="도면(JSON·DXF) 열기 · 그리기 명령(JSON 배열)은 그리는 과정으로 재생">열기<input type="file" id="fileIn" accept=".json,.dxf,.txt,.dwg,.pdf,.png,.jpg,.jpeg" hidden></label>
     <button class="tbtn" id="bSave" title="JSON 저장">저장</button>
@@ -5193,7 +5193,7 @@ COMMANDS.roughsnap=(c,ctx)=>{const ids=c.ids?resolveIds(c.ids,ctx):doc.entities.
 Object.assign(ALIAS,{RSNAP:'roughsnap',ROUGHSNAP:'roughsnap'});Object.assign(CMD_KO,{roughsnap:'거칠기 기호 붙이기'});Object.assign(CMD_WORD,{roughsnap:['ROUGHSNAP','거칠기 붙이기']});
 TOOLS.roughsnap=()=>{const ids=[...sel].filter(id=>{const e=byId(id);return e&&e.type==='dim'&&e.kind==='rough'});const r=runBatch({cmd:'roughsnap',ids:ids.length?ids:undefined});if(r.ok)log(`거칠기 기호 ${r.results[0].count||0}개를 가까운 선 위로 붙였습니다`,'ok');return null};
 /* ================= v1.6.2 확장 50: 정보·라이선스 창 (베타 배포 준비) — 글꼴 라이선스(SIL OFL 1.1) 고지 · 상표 비제휴 고지 · 베타 면책 ================= */
-const APP_VER='v1.10.54';
+const APP_VER='v1.10.55';
 /* 상단 이름표 버전도 APP_VER 를 따른다 (10-25: v1.9.11 에 멈춰 있었음) */
 try{const _bv=document.querySelector('.brand small');if(_bv)_bv.textContent='베타 '+APP_VER;}catch(_){}
 /* v1.9.11: AI 연결 사용 기록 (세션당 1번) — AI_DLG 연결 창 열기 · AI_ON 연결됨(AI_ON_CC Claude Code · AI_ON_GPT · AI_ON_GEMINI) · AI_ASK 입력칸 요청 · AI_DRAW AI가 그림 */
@@ -5661,6 +5661,26 @@ const AIC={base:'http://127.0.0.1:17337',state:'off',claude:null,engines:null,en
       box.append(ub,tip);aiSt.after(box)}
     for(const x of ['aiLoginHelp','aiPlanHelp']){const b=document.getElementById(x);if(b)b.hidden=true}
     box.hidden=false}
+  /* v1.10.55 (12-17 요청서): [로그인 창 열기] 뒤 6초마다 /diag 로 로그인 상태 확인(앞 답이 온 뒤 다음, 최대 5분).
+     로그인되면 '로그인됐습니다' + [방금 요청 다시 보내기]. 무료 요금제면 Claude 앱 대화창 안내. 연결 프로그램 재설치 없음(/diag 는 1.0.7 에도 있음) */
+  let loginW=null;
+  function loginWatch(box){if(loginW)loginW.stop=true;const me={stop:false,t0:Date.now(),askN:window.__aiAskN||0};loginW=me;
+    const ev=c=>{window.__muccaEvt&&window.__muccaEvt('unknown_cmd',{cmd:c})};
+    const done=(msg,btn)=>{const old=box.querySelector('.aiLoginOk');old&&old.remove();const d=document.createElement('div');d.className='aiLoginOk';d.style.cssText='display:grid;gap:6px;border:1px solid rgba(46,204,113,.5);border-radius:8px;padding:8px 10px;font-size:12.5px;line-height:1.5';d.textContent=msg;btn&&d.append(btn);box.prepend(d)};
+    (async function tick(){
+      if(me.stop||loginW!==me)return;
+      if((window.__aiAskN||0)!==me.askN||box.hidden||(AIC.state!=='on')){loginW=null;return}   /* 다른 요청을 보냈거나 안내가 닫힘·연결 끊김 → 멈춤 */
+      if(Date.now()-me.t0>5*60*1000){loginW=null;ev('AI_LOGIN_GIVEUP');aiSt.textContent='5분 동안 로그인이 확인되지 않았습니다. 로그인을 마쳤다면 [그리기]를 다시 누르세요.';return}
+      let r=null;try{r=await post('/diag',{})}catch(_){}
+      if(me.stop||loginW!==me)return;
+      const a=r&&r.auth;
+      if(a&&a.loggedIn===true){loginW=null;const m=Math.max(0,Math.round((Date.now()-me.t0)/60000));ev('AI_LOGIN_DONE_'+m);
+        if(/free/i.test(String(a.subscriptionType||''))){aiSt.textContent='로그인됐지만 무료 요금제라 이 입력칸(Claude Code)은 쓸 수 없습니다.';done('로그인됐습니다. 다만 무료 요금제는 Claude Code 를 쓸 수 없어서, Claude 앱 대화창에서 "무카 CAD에 ○○ 그려줘"라고 쓰면 이 화면에 그려집니다.');return}
+        const last=window.__aiLastReq||'';aiSt.textContent='로그인됐습니다.'+(last?' 아래 버튼으로 방금 요청을 다시 보내세요.':' [그리기]를 다시 누르세요.');
+        let b=null;if(last){b=document.createElement('button');b.className='tbtn primary';b.id='aiLoginResend';b.textContent='방금 요청 다시 보내기';
+          b.onclick=()=>{ev('AI_LOGIN_RESEND');box.hidden=true;aiIn.value=last;bAi.click()}}
+        done('로그인됐습니다 ✓',b);return}
+      setTimeout(tick,6000)})()}
   /* Claude Code 로그인이 풀렸을 때: 쉬운 안내 + [로그인 창 열기] */
   function loginHelp(t,eng){eng=eng||'claude';
     if(eng!=='claude'){const L=ENG[eng];aiSt.textContent=t||(L+' CLI 로그인이 필요합니다.');
@@ -5677,7 +5697,7 @@ const AIC={base:'http://127.0.0.1:17337',state:'off',claude:null,engines:null,en
       const tip=document.createElement('div');tip.className='empty';tip.style.cssText='font-size:12px;line-height:1.5';
       tip.textContent='내 PC에 로그인 창(검은 창)이 열립니다. 브라우저에서 Claude Pro·Max 계정으로 로그인하면 끝나고, 창 아래에 로그인 상태가 나옵니다. 무료 요금제는 Claude Code를 쓸 수 없어서 로그인해도 이 입력칸은 안 됩니다 — 그럴 땐 Claude 앱 대화창에서 "무카 CAD에 ○○ 그려줘"라고 쓰면 그려집니다.';
       lb.onclick=async()=>{lb.disabled=true;const r=await post('/login');lb.disabled=false;window.__muccaEvt&&window.__muccaEvt('unknown_cmd',{cmd:r&&r.ok?'AI_LOGIN_OPEN':'AI_LOGIN_OPEN_FAIL'});
-        if(r&&r.ok){aiSt.textContent='로그인 창을 열었습니다. 작업 표시줄의 검은 창에서 안내대로 로그인하고, 끝나면 [그리기]를 다시 누르세요.'}
+        if(r&&r.ok){aiSt.textContent='로그인 창을 열었습니다. 작업 표시줄의 검은 창에서 안내대로 로그인해 주세요 — 로그인이 끝나면 여기서 알려 드립니다.';loginWatch(box)}
         else if(r&&/not found/i.test(r.error||'')){aiSt.textContent='연결 프로그램이 예전 버전이라 로그인 창을 못 엽니다. 아래 [새 연결 파일 받기]로 업데이트하세요.';updateHelp()}
         else aiSt.textContent=(r&&r.error)||'로그인 창을 열지 못했습니다. PowerShell에서 claude 를 실행해 로그인해 주세요.'};
       box.append(lb,tip);aiSt.after(box)}
@@ -5739,7 +5759,7 @@ const AIC={base:'http://127.0.0.1:17337',state:'off',claude:null,engines:null,en
       if(AIC.state==='on'&&!outdated()){clearInterval(AIC.waitT);AIC.waiting=0;renderDlg();return}
       if(Date.now()-AIC.waiting>30*60*1000){clearInterval(AIC.waitT);AIC.waiting=0;AIC.waitStopped=true;renderDlg();return}
       let st=null;try{st=await fetch(AIC.base+'/status',{cache:'no-store'}).then(r=>r.json())}catch(_){}
-      if(st&&st.app==='mucca-mcp'&&verLt(st.version,MUCCA_MCP_VER)){AIC.err='이전 버전(v'+st.version+') 연결 프로그램이 실행 중입니다. 방금 받은 파일을 더블클릭하거나 Claude 앱 설정 › 확장 프로그램 › 고급 설정 화면에 끌어다 놓고 [설치]하면 자동으로 이어집니다. 안 되면 Claude 앱을 껐다 켜 보세요.';renderDlg()}
+      /* v1.10.55: 다시 연결하기·다시 기다리기(resume)는 필요한 판(1.0.7)만 맞으면 바로 연결 */if(st&&st.app==='mucca-mcp'&&verLt(st.version,resume?MUCCA_MCP_NEED:MUCCA_MCP_VER)){AIC.err='이전 버전(v'+st.version+') 연결 프로그램이 실행 중입니다. 방금 받은 파일을 더블클릭하거나 Claude 앱 설정 › 확장 프로그램 › 고급 설정 화면에 끌어다 놓고 [설치]하면 자동으로 이어집니다. 안 되면 Claude 앱을 껐다 켜 보세요.';renderDlg()}
       else if(st&&st.app==='mucca-mcp'){const ok=await connect(lsGet(),{silent:true});
         if(ok){clearInterval(AIC.waitT);AIC.waiting=0;log('AI 연결 완료 — 설치한 연결 프로그램과 자동으로 연결했습니다','ok');renderDlg()}
         else{AIC.err='이전에 설치한 연결 프로그램이 실행 중입니다. 방금 받은 파일로 Claude 앱에서 다시 설치하면 자동으로 이어집니다.';renderDlg()}}
@@ -6074,7 +6094,7 @@ function quickCircleTest(s){const t=s.replace(/\s+/g,'');return /^(\d+(?:\.\d+)?
     const eOk=A&&A.state==='on'&&(A.engines&&A.engine&&A.engine!=='claude'?!!A.engines[A.engine]:!!A.claude);
     const can=req&&!busy&&(eOk||sampleFn);
     if(!busy&&req&&!can){if(window.__aiChat)window.__aiChat.nudge()}
-    if(can){if(live){live.classList.remove('live')}push('me',req);live=push('bot live','생각하는 중…');started=false}
+    if(can){if(live){live.classList.remove('live')}push('me',req);live=push('bot live','생각하는 중…');started=false;window.__aiLastReq=req;window.__aiAskN=(window.__aiAskN||0)+1}
     const r=await prev.call(bAi,ev);if(can){aiIn.value=''}return r};
   aiIn.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();e.stopPropagation();if(e.repeat)return;
     /* v1.10.48: 그리는 중 Enter 는 중지가 아님 — 멈추려면 [중지] 버튼 */
@@ -6117,7 +6137,7 @@ function quickCircleTest(s){const t=s.replace(/\s+/g,'');return /^(\d+(?:\.\d+)?
     R:'redraw',RA:'redraw',RE:'redraw',REA:'redraw',REDRAW:'redraw',REGEN:'redraw',REGENALL:'redraw',REDRAWALL:'redraw',
     SN:'snaptoggle',SNAP:'snaptoggle',COL:'colorset',COLOR:'colorset',LT:'linetypeset',LINETYPE:'linetypeset',LW:'lweightset',LWEIGHT:'lweightset',
     DCE:'centermark',DIMCENTER:'centermark',DED:'dimtedit',DIMEDIT:'dimtedit',HE:'properties',HATCHEDIT:'properties',FI:'qselect',FILTER:'qselect',
-    GD:'hatch',GRADIENT:'hatch',ML:'dline',MLINE:'dline',PRE:'plot',PREVIEW:'plot',UC:'ucs',ADC:'na_adcenter',ADCENTER:'na_adcenter',
+    GD:'hatch',GRADIENT:'hatch',ML:'dline',MLINE:'dline',WALL:'dline',PRE:'plot',PREVIEW:'plot',UC:'ucs',ADC:'na_adcenter',ADCENTER:'na_adcenter',
     PU:'purge',PURGE:'purge',NEW:'newdwg',QNEW:'newdwg',OPEN:'opendwg',SAVE:'savedwg',QSAVE:'savedwg',SAVEAS:'savedwg',
     DO:'na_donut',DONUT:'na_donut',DOR:'na_dimordinate',DIMORDINATE:'na_dimordinate',DOV:'na_dimoverride',EXP:'na_export',EXPORT:'na_export',
     HI:'na_hide',IM:'na_image',LO:'na_layout',MV:'na_mview',QC:'na_quickcalc',REG:'na_region',SP:'na_spell',V:'na_view',W:'na_wblock',WBLOCK:'na_wblock',
@@ -6282,6 +6302,7 @@ TOOLS.cmd3d=()=>{log('3D 모델링 명령(EXTRUDE·REVOLVE·BOX 등)은 준비 �
 CMD_KO.cmd3d='3D 모델링 (준비 중)';
 for(const k of ['EXT','EXTRUDE','REVOLVE','REV','BOX','CYLINDER','CYL','SPHERE','CONE','WEDGE','TORUS','PRESSPULL','UNION','UNI','SUBTRACT','SU','INTERSECT','IN','LOFT','SWEEP','3DROTATE','3DMOVE','3DORBIT','3DO','SOLIDEDIT','SLICE','SL','THICKEN','POLYSOLID','SHELL'])if(!ALIAS[k])ALIAS[k]='cmd3d';
 Object.assign(KO_CMD,{길이:'dist',길이를:'dist',길이재기:'dist',길이측정:'dist',거리재기:'dist',리습:'appload',올가미:'selhelp',올가미선택:'selhelp',윈도우:'selhelp',윈도우선택:'selhelp',걸침:'selhelp',전개도:'cmd3d',리스프:'appload',캐드리스프:'appload',리스프파일:'appload',캐드리스프파일:'appload',도곽:'sheet',도곽틀:'sheet',도면틀:'sheet',도면양식틀:'sheet',라인:'line',동그라미:'circle',써클:'circle',서클:'circle',폴리라인:'polyline',테이블:'table',표:'table',네모:'rect',네모박스:'rect',박스:'rect',사각:'rect',직사각형:'rect',사각박스:'rect',전체:'zoomext',전체보기:'zoomext',줌전체:'zoomext',피디에프:'plot',출력:'plot',인쇄:'plot',옵션:'options',설정:'options'});
+Object.assign(KO_CMD,{벽:'dline',벽체:'dline',벽그리기:'dline',벽체그리기:'dline'});   /* v1.10.55 (12-18 운영보고): '벽'·WALL → 이중선 안내(선 → 간격띄우기) */
 TOOLS.zoomext=()=>{zoomExtents();log('줌 전체 (ZE)','ok');return null};CMD_KO.zoomext='줌 전체';
 ALIAS['3D']='view3d';ALIAS['3DVIEW']='view3d';ALIAS['2D3D']='view3d';TOOLS.view3d=()=>{if(window.LAB3D)LAB3D.toggle();else log('3D 기능을 불러오는 중입니다','err');return null};
 const ALIAS_DEF=Object.assign({},ALIAS),KEYMAP_DEF=Object.assign({},KEYMAP),SC_KEY='muccacad.shortcuts.v1';
@@ -6539,7 +6560,7 @@ window.cad=Object.freeze({
   }else{if(!window.__aic||window.__aic.state!=='on')aiSt.textContent='상단 [AI 연결]을 하면 내 Claude로 그릴 수 있습니다.'}
 })();
 </script>
-<script src="../assets/config.js?v=20261219f"></script>
+<script src="../assets/config.js?v=20261219g"></script>
 <script>window.COWS_CONFIG&&(COWS_CONFIG.appVer="lab-"+COWS_CONFIG.appVer)</script>
 <!-- v1.10.41 (12-13): 리본 오른쪽 쿠팡 광고 없앰 → 출석 랭킹 1~3위 (ads.js 안 부름) -->
 <script src="../assets/vendor/supabase.js"></script>
