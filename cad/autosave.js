@@ -10,7 +10,9 @@
 (() => {
   if (window.claude || window.MUCCA_AUTOSAVE) return;
   if (typeof doc === 'undefined' || typeof normDoc !== 'function') return;
-  const EVERY = 5 * 60e3, KEEP = 3, MAXLEN = 200e6;
+  /* v1.10.53: 간격은 옵션(OP) › 열기 및 저장 › 자동 저장 간격 (SAVETIME, 1~120분, 기본 5) */
+  const MIN = () => { try { const v = +localStorage.getItem('muccacad.autosaveMin'); return v >= 1 && v <= 120 ? Math.round(v) : 5; } catch (_) { return 5; } };
+  const KEEP = 3, MAXLEN = 200e6;
   const SID = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const CAN_DIR = typeof window.showDirectoryPicker === 'function';
   const evt = cmd => { try { window.__muccaEvt && window.__muccaEvt('unknown_cmd', { cmd: String(cmd).slice(0, 40) }); } catch (_) { } };
@@ -89,7 +91,7 @@
   /* 1분마다 확인: 바뀐 것이 있고 마지막 저장 뒤 5분이 지났으면 저장 */
   let firstDirtyAt = 0;
   setInterval(() => { if (!pending()) { firstDirtyAt = 0; return; } if (!firstDirtyAt) firstDirtyAt = Date.now();
-    if (Date.now() - firstDirtyAt >= EVERY - 5e3) save('timer'); }, 60e3); /* 처음 바뀐 뒤 5분 → 저장 → 다음 변경부터 다시 5분 */
+    if (Date.now() - firstDirtyAt >= MIN() * 60e3 - 5e3) save('timer'); }, 60e3); /* 처음 바뀐 뒤 5분 → 저장 → 다음 변경부터 다시 5분 */
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && pending() && Date.now() - lastT > 60e3) save('hidden'); });
   addEventListener('pagehide', () => { if (pending()) save('close'); });
   addEventListener('beforeunload', e => { if (!pending()) return; save('close'); e.preventDefault(); e.returnValue = ''; });
@@ -122,13 +124,13 @@
 .asBox .row{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}`;
   document.head.appendChild(css);
   const st = document.createElement('button'); st.id = 'asSt'; st.type = 'button';
-  const bar0 = document.querySelector('.status'); if (bar0) bar0.appendChild(st);
+  const bar0 = document.querySelector('.status'); if (bar0) { const g = document.getElementById('tOpt'); if (g && g.parentNode === bar0) bar0.insertBefore(st, g); else bar0.appendChild(st); }
   st.onclick = () => openPanel();
   function where() { return dirH ? (dirOK ? `이 브라우저 + 폴더 '${dname()}'` : `이 브라우저 (폴더 '${dname()}' 권한 필요)`) : '이 브라우저'; }
   function status(msg) {
     st.classList.toggle('bad', !!msg || (dirH && !dirOK));
-    st.textContent = msg ? `자동저장 ${msg}` : lastT ? `자동저장 ${fmtT(lastT)} · ${where()}` : `자동저장 5분마다 · ${where()}`;
-    st.title = `자동저장: 도면이 바뀌면 5분마다 저장합니다.\n저장 위치: ${lastMeta && lastMeta.folder ? '이 브라우저 안 + 내 PC 폴더 ' + lastMeta.folder : dirH ? '이 브라우저 안 + 내 PC 폴더 \'' + dname() + '\' / ' + fileName() : '이 브라우저 안 (cowsdelete.com 사이트 데이터)'}\n누르면 저장 위치·복구 목록을 봅니다.`;
+    st.textContent = msg ? `자동저장 ${msg}` : lastT ? `자동저장 ${fmtT(lastT)} · ${where()}` : `자동저장 ${MIN()}분마다 · ${where()}`;
+    st.title = `자동저장: 도면이 바뀌면 ${MIN()}분마다 저장합니다.\n저장 위치: ${lastMeta && lastMeta.folder ? '이 브라우저 안 + 내 PC 폴더 ' + lastMeta.folder : dirH ? '이 브라우저 안 + 내 PC 폴더 \'' + dname() + '\' / ' + fileName() : '이 브라우저 안 (cowsdelete.com 사이트 데이터)'}\n누르면 저장 위치·복구 목록을 봅니다.`;
   }
 
   /* ---------- 복구 ---------- */
@@ -179,7 +181,7 @@
     const list = await allMeta();
     const box = document.createElement('div'); box.className = 'asBox';
     const brw = /Edg\//.test(navigator.userAgent) ? '엣지' : /Chrome\//.test(navigator.userAgent) ? '크롬' : /Firefox\//.test(navigator.userAgent) ? '파이어폭스' : /Safari\//.test(navigator.userAgent) ? '사파리' : '브라우저';
-    box.innerHTML = `<div>도면이 바뀌면 <b>5분마다</b> 자동으로 저장합니다. 마지막 자동저장: <b>${lastT ? esc(fmtT(lastT)) : '아직 없음'}</b>${pending() ? ' <span class="dim">(그 뒤 바뀐 내용 있음 — 5분 안에 저장)</span>' : ''}</div>
+    box.innerHTML = `<div>도면이 바뀌면 <b>${MIN()}분마다</b> 자동으로 저장합니다. 마지막 자동저장: <b>${lastT ? esc(fmtT(lastT)) : '아직 없음'}</b>${pending() ? ' <span class="dim">(그 뒤 바뀐 내용 있음 — ${MIN()}분 안에 저장)</span>' : ''}</div>
 <h4>어디에 저장되나요</h4>
 <div class="loc">① <b>이 브라우저 안</b> — ${esc(brw)}의 cowsdelete.com 사이트 데이터 (IndexedDB <code>muccacad-autosave</code>)<br><span class="dim">이 PC·이 ${esc(brw)}에서만 복구됩니다. 시크릿 창이거나, 인터넷 사용 기록의 '쿠키 및 사이트 데이터'를 지우면 함께 지워집니다. 최근 작업 ${KEEP}개까지 남습니다.</span></div>
 <div class="loc" id="asDir"></div>
@@ -189,7 +191,7 @@
     const drawDir = () => {
       dirBox.textContent = '';
       if (!CAN_DIR) { dirBox.innerHTML = `② <b>내 PC 폴더</b> — <span class="dim">이 브라우저는 폴더 저장을 지원하지 않습니다 (크롬·엣지에서 됩니다). 대신 아래 [파일로 받기]로 내려받을 수 있습니다.</span>`; return; }
-      if (!dirH) { dirBox.innerHTML = `② <b>내 PC 폴더</b> (선택) — 지금은 꺼져 있습니다.<br><span class="dim">폴더를 고르면 그 폴더 안 「도면이름_자동저장.json」 파일 하나를 5분마다 덮어써서 같이 저장합니다. 이 파일은 무카 CAD [열기]로 열 수 있습니다.</span>`;
+      if (!dirH) { dirBox.innerHTML = `② <b>내 PC 폴더</b> (선택) — 지금은 꺼져 있습니다.<br><span class="dim">폴더를 고르면 그 폴더 안 「도면이름_자동저장.json」 파일 하나를 ${MIN()}분마다 덮어써서 같이 저장합니다. 이 파일은 무카 CAD [열기]로 열 수 있습니다.</span>`;
         const r = document.createElement('div'); r.className = 'row'; r.append(btn('폴더 고르기', 'primary', pickDir)); dirBox.append(r); return; }
       dirBox.innerHTML = `② <b>내 PC 폴더 '${esc(dname())}'</b> 안 <code>${esc(fileName())}</code> ${dirOK ? '<span style="color:#30d158">● 저장 중</span>' : '<span style="color:#ff9f0a">● 권한 필요</span>'}<br><span class="dim">브라우저 보안 때문에 폴더 이름만 보이고 전체 경로(C:\\…)는 보이지 않습니다. 새로고침하면 브라우저가 권한을 다시 물을 수 있어 [권한 허용]을 한 번 눌러 주세요.</span>`;
       const r = document.createElement('div'); r.className = 'row';
@@ -205,7 +207,7 @@
     const tbl = document.createElement('div'); box.append(tbl);
     const drawList = async () => {
       const L = await allMeta(); tbl.textContent = '';
-      if (!L.length) { tbl.innerHTML = '<div class="dim">아직 자동저장된 도면이 없습니다. 도형을 그리면 5분 안에 저장됩니다.</div>'; return; }
+      if (!L.length) { tbl.innerHTML = `<div class="dim">아직 자동저장된 도면이 없습니다. 도형을 그리면 ${MIN()}분 안에 저장됩니다.</div>`; return; }
       const t = document.createElement('table');
       for (const m of L) { const tr = document.createElement('tr');
         tr.innerHTML = `<td>${esc(fmtT(m.t))}${m.sid === SID ? ' <span class="dim">(지금 창)</span>' : ''}</td><td>${m.name ? '「' + esc(m.name) + '」' : '<span class="dim">이름 없음</span>'}</td><td>객체 ${m.n}개 · ${fmtB(m.size)}${m.saved ? ' <span class="dim">· 파일로 저장함</span>' : ''}${m.folder ? '<br><span class="dim">+ 폴더 ' + esc(m.folder) + '</span>' : ''}</td>`;
@@ -236,5 +238,5 @@
   let tries = 0; const wait = setInterval(() => { tries++; if (tries > 600) return clearInterval(wait);
     if (document.querySelector('.cl-gate') || !document.getElementById('view')) return; clearInterval(wait);
     setTimeout(() => offer().catch(() => { }), 600); }, 500);
-  window.MUCCA_AUTOSAVE = { save: () => save('api'), markSaved, open: openPanel, list: allMeta, pending, sid: SID, _offer: offer };
+  window.MUCCA_AUTOSAVE = { save: () => save('api'), markSaved, open: openPanel, refresh: () => { try { status(); } catch (_) { } }, list: allMeta, pending, sid: SID, _offer: offer };
 })();
