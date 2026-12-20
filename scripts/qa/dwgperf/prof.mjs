@@ -1,0 +1,21 @@
+import { chromium } from '/opt/node-tools/node_modules/playwright/index.mjs';
+const IN=process.argv[2], BASE=process.argv[3]||'http://localhost:8765/cad/?dev=1&new=1';
+const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:1400,height:850}});
+await ctx.route(/supabase\.co|coupang|googlesyndication|fonts\.g|youtube|ytimg|127\.0\.0\.1:17337/,r=>r.abort());
+await ctx.addInitScript(()=>{try{sessionStorage.setItem('muccacad.news.seen','1')}catch(_){}
+  window.__T=[];const mark=n=>window.__T.push([n,Math.round(performance.now())]);window.__mark=mark;
+  const w=setInterval(()=>{if(window.MuccaDWG&&window.importDXF&&window.zoomExtents&&window.render&&!window.__wr){window.__wr=1;clearInterval(w);
+    const D=window.MuccaDWG,o=D.toDxf.bind(D);D.toDxf=async(...a)=>{mark('toDxf>');const r=await o(...a);mark('toDxf<');return r};
+    const oi=window.importDXF;window.importDXF=function(...a){mark('importDXF>');const r=oi.apply(this,a);mark('importDXF<');return r};
+    const oz=window.zoomExtents;window.zoomExtents=function(...a){mark('zoom>');const r=oz.apply(this,a);mark('zoom<');return r};
+    const or=window.render;window.render=function(...a){const t=performance.now();const r=or.apply(this,a);const d=performance.now()-t;if(d>200)window.__T.push(['render',Math.round(t),Math.round(d)]);return r};
+  }},20)});
+const pg=await ctx.newPage();pg.on('pageerror',e=>console.log('ERR',String(e)));
+await pg.goto(BASE);await pg.waitForTimeout(4000);
+await pg.evaluate(()=>window.__mark('start'));await pg.setInputFiles('#fileIn',IN);
+await pg.waitForFunction(()=>/도형 \d+개 가져옴/.test(histEl.textContent),null,{timeout:900000,polling:500});
+await pg.waitForTimeout(3000);
+const T=await pg.evaluate(()=>window.__T);const s=T.find(x=>x[0]==='start')[1];
+for(const x of T)console.log(x[0].padEnd(12),((x[1]-s)/1000).toFixed(2)+'s',x[2]?('dur '+x[2]+'ms'):'');
+console.log('engine',await pg.evaluate(()=>MuccaDWG.lastEngine),'n',await pg.evaluate(()=>doc.entities.length));
+await b.close();

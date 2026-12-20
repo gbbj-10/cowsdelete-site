@@ -1,0 +1,15 @@
+--- a/src/io/dxf/writer/mod.rs
++++ b/src/io/dxf/writer/mod.rs
+@@ -259,6 +259,12 @@
+     }
+ 
+     /// Write DXF content to a stream writer
++    /// Mucca CAD (MPL-2.0 수정): 다른 스트림 작성기(무카 압축 형식)로 같은 DXF 내용을 씀
++    pub fn write_with_stream<W: DxfStreamWriter>(&self, stream: &mut W) -> Result<()> {
++        let v = self.output_version();
++        self.write_dxf(stream, v)
++    }
++
+     fn write_dxf<W: DxfStreamWriter>(
+         &self,
+         writer: &mut W,

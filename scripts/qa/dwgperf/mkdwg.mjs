@@ -1,0 +1,15 @@
+import { chromium } from '/opt/node-tools/node_modules/playwright/index.mjs';
+import fs from 'fs';
+const IN=process.argv[2], OUT=process.argv[3];
+const b=await chromium.launch({args:['--js-flags=--max-old-space-size=6000']});const ctx=await b.newContext({viewport:{width:1400,height:850}});
+await ctx.route(/supabase\.co|coupang|googlesyndication|fonts\.g|youtube|ytimg|127\.0\.0\.1:17337/,r=>r.abort());
+await ctx.addInitScript(()=>{try{sessionStorage.setItem('muccacad.news.seen','1')}catch(_){}});
+const pg=await ctx.newPage();pg.on('pageerror',e=>console.log('ERR',String(e)));
+await pg.goto('http://localhost:8765/cad/?dev=1&new=1');await pg.waitForTimeout(4000);
+const t0=Date.now();await pg.setInputFiles('#fileIn',IN);
+await pg.waitForFunction(()=>/도형 \d+개 가져옴/.test(histEl.textContent),null,{timeout:600000});
+console.log('dxf open s',(Date.now()-t0)/1000, await pg.evaluate(()=>doc.entities.length));
+const t1=Date.now();
+const b64=await pg.evaluate(async()=>{const bytes=await MuccaDWG.fromDxf(exportDXF({ellipse:true}),'AC1027');let s='';const u=new Uint8Array(bytes);for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)});
+fs.writeFileSync(OUT,Buffer.from(b64,'base64'));console.log('dwg write s',(Date.now()-t1)/1000,'MB',fs.statSync(OUT).size/1048576);
+await b.close();
