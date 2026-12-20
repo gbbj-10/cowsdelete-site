@@ -271,7 +271,7 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:
 <body>
 <div class="app" id="app">
   <div class="top">
-    <div class="brand"><img class="brandlogo" src="../assets/mucca-logo.png" srcset="../assets/mucca-logo.png 1x, ../assets/mucca-logo@2x.png 2x" width="26" height="26" alt="">무카 CAD <small>베타 v1.10.55</small></div>
+    <div class="brand"><img class="brandlogo" src="../assets/mucca-logo.png" srcset="../assets/mucca-logo.png 1x, ../assets/mucca-logo@2x.png 2x" width="26" height="26" alt="">무카 CAD <small>베타 v1.10.56</small></div>
     <button class="tbtn" id="bNew" title="새 도면">새 도면</button>
     <label class="tbtn" title="도면(JSON·DXF) 열기 · 그리기 명령(JSON 배열)은 그리는 과정으로 재생">열기<input type="file" id="fileIn" accept=".json,.dxf,.txt,.dwg,.pdf,.png,.jpg,.jpeg" hidden></label>
     <button class="tbtn" id="bSave" title="JSON 저장">저장</button>
@@ -759,13 +759,19 @@ function render(){
   /* 도면 전체가 화면 안이면(방금 전체 보기 등) 범위 검사 생략 */
   if(CV&&_fullBB&&_fullBB.v===geomVer&&_fullBB.d===doc&&_fullBB.b){const b=_fullBB.b;if(b.minX>=CV[0]&&b.maxX<=CV[2]&&b.minY>=CV[1]&&b.maxY<=CV[3])CV=null}
   layerMapOn();
+  /* v1.10.56 (12-20 큰 DWG 속도 B): 큰 도면에서 화면에 1픽셀도 안 되는 도형(블록 삽입 포함)은 펼치거나 긋지 않고 점 하나로 —
+     AutoCAD 처럼 멀리서 보면 점으로 보임. 확대하면 원래대로. window.__noLod=1 이면 끔(비교 시험용) */
+  const LOD=BIG&&!window.__noLod?(window.__lodPx||1.0):0,DOTS=LOD?new Map():null;
   try{let lc=null,lw=-1,la=-1,ld=null,open=false;const flush=()=>{if(open){c.stroke();open=false}};
-  for(const e0 of visibleEnts()){if(CV&&!inView(e0,CV))continue;const parts=e0.type==='insert'?flatInsert(e0):[e0],al=lockedL.has(e0.layer)?.45:1;for(const e of parts){if(CV&&parts.length>1&&!inView(e,CV))continue;const col=colorOf(e),w=flags.lwt?Math.max(1,lwOf(e)*4):1.25,d=dashOf(e),dk=d.length?d.join(','):'';
+  for(const e0 of visibleEnts()){if(CV&&!inView(e0,CV))continue;
+    if(LOD){const b=boxOf(e0);if(b&&(b[2]-b[0])*view.s<LOD&&(b[3]-b[1])*view.s<LOD){const k=colorOf(e0)+'|'+(lockedL.has(e0.layer)?.45:1);let a=DOTS.get(k);if(!a)DOTS.set(k,a=[]);a.push((b[0]+b[2])/2,(b[1]+b[3])/2);continue}}const parts=e0.type==='insert'?flatInsert(e0):[e0],al=lockedL.has(e0.layer)?.45:1;for(const e of parts){if(CV&&parts.length>1&&!inView(e,CV))continue;const col=colorOf(e),w=flags.lwt?Math.max(1,lwOf(e)*4):1.25,d=dashOf(e),dk=d.length?d.join(','):'';
     if(!BIG||window.__noBatch){c.strokeStyle=col;c.fillStyle=col;c.lineWidth=w;c.globalAlpha=al;c.setLineDash(d);entDraw=true;try{strokeEnt(c,e)}finally{entDraw=false}continue}
     if(col!==lc||w!==lw||al!==la||dk!==ld){flush();if(col!==lc){c.strokeStyle=col;c.fillStyle=col;lc=col}if(w!==lw){c.lineWidth=w;lw=w}if(al!==la){c.globalAlpha=al;la=al}if(dk!==ld){c.setLineDash(d);ld=dk}}
     if(batchPath(c,e,open)){open=true;continue}
     flush();entDraw=true;try{strokeEnt(c,e)}finally{entDraw=false}if(!RSAFE.has(e.type)){lc=null;lw=-1;la=-1;ld=null}}}
-  flush()}finally{_LM=null}
+  flush();
+  if(DOTS&&DOTS.size){c.setLineDash([]);for(const [k,a] of DOTS){const i=k.lastIndexOf('|');c.fillStyle=k.slice(0,i);c.globalAlpha=+k.slice(i+1);c.beginPath();for(let j=0;j<a.length;j+=2){const q=S({x:a[j],y:a[j+1]});c.rect(Math.floor(q.x),Math.floor(q.y),1,1)}c.fill()}c.globalAlpha=1}
+  }finally{_LM=null}
   c.globalAlpha=1;c.lineWidth=1.3;
   // 커서 아래 객체 강조
   if(hoverEnt&&!sel.has(hoverEnt.id)&&byId(hoverEnt.id)){c.lineWidth=3;const col=colorOf(hoverEnt);c.strokeStyle=col;c.fillStyle=col;c.setLineDash(hoverEnt.type==='dim'?[]:dashOf(hoverEnt));strokeEnt(c,hoverEnt)}
@@ -5194,7 +5200,7 @@ COMMANDS.roughsnap=(c,ctx)=>{const ids=c.ids?resolveIds(c.ids,ctx):doc.entities.
 Object.assign(ALIAS,{RSNAP:'roughsnap',ROUGHSNAP:'roughsnap'});Object.assign(CMD_KO,{roughsnap:'거칠기 기호 붙이기'});Object.assign(CMD_WORD,{roughsnap:['ROUGHSNAP','거칠기 붙이기']});
 TOOLS.roughsnap=()=>{const ids=[...sel].filter(id=>{const e=byId(id);return e&&e.type==='dim'&&e.kind==='rough'});const r=runBatch({cmd:'roughsnap',ids:ids.length?ids:undefined});if(r.ok)log(`거칠기 기호 ${r.results[0].count||0}개를 가까운 선 위로 붙였습니다`,'ok');return null};
 /* ================= v1.6.2 확장 50: 정보·라이선스 창 (베타 배포 준비) — 글꼴 라이선스(SIL OFL 1.1) 고지 · 상표 비제휴 고지 · 베타 면책 ================= */
-const APP_VER='v1.10.55';
+const APP_VER='v1.10.56';
 /* 상단 이름표 버전도 APP_VER 를 따른다 (10-25: v1.9.11 에 멈춰 있었음) */
 try{const _bv=document.querySelector('.brand small');if(_bv)_bv.textContent='베타 '+APP_VER;}catch(_){}
 /* v1.9.11: AI 연결 사용 기록 (세션당 1번) — AI_DLG 연결 창 열기 · AI_ON 연결됨(AI_ON_CC Claude Code · AI_ON_GPT · AI_ON_GEMINI) · AI_ASK 입력칸 요청 · AI_DRAW AI가 그림 */
@@ -6561,7 +6567,7 @@ window.cad=Object.freeze({
   }else{if(!window.__aic||window.__aic.state!=='on')aiSt.textContent='상단 [AI 연결]을 하면 내 Claude로 그릴 수 있습니다.'}
 })();
 </script>
-<script src="../assets/config.js?v=20261219g"></script>
+<script src="../assets/config.js?v=20261220a"></script>
 <script>window.COWS_CONFIG&&(COWS_CONFIG.appVer="aiteam-"+COWS_CONFIG.appVer)</script>
 <!-- v1.10.41 (12-13): 리본 오른쪽 쿠팡 광고 없앰 → 출석 랭킹 1~3위 (ads.js 안 부름) -->
 <script src="../assets/vendor/supabase.js"></script>
