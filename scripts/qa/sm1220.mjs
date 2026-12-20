@@ -3,7 +3,7 @@ import { chromium } from '/opt/node-tools/node_modules/playwright/index.mjs';
 const URL = process.argv[2] || 'http://localhost:8765/cad-lab/?dev=1&new=1';
 const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 2 });
 await ctx.route(/supabase\.co|coupang|googlesyndication|fonts\.g|youtube|ytimg|127\.0\.0\.1:17337|jsdelivr/, r => r.abort());
-await ctx.addInitScript(() => { try { sessionStorage.setItem('muccacad.news.seen', '1'); localStorage.removeItem('muccacad.sm'); localStorage.removeItem('muccacad.smtable'); localStorage.setItem('muccacad.ui', JSON.stringify({})); } catch (_) {} });
+await ctx.addInitScript(() => { try { sessionStorage.setItem('muccacad.news.seen', '1'); localStorage.removeItem('muccacad.sm2'); localStorage.removeItem('muccacad.smtable'); localStorage.setItem('muccacad.ui', JSON.stringify({})); } catch (_) {} });
 const pg = await ctx.newPage(); const errs = []; pg.on('pageerror', e => errs.push(String(e)));
 await pg.goto(URL); await pg.waitForTimeout(4500);
 await pg.evaluate(() => { for (const id of ['mnWrap', 'guWrap']) { const m = document.getElementById(id); m && m.remove(); } document.querySelectorAll('.modal').forEach(m => m.remove()); });
@@ -48,7 +48,7 @@ await pg.evaluate(() => { doc.entities.length = 0; const r = runBatch([{ cmd: 'p
 await pg.fill('#cmdIn', '판금전개'); await pg.keyboard.press('Enter'); await pg.waitForTimeout(600);
 const form = await pg.evaluate(() => { const m = document.querySelector('.modal'); return m ? { title: m.querySelector('header span').textContent, prof: m.querySelector('input').value, info: m.querySelector('.body').textContent } : null; });
 ok('한글 명령으로 양식 열림 + 옆모습 채움', form && /판금 전개/.test(form.title) && form.prof === '50 90 30', form && form.prof);
-ok('양식에 전개 길이 미리 보임', form && /76\.18/.test(form.info));
+ok('양식에 전개 길이 미리 보임 (기본 K 0.43 → 76.49)', form && /76\.49/.test(form.info));
 await pg.evaluate(() => { const b = [...document.querySelectorAll('.modal .foot button')].find(x => /전개도 그리기/.test(x.textContent)); b.click(); });
 const pr = await pg.evaluate(() => promptEl.textContent);
 ok('위치 묻기', /놓을 위치/.test(pr), pr);
@@ -58,8 +58,8 @@ const res = await pg.evaluate(() => {
   const xs = cut[0] ? cut[0].pts.map(p => p.x) : [];
   return { cut: cut.length, bend: bend.length, w: Math.max(...xs) - Math.min(...xs), bx: bend[0] && bend[0].a.x, lt: (layerOf('BEND') || {}).lt, tool: !!tool, txt: doc.entities.filter(e => e.type === 'text').map(e => e.s).join(' | ') };
 });
-ok('CUT 외형 1 · BEND 1 · 길이 76.178', res.cut === 1 && res.bend === 1 && near(res.w, 76.178), JSON.stringify(res).slice(0, 160));
-ok('절곡선 위치 200+48.089, 점선 도면층', near(res.bx, 248.089) && res.lt && res.lt !== 'continuous', `${res.bx} ${res.lt}`);
+ok('CUT 외형 1 · BEND 1 · 길이 76.493 (K 0.43)', res.cut === 1 && res.bend === 1 && near(res.w, 76.4925), JSON.stringify(res).slice(0, 160));
+ok('절곡선 위치 200+48.246, 점선 도면층', near(res.bx, 248.246) && res.lt && res.lt !== 'continuous', `${res.bx} ${res.lt}`);
 ok('명령 끝남 · 글자에 방향', !res.tool && /1 위 90°/.test(res.txt));
 await pg.evaluate(() => zoomExtents && zoomExtents()); await pg.waitForTimeout(300);
 await pg.screenshot({ path: '/home/claude/out/mb01/sm_ui.png' });
@@ -68,7 +68,7 @@ const undo = await pg.evaluate(() => { const n = doc.entities.length; undo(); re
 ok('Ctrl+Z 한 번에 전개도 지움', undo[1] === 1, undo.join('→'));
 // AI 명령
 const ai = await pg.evaluate(() => { const r = runBatch([{ cmd: 'sheetmetal', profile: [40, 90, 25, -90, 30], t: 2, r: 2, w: 60, at: [0, -200] }]); return r.ok ? r.results[0] : r.errors; });
-ok('AI 명령 sheetmetal', ai && near(ai.flat, 87.357) && ai.bends.length === 2 && ai.bends[1].dir === '아래', JSON.stringify(ai).slice(0, 120));
+ok('AI 명령 sheetmetal', ai && near(ai.flat, 87.985) && ai.bends.length === 2 && ai.bends[1].dir === '아래', JSON.stringify(ai).slice(0, 120));
 // 영문 명령
 await pg.evaluate(() => { sel.clear(); }); await pg.fill('#cmdIn', 'SM'); await pg.keyboard.press('Enter'); await pg.waitForTimeout(500);
 const en = await pg.evaluate(() => !!document.querySelector('.modal') && tool && tool.name);

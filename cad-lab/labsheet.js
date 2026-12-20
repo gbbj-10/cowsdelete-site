@@ -1,19 +1,19 @@
 /* 무카 CAD [테스트 서버] 판금 전개 (명령 SM · 판금전개) — 2026-12-20, 5화 판금 자동화 1단계
    유튜브 댓글(기계 설계): 고객 도면 → 오토캐드로 다시 그림 → 치수 지움 → 연신율 적용 → 레이저 가공(렌텍 CAM)
    이 명령: 옆모습(꺾인 선 하나) + 두께·안쪽 R·K계수·폭 → 전개도(CUT) + 절곡선(BEND, 점선) + 접는 방향·각도 + 절곡표 + 전개 길이
-   - 연신율 기본 = K계수 0.33 (조미료님 결정 12-20). 회사 공제표(두께·R·각도 → 공제값)를 붙여 넣으면 그 값이 K계수보다 먼저 (이 브라우저에만 저장)
+   - 연신율 기본 = K계수 0.43 (조미료님 결정 12-20 밤, 처음 0.33). 회사 공제표(두께·R·각도 → 공제값)를 붙여 넣으면 그 값이 K계수보다 먼저 (이 브라우저에만 저장)
    - 옆모습 치수 기준: 바깥(기본) · 안쪽 · 두께 가운데 — 꺾인 곳마다 그 기준의 날카로운 꼭짓점까지 잰 길이로 봄
    - 계산: BA = θ·(R + K·t) · 셋백 SB = (R+t)·tan(θ/2) [바깥] / R·tan(θ/2) [안쪽] / (R+t/2)·tan(θ/2) [가운데] · 공제 BD = 2·SB − BA
           전개 길이 = Σ 변 길이 − Σ BD · 절곡선 위치(왼쪽 끝부터) = 그 꺾임까지 변 길이 합 − 앞 꺾임 BD 합 − 자기 BD/2
           180°(헴)은 tan 이 무한대라 SB = R+t [바깥] / R [안쪽] / R+t/2 [가운데]
    - 방향: 옆모습을 왼쪽 끝에서 따라갈 때 왼쪽으로 꺾이면(반시계) '위', 오른쪽(시계)이면 '아래'
-   AI(mucca_draw): {"cmd":"sheetmetal","profile":[50,90,30],"t":2,"r":2,"k":0.33,"w":100,"ref":"out","at":[0,0]}
+   AI(mucca_draw): {"cmd":"sheetmetal","profile":[50,90,30],"t":2,"r":2,"k":0.43,"w":100,"ref":"out","at":[0,0]}
    사용: window.MUCCASM.calc(spec) · .parse("50 90 30 -90 20") · .fromEntities(ents) · .draw(spec,[x,y]) · .open(spec) */
 (function () {
   'use strict';
   if (typeof TOOLS !== 'object' || typeof COMMANDS !== 'object') return;
-  const LS = 'muccacad.sm', LST = 'muccacad.smtable';
-  const D = { profile: '50 90 30', t: 2, r: 2, k: 0.33, w: 100, ref: 'out' };
+  const LS = 'muccacad.sm2', LST = 'muccacad.smtable';
+  const D = { profile: '50 90 30', t: 2, r: 2, k: 0.43, w: 100, ref: 'out' };
   try { const s = JSON.parse(localStorage.getItem(LS) || 'null'); if (s && typeof s === 'object') for (const k of Object.keys(D)) if (s[k] != null) D[k] = s[k]; } catch (_) { }
   const save = () => { try { localStorage.setItem(LS, JSON.stringify(D)); } catch (_) { } };
   const r3 = x => Math.round(x * 1000) / 1000, f2 = x => (Math.round(x * 100) / 100).toString();
@@ -176,7 +176,7 @@
     pick.style.gridColumn = '2'; pick.style.justifySelf = 'start'; box.append(document.createElement('span'), pick);
     add('두께 t', inp('t', 'decimal'));
     add('안쪽 R', inp('r', 'decimal'));
-    add('K계수', inp('k', 'decimal'), '연신율 — 기본 0.33. 회사 공제표가 있으면 아래에 붙여 넣기');
+    add('K계수', inp('k', 'decimal'), '연신율 — 기본 0.43 (재질·R/t·굽힘 방식에 따라 다름). 회사 공제표가 있으면 아래에 붙여 넣기');
     add('폭 (안쪽으로 들어가는 길이)', inp('w', 'decimal'));
     const ref = document.createElement('select'); ref.innerHTML = Object.entries(REF_KO).map(([k, n]) => `<option value="${k}">${n}</option>`).join(''); ref.value = v.ref; ref.onchange = () => { v.ref = ref.value; refresh(); };
     add('옆모습 치수 기준', ref);
