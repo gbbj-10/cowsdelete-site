@@ -271,7 +271,7 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:
 <body>
 <div class="app" id="app">
   <div class="top">
-    <div class="brand"><img class="brandlogo" src="../assets/mucca-logo.png" srcset="../assets/mucca-logo.png 1x, ../assets/mucca-logo@2x.png 2x" width="26" height="26" alt="">무카 CAD <small>베타 v1.10.57</small></div>
+    <div class="brand"><img class="brandlogo" src="../assets/mucca-logo.png" srcset="../assets/mucca-logo.png 1x, ../assets/mucca-logo@2x.png 2x" width="26" height="26" alt="">무카 CAD <small>베타 v1.10.58</small></div>
     <button class="tbtn" id="bNew" title="새 도면">새 도면</button>
     <label class="tbtn" title="도면(JSON·DXF) 열기 · 그리기 명령(JSON 배열)은 그리는 과정으로 재생">열기<input type="file" id="fileIn" accept=".json,.dxf,.txt,.dwg,.pdf,.png,.jpg,.jpeg" hidden></label>
     <button class="tbtn" id="bSave" title="JSON 저장">저장</button>
@@ -1873,7 +1873,7 @@ async function openSpecial(f){
         else if(p.st==='build')G.set(52+10*q,'도면 짜 맞추는 중',52+10*Math.min(1,q+.1));
         else if(p.st==='dxf')G.set(62+13*q,'무카 CAD 형식으로 바꾸는 중',62+13*Math.min(1,q+.1));
         else if(p.st==='send')G.set(75,'넘겨받는 중',79)});
-      log(`DWG(AutoCAD ${MuccaDWG.NAMES[r.ver]||r.ver} 형식) 변환 완료 (${((performance.now()-t0)/1000).toFixed(1)}초) — 가져오는 중…`,'ok');
+      log(r.cached?`DWG(AutoCAD ${MuccaDWG.NAMES[r.ver]||r.ver} 형식) — 이 브라우저에서 전에 연 같은 파일이라 변환을 건너뛰었습니다 — 가져오는 중…`:`DWG(AutoCAD ${MuccaDWG.NAMES[r.ver]||r.ver} 형식) 변환 완료 (${((performance.now()-t0)/1000).toFixed(1)}초) — 가져오는 중…`,'ok');
       stage('IMPORT');window.__muccaSrcName=f.name;const df=r.mdc?{name:f.name.replace(/\.dwg$/i,'.dxf'),size:r.mdc.byteLength,_mdc:r.mdc}:{name:f.name.replace(/\.dwg$/i,'.dxf'),size:r.dxf.size!=null?r.dxf.size:r.dxf.length,_txt:r.dxf};r.dxf=null;r.mdc=null;   /* v1.10.57: 압축 형식(테스트 서버) */   /* v1.10.23: 큰 DWG — 변환 결과를 File 로 다시 감싸지 않고 넘기고 참조를 바로 놓음 */
       try{await openFile(df,G)}finally{window.__muccaSrcName=null;df._txt=null}
       if(first)log((MuccaDWG.lastEngine==='acadrust'?'DWG 변환: 오픈소스 acadrust(MPL-2.0) 사용.':'DWG 변환: 오픈소스 acad-ts(MIT) 사용.')+' 다중 지시선·표·3D 객체 등 일부는 빠질 수 있습니다. (오픈소스 고지: cowsdelete.com/oss/)','');
@@ -1913,7 +1913,7 @@ async function openFile(f,G){if(!G&&await openSpecial(f))return;
   const fmb=(f.size||0)/1048576,FMB=fmb<30?'M30':fmb<100?'M100':fmb<300?'M300':'M999',TOOBIG=`${nm}: 파일이 너무 커서(${fmb.toFixed(0)}MB) 브라우저 메모리 안에서 읽지 못했습니다. AutoCAD에서 PURGE(소거)로 줄이거나, 필요한 부분만 WBLOCK(블록 쓰기)으로 나눠 저장해서 여세요.`;
   const tooBig=()=>{if(G)G.done(false,'파일이 너무 큽니다 — PURGE·WBLOCK 로 나눠 여세요','도면을 열지 못했습니다');log(TOOBIG,'err');window.__muccaEvt&&window.__muccaEvt('unknown_cmd',{cmd:'FILE_TOOBIG_'+FMB})};
   let txt,pre=null;
-  if(f._mdc){try{pre=MuccaDWG.decodeMdc(f._mdc)}catch(err){tooBig();return}finally{f._mdc=null}}   /* v1.10.57: DWG 압축 형식 → 글자 해석 없이 바로 */
+  if(f._mdc){try{pre=MuccaDWG.decodeMdc(f._mdc)}catch(err){f._mdc=null;try{MuccaDWG.fastOff&&MuccaDWG.fastOff();MuccaDWG.cacheClear&&MuccaDWG.cacheClear()}catch(_){}window.__muccaEvt&&window.__muccaEvt('unknown_cmd',{cmd:'DWG_MDC_DECODE_FAIL'});if(G)G.done(false,'다시 [열기] 하면 예전 방식으로 엽니다','도면을 열지 못했습니다');log(`${nm}: 새 변환 형식을 읽지 못했습니다 (${String(err&&err.message||err).slice(0,60)}). 같은 파일을 다시 열면 예전 방식으로 엽니다.`,'err');return}finally{f._mdc=null}}   /* v1.10.57: DWG 압축 형식 → 글자 해석 없이 바로 */
   else if(f.size>450*1048576){tooBig();return}   /* v1.10.23: 브라우저 글자 한계(약 5억 자)에 가까운 파일은 읽기 전에 안내 */
   if(!pre)try{let buf=f._txt;f._txt=null;   /* DWG 에서 넘어오면 변환 결과(글자 또는 바이트)를 그대로 — 파일로 다시 감싸지 않아 메모리 절반 */
     if(typeof buf==='string')txt=buf;
@@ -5201,7 +5201,7 @@ COMMANDS.roughsnap=(c,ctx)=>{const ids=c.ids?resolveIds(c.ids,ctx):doc.entities.
 Object.assign(ALIAS,{RSNAP:'roughsnap',ROUGHSNAP:'roughsnap'});Object.assign(CMD_KO,{roughsnap:'거칠기 기호 붙이기'});Object.assign(CMD_WORD,{roughsnap:['ROUGHSNAP','거칠기 붙이기']});
 TOOLS.roughsnap=()=>{const ids=[...sel].filter(id=>{const e=byId(id);return e&&e.type==='dim'&&e.kind==='rough'});const r=runBatch({cmd:'roughsnap',ids:ids.length?ids:undefined});if(r.ok)log(`거칠기 기호 ${r.results[0].count||0}개를 가까운 선 위로 붙였습니다`,'ok');return null};
 /* ================= v1.6.2 확장 50: 정보·라이선스 창 (베타 배포 준비) — 글꼴 라이선스(SIL OFL 1.1) 고지 · 상표 비제휴 고지 · 베타 면책 ================= */
-const APP_VER='v1.10.57';
+const APP_VER='v1.10.58';
 /* 상단 이름표 버전도 APP_VER 를 따른다 (10-25: v1.9.11 에 멈춰 있었음) */
 try{const _bv=document.querySelector('.brand small');if(_bv)_bv.textContent='베타 '+APP_VER;}catch(_){}
 /* v1.9.11: AI 연결 사용 기록 (세션당 1번) — AI_DLG 연결 창 열기 · AI_ON 연결됨(AI_ON_CC Claude Code · AI_ON_GPT · AI_ON_GEMINI) · AI_ASK 입력칸 요청 · AI_DRAW AI가 그림 */
@@ -6568,7 +6568,7 @@ window.cad=Object.freeze({
   }else{if(!window.__aic||window.__aic.state!=='on')aiSt.textContent='상단 [AI 연결]을 하면 내 Claude로 그릴 수 있습니다.'}
 })();
 </script>
-<script src="../assets/config.js?v=20261220b"></script>
+<script src="../assets/config.js?v=20261220c"></script>
 <script>window.COWS_CONFIG&&(COWS_CONFIG.appVer="aiteam-"+COWS_CONFIG.appVer)</script>
 <!-- v1.10.41 (12-13): 리본 오른쪽 쿠팡 광고 없앰 → 출석 랭킹 1~3위 (ads.js 안 부름) -->
 <script src="../assets/vendor/supabase.js"></script>
@@ -6595,7 +6595,7 @@ window.cad=Object.freeze({
 <script src="../cad/airef.js?v=5"></script>
 <script src="../cad/dwg.js?v=11"></script>
 <!-- v1.10.8 (11-03): DWG 열기 새 변환기(acadrust · MPL-2.0 · wasm, 실패하면 acad-ts) · 3D 5면 자가검사 · 3D 정답 비교 시험 -->
-<script src="labdwgrs.js?v=5"></script>
+<script src="labdwgrs.js?v=6"></script>
 <script src="labcheck3d.js?v=6"></script>
 <!-- v1.10.9 (11-03 저녁): 오토캐드 명령 24개(cadcraft 대조) · 판정 AI · 외부 CAD 가져오기(cadmpeg · Apache-2.0 · wasm) -->
 <script src="labcmds.js?v=1"></script>

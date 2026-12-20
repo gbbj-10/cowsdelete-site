@@ -6,7 +6,7 @@
 let W = null, WF = null;
 async function load(fast) {
   if (fast ? WF : W) return fast ? WF : W;
-  const url = new URL(fast ? 'vendor/mucca_dwg-0.6.8-mdc.wasm?v=1' : 'vendor/mucca_dwg-0.6.8.wasm?v=2', self.location.href).href;
+  const url = new URL(fast ? '../cad/vendor/mucca_dwg-0.6.8-mdc.wasm?v=1' : 'vendor/mucca_dwg-0.6.8.wasm?v=2', self.location.href).href;
   let r;
   try { r = await WebAssembly.instantiateStreaming(fetch(url), {}); }
   catch (_) { const b = await (await fetch(url)).arrayBuffer(); r = await WebAssembly.instantiate(b, {}); }

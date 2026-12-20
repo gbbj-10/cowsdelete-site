@@ -11,8 +11,26 @@
   const orig = D.toDxf.bind(D), origCancel = D.cancel.bind(D);
   let cur = null, rsUsed = false;
   const engine = () => { try { return localStorage.getItem('mucca.dwgEngine') || window.__dwgEngine || 'auto'; } catch (_) { return window.__dwgEngine || 'auto'; } };
-  /* v1.10.57 (12-20, 테스트 서버 먼저): 압축 형식(MDC1)으로 받기 — 테스트 서버(/cad-lab/)에서만, 본체는 localStorage 'mucca.dwgFast'='1' 일 때만 */
-  const fast = () => { try { if (localStorage.getItem('mucca.dwgFast') === '0') return false; if (localStorage.getItem('mucca.dwgFast') === '1') return true; } catch (_) {} return /\/cad-lab\//.test(location.pathname) || !!window.__dwgFast; };
+  /* v1.10.58 (12-20 조미료님 "본서버로 넘겨주고 버그는 고쳐 나가자"): 압축 형식(MDC1)이 기본. 끄기 localStorage 'mucca.dwgFast'='0'
+     압축 형식이 실패하면 예전 글자 DXF 방식 → 그래도 안 되면 acad-ts 순서로 다시 엶 */
+  let fastFail = false;
+  const fast = () => { if (fastFail) return false; try { if (localStorage.getItem('mucca.dwgFast') === '0') return false; } catch (_) {} return window.__dwgFast !== false; };
+  /* ---- C. 같은 DWG 다시 열기 즉시 (12-20): 한 번 연 DWG 의 압축 형식을 이 브라우저(IndexedDB)에 보관 → 같은 파일(이름·크기·수정 시각)이면 변환 생략
+     2MB 이상 DWG 만 · 최근 4개 · 합계 600MB 까지 · 저장 공간이 모자라면 오래된 것부터 지움 · 파일은 서버로 가지 않음 */
+  const CDB = 'muccacad-dwgcache', CST = 'mdc', CVER = 'mdc1-0.6.8';
+  const ev = c => { try { window.__muccaEvt && window.__muccaEvt('unknown_cmd', { cmd: c }); } catch (_) {} };
+  const ckey = f => [CVER, f.name || '', f.size || 0, f.lastModified || 0].join('|');
+  function cdb() { return new Promise((ok, no) => { let rq; try { rq = indexedDB.open(CDB, 1); } catch (e) { return no(e); } rq.onupgradeneeded = () => { const db = rq.result; if (!db.objectStoreNames.contains(CST)) db.createObjectStore(CST, { keyPath: 'k' }); }; rq.onsuccess = () => ok(rq.result); rq.onerror = () => no(rq.error); }); }
+  const tx = (db, mode, fn) => new Promise((ok, no) => { const t = db.transaction(CST, mode), st = t.objectStore(CST); let out; try { out = fn(st); } catch (e) { return no(e); } t.oncomplete = () => ok(out && out.result !== undefined ? out.result : out); t.onerror = () => no(t.error); t.onabort = () => no(t.error); });
+  async function cacheGet(f) { if (!fast() || !(f && f.size >= 2 * 1048576)) return null; let db; try { db = await cdb(); const r = await tx(db, 'readonly', st => st.get(ckey(f))); if (!r || !(r.mdc instanceof ArrayBuffer)) return null;
+      tx(db, 'readwrite', st => st.put(Object.assign(r, { at: Date.now() }))).catch(() => {}); return r; } catch (_) { return null; } finally { try { db && setTimeout(() => db.close(), 1000); } catch (_) {} } }
+  async function cachePut(f, r) { if (!(f && f.size >= 2 * 1048576) || !(r && r.mdc instanceof ArrayBuffer)) return; let db; try { db = await cdb();
+      const list = await tx(db, 'readonly', st => st.getAll()); const keep = [], LIM = 600 * 1048576; let tot = r.mdc.byteLength;
+      for (const x of list.filter(x => x.k !== ckey(f)).sort((a, b) => b.at - a.at)) { if (keep.length < 3 && tot + (x.n || 0) <= LIM) { keep.push(x.k); tot += x.n || 0; } }
+      await tx(db, 'readwrite', st => { for (const x of list) if (x.k !== ckey(f) && !keep.includes(x.k)) st.delete(x.k); });
+      await tx(db, 'readwrite', st => st.put({ k: ckey(f), mdc: r.mdc, ver: r.ver, count: r.count, n: r.mdc.byteLength, at: Date.now() })); ev('DWG_CACHE_SAVE');
+    } catch (e) { ev('DWG_CACHE_FAIL_' + (/quota/i.test(String(e && (e.name || e.message))) ? 'QUOTA' : 'OTHER')); } finally { try { db && db.close(); } catch (_) {} } }
+  D.cacheClear = async () => { try { indexedDB.deleteDatabase(CDB); return true; } catch (_) { return false; } };
   /* MDC1 → importDXF 가 쓰는 번호 배열(PC)·값 배열(PV). 글자 DXF 를 줄 단위로 자른 것과 같은 값(숫자는 숫자로, 문자열·핸들은 글자로) */
   D.decodeMdc = function (buf) {
     const H = new Uint32Array(buf, 4, 7), np = H[0], nn = H[1], ns = H[2], nt = H[3], tb = H[4];
@@ -28,11 +46,11 @@
     for (let i = 0; i < np; i++) { const k = kinds[i]; if (k === 1) PV[i] = tab[srefs[si++]]; else if (k === 0) PV[i] = nums[ni++]; else PV[i] = nums[ni++].toString(16).toUpperCase(); }
     return { PC, PV, pre: true };
   };
-  function runRs(file, onProgress) {
+  function runRs(file, onProgress, useFast) {
     return new Promise(async (ok, no) => {
       const buf = await file.arrayBuffer();
       let w; try { w = new Worker(WORKER); } catch (e) { return no(new Error('이 브라우저에서는 새 변환기를 쓸 수 없습니다')); }
-      const mb = file.size / 1048576, expect = (2 + mb * 0.6) * (fast() ? 0.5 : 1), t0 = performance.now();
+      const mb = file.size / 1048576, expect = (2 + mb * 0.6) * (useFast ? 0.5 : 1), t0 = performance.now();
       /* acadrust 는 진행 알림이 없어서 경과 시간으로 막대를 채움 (끝나기 전엔 75% 를 넘지 않음) */
       const tick = setInterval(() => { try { onProgress && onProgress({ st: 'dxf', k: Math.min(0.95, (performance.now() - t0) / 1000 / expect), n: 1 }); } catch (_) {} }, 250);
       const end = () => { clearInterval(tick); try { w.terminate(); } catch (_) {} if (cur && cur.w === w) cur = null; };
@@ -44,7 +62,7 @@
         clearTimeout(lim); end(); d.ok ? ok(d) : no(new Error(d.error || '변환 실패'));
       };
       w.onerror = e => { clearTimeout(lim); end(); no(new Error(e.message || '새 변환기를 불러오지 못했습니다')); };
-      w.postMessage({ op: fast() ? 'mdc' : 'read', data: buf }, [buf]);
+      w.postMessage({ op: useFast ? 'mdc' : 'read', data: buf }, [buf]);
     });
   }
   D.__rs = true;
@@ -53,8 +71,19 @@
     /* v1.10.48: [그래도 열어 보기] 를 누른 경우 — 기존 변환기(acad-ts)로 바로 */
     if (eng === 'ts' || window.__dwgForceTs) { window.__dwgForceTs = false; try { window.__dwgStage && window.__dwgStage('TS'); } catch (_) {} const r = await orig(file, onProgress); r.engine = 'acad-ts'; D.lastEngine = r.engine; return r; }
     const t0 = performance.now();
+    /* C: 같은 파일이면 보관한 압축 형식으로 바로 */
+    const hit = await cacheGet(file);
+    if (hit) { ev('DWG_CACHE_HIT'); try { onProgress && onProgress({ st: 'send', k: 1, n: 1 }); } catch (_) {} D.lastEngine = 'acadrust'; return { ok: true, mdc: hit.mdc, ver: hit.ver, count: hit.count, engine: 'acadrust', cached: true, ms: Math.round(performance.now() - t0) }; }
     try {
-      const r = await runRs(file, onProgress); rsUsed = true;
+      let r;
+      if (fast()) {
+        try { r = await runRs(file, onProgress, true); }
+        catch (e1) { if (e1 && e1.cancel) throw e1; fastFail = true; const m1 = String(e1 && e1.message || e1 || ''); ev('DWG_MDC_FAIL_' + (/memory|메모리|allocat|RangeError|out of bounds/i.test(m1) ? 'MEM' : /오래 걸|time/i.test(m1) ? 'TIME' : /압축 형식이 없|load|fetch|불러오지/i.test(m1) ? 'LOAD' : 'OTHER'));
+          /* 압축 형식 변환이 실패하면 예전 방식(글자 DXF)으로 한 번 더 — 이 화면에서는 다시 압축 형식을 쓰지 않음 */
+          r = await runRs(file, onProgress, false); }
+        if (r && r.mdc) cachePut(file, { mdc: r.mdc.slice(0), ver: r.ver, count: r.count });
+      } else r = await runRs(file, onProgress, false);
+      rsUsed = true;
       r.engine = 'acadrust'; r.ms = Math.round(performance.now() - t0); D.lastEngine = r.engine;
       window.__muccaEvt && window.__muccaEvt('unknown_cmd', { cmd: 'DWG_RS_OK' });
       return r;
@@ -77,4 +106,5 @@
   D.cancel = function () { if (cur) cur.stop(); else origCancel(); };
   D.rsLicense = 'acadrust 0.6.8 (MPL-2.0) · https://github.com/hakanaktt/acadrust';
   D.fastOn = fast;
+  D.fastOff = () => { fastFail = true; };
 })();

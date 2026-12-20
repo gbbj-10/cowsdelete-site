@@ -42,8 +42,7 @@ s=rep(s,"    log('입력: '+t,'me');\n    logLink(","    if(window.LABCMDAI)retu
 s=rep(s,"function routeToAI(t){","function routeToAI(t){if(window.LABCMDAI)return LABCMDAI.route(t,'AI_ROUTE');")
 # 11-03: DWG 새 변환기(labdwgrs)·3D 자가검사(labcheck3d)·아랫면 시점은 v1.10.8 에서 본체로 → 테스트판은 cad-lab/ 의 같은 이름 파일을 씀
 assert s.count('labdwgrs.js') == 1 and s.count('labcheck3d.js') == 1, 'v1.10.8 scripts'
-# 12-20 (v1.10.57): 큰 DWG 압축 형식(MDC1)은 테스트 서버 먼저 — cad-lab/labdwgrs.js·dwgrs-worker.js·vendor/mucca_dwg-0.6.8-mdc.wasm, 캐시 번호만 올림
-s=s.replace('labdwgrs.js?v=3', 'labdwgrs.js?v=5', 1)
+# 12-20 (v1.10.58): 큰 DWG 압축 형식(MDC1)·다시 열기 보관 본체 반영 — cad-lab/labdwgrs.js·dwgrs-worker.js 는 본체 사본(변환기는 ../cad/vendor/)
 # v1.10.9 (11-03 저녁): 명령 24개(labcmds)·판정 AI(labjudge, __aicPost)·외부 CAD(labcadimport)·model3d_add 는 본체로 → 테스트판은 cad-lab/ 의 같은 파일
 assert s.count('labcmds.js') == 1 and s.count('labjudge.js') == 1 and s.count('labcadimport.js') == 1 and '__aicPost=post' in s, 'v1.10.9 scripts'
 # v1.10.10 (11-03 밤): 부품 양식(labpartforms)·AI 단계 카드(labaisteps)·규격 찾기(labspec)·PDF 양식(labpdfform)과 aiEvent 훅은 본체로 → 테스트판은 cad-lab/ 의 같은 파일
