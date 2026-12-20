@@ -31,8 +31,8 @@
     return `<nav class="gchips" aria-label="갤러리">` + [['', '전체']].concat(GALLERIES).map(([s, n]) =>
       `<a href="/board/${s ? '?g=' + s : ''}"${s === cur ? ' aria-current="page"' : ''}>${esc(n)}</a>`).join('') + `</nav>`;
   }
-  function row(p, hot, showG) {
-    return `<li class="prow${hot ? ' hot' : ''}"><span class="pg">${hot ? '<span class="badge">인기</span>' : (showG ? esc(gname(p.gallery)) : '')}</span>` +
+  function row(p, hot, showG, pin) {
+    return `<li class="prow${pin ? ' pin' : hot ? ' hot' : ''}"><span class="pg">${pin ? '<span class="badge pinb">공지</span>' : hot ? '<span class="badge">인기</span>' : (showG ? esc(gname(p.gallery)) : '')}</span>` +
       `<a class="pt" href="${postUrl(p.id)}">${esc(p.title)}${p.comments ? `<span class="cc">[${p.comments}]</span>` : ''}</a>` +
       `<span class="pa">${S.gradeIcon(p.author_grade, 16)}${esc(p.author_nick)}</span><span class="pd">${when(p.created_at)}</span><span class="pl">♥ ${p.likes}</span></li>`;
   }
@@ -65,10 +65,14 @@
     let hq = sb.from('board_posts').select(COLS).eq('status', 'public').gte('likes', HOT_MIN).order('likes', { ascending: false }).order('created_at', { ascending: false }).limit(HOT_MAX);
     let lq = sb.from('board_posts').select(COLS, { count: 'exact' }).eq('status', 'public').order('created_at', { ascending: false }).range((page - 1) * PAGE, page * PAGE - 1);
     if (g) { hq = hq.eq('gallery', g); lq = lq.eq('gallery', g); }
-    const [h, l] = await Promise.all([hq, lq]);
+    /* 12-20: 운영자 [공지] 글은 모든 갤러리 맨 위에 고정 (최근 3개) */
+    const nq = sb.from('board_posts').select(COLS).eq('status', 'public').eq('author_grade', 9).like('title', '[공지]%').order('created_at', { ascending: false }).limit(3);
+    const [h, l, nt] = await Promise.all([hq, lq, nq]);
+    const pins = (nt && nt.data) || [], pinId = new Set(pins.map(p => p.id));
     const ol = document.getElementById('plist');
     ol.querySelector('.empty-b').remove();
-    const hot = h.data || [], rows = l.data || [];
+    const hot = (h.data || []).filter(p => !pinId.has(p.id)), rows = (l.data || []).filter(p => !pinId.has(p.id));
+    ol.insertAdjacentHTML('beforeend', pins.map(p => row(p, false, !g, true)).join(''));
     ol.insertAdjacentHTML('beforeend', hot.map(p => row(p, true, !g)).join(''));
     if (l.error) ol.insertAdjacentHTML('beforeend', `<li class="empty-b">글을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.</li>`);
     else if (!rows.length) ol.insertAdjacentHTML('beforeend', `<li class="empty-b">아직 글이 없습니다. 첫 글을 남겨 주세요.</li>`);

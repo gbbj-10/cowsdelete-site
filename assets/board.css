@@ -69,3 +69,8 @@
   .cmt{grid-template-columns:1fr auto}.cmt .cb{grid-column:1/-1}
   .cform{grid-template-columns:1fr}
 }
+
+/* 12-20 [공지] 고정 */
+.prow.pin{background:rgba(31,122,255,.08)}
+.prow.pin .pt{font-weight:700}
+.badge.pinb{background:#1f7aff;color:#fff}

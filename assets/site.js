@@ -66,4 +66,22 @@
     paint();
     return S;
   })();
+
+  /* 12-20 조미료님: 커뮤니티(블록·도면 공유 · 엔지니어 갤러리 · 요청) 맨 위에 운영자 [공지] 글 고정 줄 */
+  (async function notice() {
+    const tabs = document.querySelector('nav.ctabs'); if (!tabs || !sb) return;
+    try {
+      const { data } = await sb.from('board_posts').select('id,title,created_at').eq('status', 'public').eq('author_grade', 9).like('title', '[공지]%').order('created_at', { ascending: false }).limit(1);
+      const n = data && data[0]; if (!n) return;
+      if (/[?&]id=/.test(location.search) && location.search.includes(n.id)) return;   // 그 공지 글을 보고 있을 때는 숨김
+      const st = document.createElement('style');
+      st.textContent = '.ntcbar{display:flex;align-items:center;gap:10px;margin:-10px 0 18px;padding:10px 14px;border:1px solid rgba(31,122,255,.35);border-radius:10px;background:rgba(31,122,255,.08);text-decoration:none;color:var(--ink)}.ntcbar:hover{background:rgba(31,122,255,.14)}.ntcbar b{flex:none;font-size:12px;color:#fff;background:#1f7aff;border-radius:4px;padding:2px 7px}.ntcbar span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.ntcbar i{flex:none;margin-left:auto;font-style:normal;color:var(--ink-3);font-size:13px}';
+      document.head.appendChild(st);
+      const a = document.createElement('a'); a.className = 'ntcbar'; a.href = '/board/?id=' + encodeURIComponent(n.id);
+      const b = document.createElement('b'); b.textContent = '공지';
+      const t = document.createElement('span'); t.textContent = n.title.replace(/^\[공지\]\s*/, '');
+      const i = document.createElement('i'); i.textContent = '자세히 ›';
+      a.append(b, t, i); tabs.after(a);
+    } catch (_) { }
+  })();
 })();
