@@ -57,4 +57,18 @@ async function page(init) {
   ok('페이지 오류 0 (3)', errs.length === 0, errs.join(' / '));
   await ctx.close();
 }
+{ // 6. 'file.arrayBuffer is not a function' — 옛 브라우저(arrayBuffer 없음)·File 아닌 값
+  const { pg, ctx, errs } = await page(); const rej = [];
+  await pg.exposeFunction('__rej', m => rej.push(m)); await pg.evaluate(() => addEventListener('unhandledrejection', e => window.__rej(String(e.reason && e.reason.message || e.reason))));
+  const r = await pg.evaluate(async () => {
+    const f = new File([new Uint8Array([65, 67, 49, 48, 51, 50])], 'old.dwg'); Object.defineProperty(f, 'arrayBuffer', { value: undefined });
+    const a = await muccaFileBuf(f, 'DWGRS'); let e2 = ''; try { await muccaFileBuf({ name: 'x.dwg', size: 3 }, 'DWGRS'); } catch (e) { e2 = e.message; }
+    await openFile({ name: 'x.dwg', size: 5 }); await new Promise(r => setTimeout(r, 1500));
+    return { n: a.byteLength, e2, ev: __ev.filter(x => /^FILE_|DWG_FAIL/.test(x)), hist: histEl.textContent.slice(-200) }; });
+  ok('옛 브라우저 File → FileReader 로 읽음 + FILE_OLDBLOB_DWGRS', r.n === 6 && r.ev.includes('FILE_OLDBLOB_DWGRS'), JSON.stringify(r.ev));
+  ok('File 아닌 값 → 안내 오류 + FILE_NOTBLOB_DWGRS_OBJECT', /다시 골라/.test(r.e2) && r.ev.some(x => /^FILE_NOTBLOB_DWGRS_OBJECT/.test(x)), r.e2);
+  ok('열기 경로에서 새어 나오는 오류 없음 (unhandledrejection 0) + 실패 안내', rej.length === 0 && /변환 실패|열지 못했/.test(r.hist), rej.join(' / ') + ' | ' + r.hist.slice(-80));
+  ok('페이지 오류 0 (4)', errs.length === 0, errs.join(' / '));
+  await ctx.close();
+}
 console.log(`\n${pass}/${pass + fail}`); await b.close(); process.exit(fail ? 1 : 0);

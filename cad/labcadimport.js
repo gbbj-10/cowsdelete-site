@@ -13,7 +13,7 @@
   let used = false;
   function toStep(file) {
     return new Promise(async (ok, no) => {
-      const buf = await file.arrayBuffer(); let w;
+      let buf; try { buf = await (window.muccaFileBuf ? window.muccaFileBuf(file, 'CADIMP') : file.arrayBuffer()); } catch (e) { return no(e); } let w;   /* v1.10.59 */
       try { w = new Worker(WORKER); } catch (e) { return no(new Error('이 브라우저에서는 변환을 쓸 수 없습니다')); }
       const t = setTimeout(() => { try { w.terminate(); } catch (_) { } no(new Error('시간이 너무 오래 걸립니다')); }, Math.min(600000, 120000 + file.size / 1048576 * 20000));
       w.onmessage = e => { const d = e.data || {}; if (d.progress) return; clearTimeout(t); try { w.terminate(); } catch (_) { } d.ok ? ok(d) : no(new Error(d.error || '변환 실패')); };
@@ -29,7 +29,7 @@
     let stage = 'READ';   /* v1.10.48: 어느 단계에서 실패했는지 (CADIMP_WHY_…) */
     try {
       let step, info = {};
-      if (STEP.test(f.name)) step = new Uint8Array(await f.arrayBuffer());
+      if (STEP.test(f.name)) step = new Uint8Array(await (window.muccaFileBuf ? window.muccaFileBuf(f, 'STEP') : f.arrayBuffer()));
       else { used = true; const r = await toStep(f); step = r.step; info = r.info || {}; }
       if (G) G.set(65, '3D 엔진에 넣는 중', 90);
       stage = 'ENGINE';

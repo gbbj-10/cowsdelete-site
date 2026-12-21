@@ -48,7 +48,7 @@
   };
   function runRs(file, onProgress, useFast) {
     return new Promise(async (ok, no) => {
-      const buf = await file.arrayBuffer();
+      let buf; try { buf = await (window.muccaFileBuf ? window.muccaFileBuf(file, 'DWGRS') : file.arrayBuffer()); } catch (e) { return no(e); }   /* v1.10.59: 실패가 새어 나오지 않게 */
       let w; try { w = new Worker(WORKER); } catch (e) { return no(new Error('이 브라우저에서는 새 변환기를 쓸 수 없습니다')); }
       const mb = file.size / 1048576, expect = (2 + mb * 0.6) * (useFast ? 0.5 : 1), t0 = performance.now();
       /* acadrust 는 진행 알림이 없어서 경과 시간으로 막대를 채움 (끝나기 전엔 75% 를 넘지 않음) */

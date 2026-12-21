@@ -30,7 +30,7 @@
     license: 'acad-ts (MIT) · https://github.com/node-projects/acad-ts — ACadSharp (MIT) 이식',
     get firstTime() { return !used; },
     /* DWG File → { dxf: Blob(DXF 글자), ver: 'AC1032' 등 } · 시간 제한은 파일 크기에 맞춤 (3분 + 1MB 당 15초, 최대 15분) */
-    async toDxf(file, onProgress) { const buf = await file.arrayBuffer(); return run({ op: 'read', data: buf }, [buf], Math.min(900000, 180000 + file.size / 1048576 * 15000), onProgress); },
+    async toDxf(file, onProgress) { const buf = await (window.muccaFileBuf ? window.muccaFileBuf(file, 'DWG') : file.arrayBuffer()); return run({ op: 'read', data: buf }, [buf], Math.min(900000, 180000 + file.size / 1048576 * 15000), onProgress); },
     /* 지금 하는 변환 취소 (도면 열기 게이지의 [취소]) */
     cancel() { if (cur) cur.stop(); },
     /* 무카 CAD DXF 문자열 → DWG Uint8Array (기본 AutoCAD 2013 형식) */
