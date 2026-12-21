@@ -4,7 +4,7 @@
    - 상태 줄 오른쪽 작은 글씨 "자동저장 01:35 · 이 브라우저" → 누르면 저장 위치·최근 목록·복구 창.
    - 다음에 빈 도면으로 열면 "저장하지 않은 도면이 있습니다 [복구]" 줄. 탭을 닫을 때 아직 자동저장 안 된 변경이 있으면 한 번 더 저장 + 브라우저 경고.
    - 명령: 자동저장 · 복구 · AUTOSAVE
-   - 기록(events unknown_cmd): AUTOSAVE_OFFER · AUTOSAVE_RESTORE · AUTOSAVE_PANEL · AUTOSAVE_FOLDER_ON · AUTOSAVE_SKIP_BIG_STR(문자열로 못 바꿀 만큼 큼)·AUTOSAVE_SKIP_BIG_M<MB>(200MB 넘음) · AUTOSAVE_FAIL_<원인>
+   - 기록(events unknown_cmd): AUTOSAVE_OFFER · AUTOSAVE_RESTORE · AUTOSAVE_PANEL · AUTOSAVE_FOLDER_ON · AUTOSAVE_SKIP_BIG_STR(문자열로 못 바꿀 만큼 큼)·AUTOSAVE_SKIP_BIG_M<MB>(200MB 넘음) · AUTOSAVE_FAIL_<원인>(v1.10.59 부터 DOMException 이름·메서드: QUOTA·INVSTATE_TRANSAC·CLONE_PUT …) · AUTOSAVE_REOPEN(닫힌 연결 새로 열어 다시) · AUTOSAVE_FAIL_NOTICE(두 번 이어 실패 → 안내)
    - 12-14 조미료님 "시작할 때 뜨는 축(예제 샤프트) 없애고, 처음 시작할 때 마지막 저장 도면이 뜨게 · 자동저장되고 꺼졌을 때도": 빈 화면으로 시작 → 이 브라우저의 가장 최근 도면(자동저장·파일 저장·클라우드 저장 때 남긴 것)을 바로 열고 윗줄 안내 [새 도면] — 기록 AUTOSAVE_AUTOOPEN · AUTOSAVE_AUTOOPEN_NEW
    - 12-11: 너무 큰 도면은 한 번 눈에 띄는 안내 줄 + 같은 도면은 다시 시도하지 않음(1분마다 큰 변환 막기), 복구 줄 [닫기] 한 작업은 다시 안 띄움 */
 (() => {
@@ -29,7 +29,9 @@
   let dbp = null;
   const db = () => dbp || (dbp = new Promise((res, rej) => { const r = indexedDB.open('muccacad-autosave', 1);
     r.onupgradeneeded = () => { const d = r.result; for (const s of ['meta', 'data', 'cfg']) if (!d.objectStoreNames.contains(s)) d.createObjectStore(s); };
-    r.onsuccess = () => res(r.result); r.onerror = () => { dbp = null; rej(r.error); }; }));
+    /* v1.10.59: 브라우저가 연결을 닫으면(저장 공간 정리·다른 탭 업그레이드) 다음 저장 때 새로 엶 — 'connection is closing' 으로 계속 실패하던 것 */
+    r.onsuccess = () => { const d = r.result; try { d.onclose = () => { dbp = null; }; d.onversionchange = () => { try { d.close(); } catch (_) { } dbp = null; }; } catch (_) { } res(d); };
+    r.onerror = () => { dbp = null; rej(r.error); }; r.onblocked = () => { dbp = null; rej(new Error('blocked')); }; }));
   const tx = async (stores, mode, fn) => { const d = await db(); return new Promise((res, rej) => { const t = d.transaction(stores, mode); let out; Promise.resolve(fn(t)).then(v => out = v);
     t.oncomplete = () => res(out); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error || new Error('abort')); }); };
   const req = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
@@ -67,6 +69,21 @@
     const x = document.createElement('button'); x.className = 'tbtn'; x.textContent = '확인'; x.onclick = () => b.remove(); b.append(x);
     v.appendChild(b);
   }
+  /* v1.10.59: 이 브라우저 저장이 두 번 이어 실패하면 한 번 눈에 띄게 알림 (저장 상태 '실패'만 보이던 것) */
+  let failN = 0, failShown = false;
+  function failed(e) {
+    const c = code(e); evt1('AUTOSAVE_FAIL_' + c); status('실패'); failN++;
+    if (failN < 2 || failShown) return; failShown = true; evt1('AUTOSAVE_FAIL_NOTICE');
+    const why = /QUOTA/.test(c) ? '이 브라우저의 저장 공간이 부족합니다' : '이 브라우저 저장 공간에 쓰지 못했습니다';
+    const msg = `자동저장이 되지 않고 있습니다 — ${why}. [저장 ▾]로 파일(DWG·DXF·JSON) 저장을 해 두세요.`;
+    try { log(msg, 'err'); } catch (_) { }
+    const v = document.getElementById('view'); if (!v || document.getElementById('asBig')) return;
+    const b = document.createElement('div'); b.id = 'asBig'; b.setAttribute('role', 'alert');
+    b.innerHTML = `<span><b>자동저장 실패</b> <span class="d">· ${esc(msg)}</span></span>`;
+    const x = document.createElement('button'); x.className = 'tbtn'; x.textContent = '확인'; x.onclick = () => b.remove(); b.append(x);
+    v.appendChild(b);
+  }
+  const closing = e => /InvalidStateError|TransactionInactiveError/.test(String(e && e.name)) || /closing|closed/i.test(String(e && e.message));
   async function save(why) {
     if (busy || !has()) return false;
     busy = true; const v = ver(), d = doc;
@@ -79,13 +96,14 @@
         try { const fh = await dirH.getFileHandle(fileName(), { create: true }); const w = await fh.createWritable(); await w.write(new Blob([json], { type: 'application/json' })); await w.close(); meta.folder = dname() + ' / ' + fh.name; }
         catch (e) { dirOK = false; evt1('AUTOSAVE_FOLDER_FAIL_' + code(e)); }
       }
-      await tx(['meta', 'data'], 'readwrite', t => { t.objectStore('meta').put(meta, SID); t.objectStore('data').put(json, SID); });
-      json = null;
+      const put = () => tx(['meta', 'data'], 'readwrite', t => { t.objectStore('meta').put(meta, SID); t.objectStore('data').put(json, SID); });
+      try { await put(); } catch (e) { if (!closing(e)) throw e; dbp = null; evt1('AUTOSAVE_REOPEN'); await put(); } /* 연결이 닫혀 있었으면 한 번 새로 열어 다시 */
+      json = null; failN = 0;
       const list = await allMeta(), old = list.slice(KEEP).map(m => m.sid);
       if (old.length) await tx(['meta', 'data'], 'readwrite', t => { for (const s of old) { t.objectStore('meta').delete(s); t.objectStore('data').delete(s); } });
       savedVer = v; savedDoc = d; lastT = meta.t; lastMeta = meta; status();
       return true;
-    } catch (e) { evt1('AUTOSAVE_FAIL_' + code(e)); status('실패'); return false; }
+    } catch (e) { failed(e); return false; }
     finally { busy = false; }
   }
   /* 1분마다 확인: 바뀐 것이 있고 마지막 저장 뒤 5분이 지났으면 저장 */

@@ -78,7 +78,7 @@
       let r;
       if (fast()) {
         try { r = await runRs(file, onProgress, true); }
-        catch (e1) { if (e1 && e1.cancel) throw e1; fastFail = true; const m1 = String(e1 && e1.message || e1 || ''); ev('DWG_MDC_FAIL_' + (/memory|메모리|allocat|RangeError|out of bounds/i.test(m1) ? 'MEM' : /오래 걸|time/i.test(m1) ? 'TIME' : /압축 형식이 없|load|fetch|불러오지/i.test(m1) ? 'LOAD' : 'OTHER'));
+        catch (e1) { if (e1 && e1.cancel) throw e1; fastFail = true; const m1 = String(e1 && e1.message || e1 || ''); ev('DWG_MDC_FAIL_' + (/memory|메모리|allocat|RangeError|out of bounds/i.test(m1) ? 'MEM' : /오래 걸|time/i.test(m1) ? 'TIME' : /압축 형식이 없|load|fetch|불러오지/i.test(m1) ? 'LOAD' : 'OTHER' + (typeof failCode === 'function' ? (c => c && c !== 'OTHER' ? '_' + c : '')(failCode(e1)) : ''))); /* v1.10.59: OTHER 뒤에 원인 이름 */
           /* 압축 형식 변환이 실패하면 예전 방식(글자 DXF)으로 한 번 더 — 이 화면에서는 다시 압축 형식을 쓰지 않음 */
           r = await runRs(file, onProgress, false); }
         if (r && r.mdc) cachePut(file, { mdc: r.mdc.slice(0), ver: r.ver, count: r.count });
