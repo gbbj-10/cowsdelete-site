@@ -14,7 +14,9 @@ async function load(fast) {
   W = r.instance.exports; return W;
 }
 let X = null;   /* 지금 쓰는 변환기 */
-const text = (p, n) => new TextDecoder().decode(new Uint8Array(X.memory.buffer, p, n).slice());
+/* v1.10.61 (12-22 18시 요청): wasm 메모리가 2GB 를 넘으면 포인터가 음수(i32)로 와서 'Start offset -… is outside the bounds' 로 실패하던 것 → 부호 없는 값으로 (>>>0) */
+const U = v => v >>> 0;
+const text = (p, n) => new TextDecoder().decode(new Uint8Array(X.memory.buffer, U(p), U(n)).slice());
 self.onmessage = async e => {
   const { op, data } = e.data;
   try {
@@ -25,7 +27,7 @@ self.onmessage = async e => {
     const src = new Uint8Array(data);
     const ver = String.fromCharCode(...src.subarray(0, 6));
     self.postMessage({ progress: 1, st: 'conv', k: 0, n: 1 });
-    const p = W.mdwg_alloc(src.length);
+    const p = U(W.mdwg_alloc(src.length));
     new Uint8Array(W.memory.buffer, p, src.length).set(src);
     const rc = fast ? W.mdwg_to_mdc(p, src.length, 1) : W.mdwg_to_dxf(p, src.length, 1);
     W.mdwg_free(p, src.length);
@@ -34,11 +36,11 @@ self.onmessage = async e => {
     const cnt = W.mdwg_count ? W.mdwg_count() : -1;
     if (cnt === 0) { W.mdwg_clear(); throw new Error('읽을 수 있는 도형이 없습니다 (파일이 깨졌을 수 있음)'); }
     if (fast) {   /* 압축 형식: 한 덩어리로 복사해 그대로 넘김(복사 없이 전달) */
-      const n = W.mdwg_out_len(), ab = new Uint8Array(W.memory.buffer, W.mdwg_out_ptr(), n).slice().buffer; W.mdwg_clear();
+      const n = U(W.mdwg_out_len()), ab = new Uint8Array(W.memory.buffer, U(W.mdwg_out_ptr()), n).slice().buffer; W.mdwg_clear();
       self.postMessage({ ok: true, mdc: ab, ver, bytes: n, count: cnt }, [ab]); return;
     }
     /* 결과를 1MB 조각으로 복사해 Blob 으로 (wasm 메모리를 그대로 넘기지 않음) */
-    const op0 = W.mdwg_out_ptr(), n = W.mdwg_out_len(), parts = [];
+    const op0 = U(W.mdwg_out_ptr()), n = U(W.mdwg_out_len()), parts = [];
     for (let i = 0; i < n; i += 1048576) parts.push(new Uint8Array(W.memory.buffer, op0 + i, Math.min(1048576, n - i)).slice());
     W.mdwg_clear();
     const blob = new Blob(parts, { type: 'text/plain' }); parts.length = 0;

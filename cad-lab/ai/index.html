@@ -271,7 +271,7 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:
 <body>
 <div class="app" id="app">
   <div class="top">
-    <div class="brand"><img class="brandlogo" src="../assets/mucca-logo.png" srcset="../assets/mucca-logo.png 1x, ../assets/mucca-logo@2x.png 2x" width="26" height="26" alt="">무카 CAD <small>베타 v1.10.60</small></div>
+    <div class="brand"><img class="brandlogo" src="../assets/mucca-logo.png" srcset="../assets/mucca-logo.png 1x, ../assets/mucca-logo@2x.png 2x" width="26" height="26" alt="">무카 CAD <small>베타 v1.10.61</small></div>
     <button class="tbtn" id="bNew" title="새 도면">새 도면</button>
     <label class="tbtn" title="도면(JSON·DXF) 열기 · 그리기 명령(JSON 배열)은 그리는 과정으로 재생">열기<input type="file" id="fileIn" accept=".json,.dxf,.txt,.dwg,.pdf,.png,.jpg,.jpeg" hidden></label>
     <button class="tbtn" id="bSave" title="JSON 저장">저장</button>
@@ -1833,15 +1833,24 @@ function failCode(e){const m=String(e&&e.message||e||''),nm=e&&typeof e.name==='
   const c=k?(fx?k+'_'+fx[1].toUpperCase():k):fx?mt:old;return c.replace(/[^A-Z_]+/g,'_').replace(/^_+|_+$/g,'').slice(0,16).replace(/_+$/,'')||'OTHER'}
 function saveTooBig(err,kind){if(!(err&&(err.tooBig||err instanceof RangeError)))return false;log(TOOBIG_SAVE,'err');window.__muccaEvt&&window.__muccaEvt('unknown_cmd',{cmd:kind+'_TOOBIG'});return true}
 document.getElementById('bDxf').onclick=()=>{let txt;try{txt=exportDXF();if(dl)offer(fileStem()+'_dxf.zip',zipStore(fileStem()+'.dxf',new TextEncoder().encode(txt)));else openText('DXF 내보내기','아래 내용을 '+fileStem()+'.dxf 로 저장하세요.',txt)}catch(err){if(!saveTooBig(err,'DXF')){log(`DXF 내보내기 실패 (${String(err&&err.message||err).slice(0,120)}). [저장 ▾] › JSON 파일로 저장해 두시고 문의 게시판에 알려 주세요.`,'err');window.__muccaEvt&&window.__muccaEvt('unknown_cmd',{cmd:'DXF_SAVE_FAIL_'+failCode(err)});throw err}}};
-/* DWG 저장: DXF 내보내기 결과를 브라우저 안에서 DWG(AutoCAD 2013 형식)로 바꿔 저장 */
-async function saveDwg(){if(!window.MuccaDWG){log('DWG 변환 도구를 불러오지 못했습니다. [출력 ▾] › DXF 내보내기로 저장한 뒤 AutoCAD에서 여세요.','err');return}
+/* DWG 저장: DXF 내보내기 결과를 브라우저 안에서 DWG 로 바꿔 저장 — v1.10.61 (문의 64): 형식 고르기 2013(기본)·2010·2004·2000
+   AutoCAD 의 '다른 이름으로 저장 형식'처럼 고른 형식을 기억(OP 창 › 열기 및 저장, [출력 ▾] › DWG 저장 — 버전 고르기, 명령 DWG2010·DWG2004·DWG2000) */
+const DWG_VERS={AC1027:['2013','AutoCAD 2013~최신'],AC1024:['2010','AutoCAD 2010~2012'],AC1018:['2004','AutoCAD 2004~2009'],AC1015:['2000','AutoCAD 2000~2002']};
+function dwgVer(){let v='AC1027';try{v=localStorage.getItem('muccacad.dwgver')||v}catch(_){}return DWG_VERS[v]?v:'AC1027'}
+function setDwgVer(v){if(!DWG_VERS[v])return;try{localStorage.setItem('muccacad.dwgver',v)}catch(_){}try{const m=document.getElementById('miDwg'),l=m&&m.firstElementChild;if(l)l.textContent=`DWG 저장 (AutoCAD ${DWG_VERS[v][0]})`}catch(_){}}
+function pickDwgVer(){const cur=dwgVer(),box=document.createElement('div');box.style.cssText='display:grid;gap:8px;min-width:min(380px,80vw)';
+  const p=document.createElement('p');p.style.cssText='margin:0;line-height:1.6';p.textContent='저장할 DWG 형식을 고르세요. 받는 쪽 AutoCAD 버전보다 같거나 낮은 형식이면 열립니다. 고른 형식은 다음 DWG 저장에도 쓰입니다.';box.append(p);
+  let sel=cur;for(const [k,[y,r]] of Object.entries(DWG_VERS)){const lb=document.createElement('label');lb.style.cssText='display:flex;gap:8px;align-items:center;cursor:pointer';lb.innerHTML=`<input type="radio" name="dwgv" value="${k}" ${k===cur?'checked':''}> <b></b> <span class="d" style="opacity:.75"></span>`;lb.querySelector('b').textContent='AutoCAD '+y+' 형식';lb.querySelector('.d').textContent='· '+r+(k==='AC1027'?' (기본)':'');lb.querySelector('input').onchange=()=>{sel=k};box.append(lb)}
+  const n=document.createElement('div');n.style.cssText='font-size:12px;opacity:.8;line-height:1.5';n.textContent='2004·2000 형식은 한글을 AutoCAD 가 읽는 \\U+ 표기로 저장합니다(AutoCAD 에서는 한글로 보임). 버전이 더 낮으면 [출력 ▾] › DXF 내보내기(R12)를 쓰세요.';box.append(n);
+  const ok=document.createElement('button');ok.className='tbtn primary';ok.textContent='DWG 저장';const m=modal('DWG 저장 — 버전 고르기',[box],[ok]);ok.onclick=()=>{m.remove();setDwgVer(sel);window.__muccaEvt&&window.__muccaEvt('unknown_cmd',{cmd:'DWG_VERPICK_'+DWG_VERS[sel][0]});saveDwg(sel)}}
+async function saveDwg(ver){ver=DWG_VERS[ver]?ver:dwgVer();const VY=DWG_VERS[ver][0];if(!window.MuccaDWG){log('DWG 변환 도구를 불러오지 못했습니다. [출력 ▾] › DXF 내보내기로 저장한 뒤 AutoCAD에서 여세요.','err');return}
   if(!doc.entities.length){log('저장할 도형이 없습니다.','err');return}
   const t0=performance.now(),first=MuccaDWG.firstTime;log(`DWG로 저장하는 중…${first?' (처음 한 번은 변환 도구 약 250KB를 받습니다)':''}`,'me');
   try{let bytes,dimX=false;/* v1.10.26: 치수를 진짜 치수(DIMENSION)로 — 변환 도구가 실패하면 예전처럼 선·문자로 풀어서 한 번 더 */
-    try{bytes=await MuccaDWG.fromDxf(exportDXF({ellipse:true}),'AC1027')}catch(e1){if(e1&&(e1.tooBig||e1 instanceof RangeError))throw e1;bytes=await MuccaDWG.fromDxf(exportDXF({ellipse:true,dimExplode:true}),'AC1027');dimX=true;window.__muccaEvt&&window.__muccaEvt('unknown_cmd',{cmd:'DWG_SAVE_DIMX'})}
+    try{bytes=await MuccaDWG.fromDxf(exportDXF({ellipse:true}),ver)}catch(e1){if(e1&&(e1.tooBig||e1 instanceof RangeError))throw e1;bytes=await MuccaDWG.fromDxf(exportDXF({ellipse:true,dimExplode:true}),ver);dimX=true;window.__muccaEvt&&window.__muccaEvt('unknown_cmd',{cmd:'DWG_SAVE_DIMX'})}
     if(!await offer(fileStem()+'.dwg',new Blob([bytes],{type:'application/acad'})))return;
-    const LS=MuccaDWG.lastSave;log(`DWG 저장 (AutoCAD 2013 형식 · ${(bytes.length/1024).toFixed(0)}KB · ${((performance.now()-t0)/1000).toFixed(1)}초${LS&&LS.inserts?` · 블록 ${LS.blocks}종 · 블록 삽입 ${LS.inserts.toLocaleString('ko-KR')}개${LS.attribs?` · 속성 ${LS.attribs.toLocaleString('ko-KR')}개`:''} 포함`:''}${!dimX&&LS&&LS.dims?` · 치수 ${LS.dims.toLocaleString('ko-KR')}개 포함`:''}). ${dimX?'치수는 이번에 선·문자로 풀어서 저장됐습니다. ':''}해치·여러 줄 문자·지시선·호 길이 치수는 선·문자로 풀어서 저장됩니다. AutoCAD 2013 이상에서 열립니다. 안 열리면 [출력 ▾] › DXF 내보내기를 쓰세요(DXF가 더 안정적입니다).`,'ok');
-    window.__muccaEvt&&window.__muccaEvt('unknown_cmd',{cmd:'DWG_SAVE'})}
+    const LS=MuccaDWG.lastSave;log(`DWG 저장 (AutoCAD ${VY} 형식 · ${(bytes.length/1024).toFixed(0)}KB · ${((performance.now()-t0)/1000).toFixed(1)}초${LS&&LS.inserts?` · 블록 ${LS.blocks}종 · 블록 삽입 ${LS.inserts.toLocaleString('ko-KR')}개${LS.attribs?` · 속성 ${LS.attribs.toLocaleString('ko-KR')}개`:''} 포함`:''}${!dimX&&LS&&LS.dims?` · 치수 ${LS.dims.toLocaleString('ko-KR')}개 포함`:''}). ${dimX?'치수는 이번에 선·문자로 풀어서 저장됐습니다. ':''}해치·여러 줄 문자·지시선·호 길이 치수는 선·문자로 풀어서 저장됩니다. AutoCAD ${VY} 이상에서 열립니다${ver==='AC1027'?' — 그보다 낮은 AutoCAD 는 [출력 ▾] › DWG 저장 — 버전 고르기(2010·2004·2000)':''}. 안 열리면 [출력 ▾] › DXF 내보내기를 쓰세요(DXF가 더 안정적입니다).`,'ok');
+    window.__muccaEvt&&window.__muccaEvt('unknown_cmd',{cmd:'DWG_SAVE'});if(ver!=='AC1027')window.__muccaEvt&&window.__muccaEvt('unknown_cmd',{cmd:'DWG_SAVE_V'+VY})}
   catch(e){if(saveTooBig(e,'DWG'))return;log(`DWG 저장 실패 (${String(e&&e.message||e).slice(0,120)}). [출력 ▾] › DXF 내보내기로 저장해 주세요.`,'err');window.__muccaEvt&&window.__muccaEvt('unknown_cmd',{cmd:'DWG_SAVE_FAIL'});window.__muccaEvt&&window.__muccaEvt('unknown_cmd',{cmd:'DWG_SAVE_FAIL_'+failCode(e)})}}
 document.getElementById('bPng').onclick=()=>{const prev=new Set(sel);sel.clear();render();cv.toBlob(b=>{sel=prev;dirty=true;if(b)offer(fileStem()+'.png',b)},'image/png')};
 document.getElementById('bNew').onclick=()=>{pushUndo();const d=freshDoc();doc=d;sel.clear();window.__muccaStem=null;if(plotSet._auto){plotSet.title='';plotSet._auto=false}changed();zoomExtents();log('새 도면 (취소로 되돌릴 수 있음)','ok')};
@@ -5223,7 +5232,7 @@ COMMANDS.roughsnap=(c,ctx)=>{const ids=c.ids?resolveIds(c.ids,ctx):doc.entities.
 Object.assign(ALIAS,{RSNAP:'roughsnap',ROUGHSNAP:'roughsnap'});Object.assign(CMD_KO,{roughsnap:'거칠기 기호 붙이기'});Object.assign(CMD_WORD,{roughsnap:['ROUGHSNAP','거칠기 붙이기']});
 TOOLS.roughsnap=()=>{const ids=[...sel].filter(id=>{const e=byId(id);return e&&e.type==='dim'&&e.kind==='rough'});const r=runBatch({cmd:'roughsnap',ids:ids.length?ids:undefined});if(r.ok)log(`거칠기 기호 ${r.results[0].count||0}개를 가까운 선 위로 붙였습니다`,'ok');return null};
 /* ================= v1.6.2 확장 50: 정보·라이선스 창 (베타 배포 준비) — 글꼴 라이선스(SIL OFL 1.1) 고지 · 상표 비제휴 고지 · 베타 면책 ================= */
-const APP_VER='v1.10.60';
+const APP_VER='v1.10.61';
 /* 상단 이름표 버전도 APP_VER 를 따른다 (10-25: v1.9.11 에 멈춰 있었음) */
 try{const _bv=document.querySelector('.brand small');if(_bv)_bv.textContent='베타 '+APP_VER;}catch(_){}
 /* v1.9.11: AI 연결 사용 기록 (세션당 1번) — AI_DLG 연결 창 열기 · AI_ON 연결됨(AI_ON_CC Claude Code · AI_ON_GPT · AI_ON_GEMINI) · AI_ASK 입력칸 요청 · AI_DRAW AI가 그림 */
@@ -5365,7 +5374,8 @@ TOOLS.about=()=>{infoDialog();return null};
   const m=document.createElement('div');m.className='outMenu';m.id='outMenu';m.setAttribute('role','menu');m.hidden=true;
   const items=[
     {id:'miDxf',label:'DXF 내보내기',key:'',src:dxf},
-    {id:'miDwg',label:'DWG 저장 (AutoCAD 2013)',key:'DWGOUT',run:()=>saveDwg()},
+    {id:'miDwg',label:'DWG 저장 (AutoCAD '+DWG_VERS[dwgVer()][0]+')',key:'DWGOUT',run:()=>saveDwg()},
+    {id:'miDwgVer',label:'DWG 저장 — 버전 고르기 (2010·2004·2000)',key:'DWGVER',run:()=>pickDwgVer()},
     {id:'miPng',label:'PNG 이미지 저장',key:'',src:png},
     {id:'miPdf',label:'PDF 내보내기',key:'Ctrl+P',src:pdf,run:()=>openPlot()}
   ];
@@ -5606,7 +5616,8 @@ const AIC={base:'http://127.0.0.1:17337',state:'off',claude:null,engines:null,en
     return {ok:out.every(x=>x.ok!==false),results:out,...summary()}}
   const TOOLS_JS={
     mucca_guide:()=>{const s=summary();return `${API_DOC}\n\n${RULES}${window.LABPHOTO?'\n\n'+LABPHOTO.guide:''}${window.LAB2D?'\n\n'+LAB2D.guide:''}\n\n현재 도면: ${JSON.stringify(s)}${s.bbox?`\n새 도형 추천 기준점: x=${Math.ceil((s.bbox.maxX+60)/10)*10}, y=0`:''}`},
-    mucca_draw:async a=>{window.__muccaEvt&&window.__muccaEvt('unknown_cmd',{cmd:'AI_DRAW'});let cmds=a.commands;if(typeof cmds==='string')cmds=JSON.parse(cmds);if(!Array.isArray(cmds)||!cmds.length)throw new Error('commands 배열이 비어 있습니다');if(window.LABPHOTO&&cmds.some(c=>LABPHOTO.isCmd(c)))return LABPHOTO.cmds(cmds);
+    mucca_draw:async a=>{window.__muccaEvt&&window.__muccaEvt('unknown_cmd',{cmd:'AI_DRAW'});window.__aiDrawN=(window.__aiDrawN||0)+1;   /* v1.10.61: 로그인 기다리기가 그린 것을 알아채게 */
+let cmds=a.commands;if(typeof cmds==='string')cmds=JSON.parse(cmds);if(!Array.isArray(cmds)||!cmds.length)throw new Error('commands 배열이 비어 있습니다');if(window.LABPHOTO&&cmds.some(c=>LABPHOTO.isCmd(c)))return LABPHOTO.cmds(cmds);
       if(cmds.some(c=>/^library_/.test(String(c&&c.cmd||''))))return libraryCmds(cmds);
       if(cmds.length>2000)throw new Error('명령이 너무 많습니다(최대 2000)');
       await waitReplay();if(a.note){aiSt.textContent=String(a.note).slice(0,200);log('Claude: '+String(a.note).slice(0,200),'me')}
@@ -5694,12 +5705,13 @@ const AIC={base:'http://127.0.0.1:17337',state:'off',claude:null,engines:null,en
   /* v1.10.55 (12-17 요청서): [로그인 창 열기] 뒤 6초마다 /diag 로 로그인 상태 확인(앞 답이 온 뒤 다음, 최대 5분).
      로그인되면 '로그인됐습니다' + [방금 요청 다시 보내기]. 무료 요금제면 Claude 앱 대화창 안내. 연결 프로그램 재설치 없음(/diag 는 1.0.7 에도 있음) */
   let loginW=null;
-  function loginWatch(box){if(loginW)loginW.stop=true;const me={stop:false,t0:Date.now(),askN:window.__aiAskN||0};loginW=me;
+  function loginWatch(box){if(loginW)loginW.stop=true;const me={stop:false,t0:Date.now(),askN:window.__aiAskN||0,drawN:window.__aiDrawN||0};loginW=me;
     const ev=c=>{window.__muccaEvt&&window.__muccaEvt('unknown_cmd',{cmd:c})};
     const done=(msg,btn)=>{const old=box.querySelector('.aiLoginOk');old&&old.remove();const d=document.createElement('div');d.className='aiLoginOk';d.style.cssText='display:grid;gap:6px;border:1px solid rgba(46,204,113,.5);border-radius:8px;padding:8px 10px;font-size:12.5px;line-height:1.5';d.textContent=msg;btn&&d.append(btn);box.prepend(d)};
     (async function tick(){
       if(me.stop||loginW!==me)return;
-      if((window.__aiAskN||0)!==me.askN||box.hidden||(AIC.state!=='on')){loginW=null;return}   /* 다른 요청을 보냈거나 안내가 닫힘·연결 끊김 → 멈춤 */
+      if((window.__aiAskN||0)!==me.askN||box.hidden||(AIC.state!=='on')){loginW=null;return}
+      if((window.__aiDrawN||0)!==me.drawN){loginW=null;ev('AI_LOGIN_SKIP_DREW');return}   /* v1.10.61 (12-22 12시 요청): Claude 앱 등으로 이미 그렸으면 '5분 동안 로그인 확인 안 됨'(GIVEUP)을 띄우지 않음 */   /* 다른 요청을 보냈거나 안내가 닫힘·연결 끊김 → 멈춤 */
       if(Date.now()-me.t0>5*60*1000){loginW=null;ev('AI_LOGIN_GIVEUP');aiSt.textContent='5분 동안 로그인이 확인되지 않았습니다. 로그인을 마쳤다면 [그리기]를 다시 누르세요.';return}
       let r=null;try{r=await post('/diag',{})}catch(_){}
       if(me.stop||loginW!==me)return;
@@ -6198,14 +6210,14 @@ cv.addEventListener('contextmenu',ev=>{ev.preventDefault();ev.stopImmediatePropa
 /* v1.10.53 (12-19 조미료님: "오토캐드에서 십자선 크기 수정하는 팝업창 … 다른 것들도 수정 가능 … 그 팝업창을 만들어줘 · 명령어 OP 또는 톱니 아이콘")
    AutoCAD 옵션(OP) 창처럼 탭으로: 화면표시 · 열기 및 저장 · 사용자 기본 설정 · 제도 · 선택. 바꾸면 바로 보이고, [취소]는 열기 전 값으로 되돌림 */
 function asMin(){try{const v=+localStorage.getItem('muccacad.autosaveMin');return v>=1&&v<=120?Math.round(v):5}catch(_){return 5}}
-const OPT_DEF={cursorSize:100,crossColor:'#dfe4ea',snapK:7,snapMark:true,gripSize:5,pickbox:7,aperture:10,asMin:5};
+const OPT_DEF={cursorSize:100,crossColor:'#dfe4ea',snapK:7,snapMark:true,gripSize:5,pickbox:7,aperture:10,asMin:5,dwgVer:'AC1027'};
 function optSet(k,v){const W=window,S=(n,x)=>{try{localStorage.setItem('muccacad.'+n,String(x))}catch(_){}};
   if(k==='cursorSize'){W.__cursorSize=v;S('cursorsize',v)}else if(k==='crossColor'){W.__crossColor=v;S('crosscolor',v)}
   else if(k==='snapK'){W.__snapK=v;S('autosnapsize',v)}else if(k==='snapMark'){W.__snapMark=!!v;S('autosnapmark',v?1:0)}
   else if(k==='gripSize'){W.__gripSize=v;S('gripsize',v)}else if(k==='pickbox'){W.__pickbox=v;S('pickbox',v)}
-  else if(k==='aperture'){W.__aperture=v;S('aperture',v)}else if(k==='asMin'){S('autosaveMin',v);try{window.MUCCA_AUTOSAVE&&MUCCA_AUTOSAVE.refresh&&MUCCA_AUTOSAVE.refresh()}catch(_){}}
+  else if(k==='aperture'){W.__aperture=v;S('aperture',v)}else if(k==='asMin'){S('autosaveMin',v);try{window.MUCCA_AUTOSAVE&&MUCCA_AUTOSAVE.refresh&&MUCCA_AUTOSAVE.refresh()}catch(_){}}else if(k==='dwgVer'){setDwgVer(v)}
   dirty=true}
-function optGet(){return {cursorSize:window.__cursorSize,crossColor:window.__crossColor,snapK:window.__snapK,snapMark:window.__snapMark!==false,gripSize:window.__gripSize,pickbox:window.__pickbox||7,aperture:window.__aperture,asMin:asMin()}}
+function optGet(){return {cursorSize:window.__cursorSize,crossColor:window.__crossColor,snapK:window.__snapK,snapMark:window.__snapMark!==false,gripSize:window.__gripSize,pickbox:window.__pickbox||7,aperture:window.__aperture,asMin:asMin(),dwgVer:dwgVer()}}
 TOOLS.options=()=>{setTimeout(()=>{
   const before=optGet(),rcBefore=JSON.stringify(RCLICK);let m;const ctl={};
   const W=document.createElement('div');W.className='opDlg';W.style.cssText='display:grid;gap:10px;width:min(620px,88vw);font-size:13px';
@@ -6241,7 +6253,11 @@ TOOLS.options=()=>{setTimeout(()=>{
   const sv=sec('save','파일 안전 예방책','AutoCAD 의 자동 저장(SAVETIME)과 같습니다. 도면이 바뀐 뒤 이 시간이 지나면 이 브라우저 안(고른 경우 내 PC 폴더도)에 저장합니다.');
   num(sv,'자동 저장 간격 (SAVETIME)','asMin',1,120,'분');
   const sb=document.createElement('div');sb.className='opBtns';const so=document.createElement('button');so.className='tbtn';so.type='button';so.textContent='자동저장 위치 · 복구 목록 보기';
-  so.onclick=()=>{try{window.MUCCA_AUTOSAVE&&MUCCA_AUTOSAVE.open&&MUCCA_AUTOSAVE.open()}catch(_){}};sb.append(so);sv.append(sb);note(panes.save,'도면 단위는 밀리미터(mm) 고정입니다.');
+  so.onclick=()=>{try{window.MUCCA_AUTOSAVE&&MUCCA_AUTOSAVE.open&&MUCCA_AUTOSAVE.open()}catch(_){}};sb.append(so);sv.append(sb);
+  {const fs=sec('save','파일 저장','AutoCAD 의 "다른 이름으로 저장 형식"과 같습니다. [출력 ▾] › DWG 저장·DWGOUT 이 이 형식으로 저장합니다.');const r=document.createElement('div');r.className='opRow';
+   r.innerHTML='<span>DWG 저장 형식</span><select id="optDwgVer" style="grid-column:2/-1"></select>';const se=r.querySelector('select');
+   for(const [k,[y,d]] of Object.entries(DWG_VERS)){const o=document.createElement('option');o.value=k;o.textContent='AutoCAD '+y+' 형식 ('+d+')';se.append(o)}
+   se.value=dwgVer();se.onchange=()=>optSet('dwgVer',se.value);ctl.dwgVer=v=>{se.value=v};fs.append(r)}note(panes.save,'도면 단위는 밀리미터(mm) 고정입니다.');
   /* ── 사용자 기본 설정 (예전 OP 창의 오른쪽 클릭 사용자화) ── */
   const radio=(box,name,opts,val,on)=>{const g=document.createElement('div');g.style.cssText='display:grid;gap:4px;margin:6px 0 10px';
     for(const [v,l] of opts){const lb=document.createElement('label');lb.style.cssText='display:flex;gap:7px;align-items:center;cursor:pointer';lb.innerHTML=`<input type="radio" name="${name}" value="${v}" ${v===val?'checked':''}> <span></span>`;lb.querySelector('span').textContent=l;lb.querySelector('input').onchange=()=>on(v);g.append(lb)}box.append(g)};
@@ -6322,6 +6338,8 @@ try{for(const k of ['단축키','단축키편집','단축키설정','별칭'])KO
   for(const k of ['우클릭','오른쪽클릭','마우스설정','우클릭엔터','마우스우클릭','오른쪽클릭설정','우클릭설정'])KO_CMD[k]='options';for(const k of ['신축','늘이기','늘리기','스트레치'])KO_CMD[k]='stretch';for(const k of ['길이조정','길이변경'])KO_CMD[k]='lengthen';Object.assign(ALIAS,{STRE:'stretch',RCLICK:'options'});for(const k of ['단선도','전기단선도','단선결선도','결선도'])KO_CMD[k]='sldhint'}catch(_){}
 /* v1.8.5: 사용 기록에서 자주 나온 없는 명령 */
 TOOLS.dwgout=()=>{saveDwg();return null};CMD_KO.dwgout='DWG 저장';
+TOOLS.dwgver=()=>{pickDwgVer();return null};CMD_KO.dwgver='DWG 버전 고르기';for(const [k,[y]] of Object.entries(DWG_VERS)){TOOLS['dwg'+y]=()=>{setDwgVer(k);saveDwg(k);return null};CMD_KO['dwg'+y]='DWG 저장 (AutoCAD '+y+')';try{ALIAS['DWG'+y]='dwg'+y}catch(_){}}
+try{Object.assign(ALIAS,{DWGVER:'dwgver',SAVEASDWG:'dwgver'});Object.assign(KO_CMD,{옛버전저장:'dwgver',DWG버전:'dwgver',버전저장:'dwgver',하위버전저장:'dwgver',하위버전:'dwgver',캐드버전:'dwgver'})}catch(_){}
 Object.assign(ALIAS,{DWGOUT:'dwgout',EXPORTDWG:'dwgout',SAVEDWG:'dwgout',MLEADER:'leader',MLEA:'leader',MLEAD:'leader',DIML:'dimlin',PLI:'polyline',APPLODE:'appload',APLOAD:'appload',ARE:'area',ACISOUT:'acisout',STLOUT:'acisout',EXPORT3D:'acisout'});
 TOOLS.acisout=()=>{log('ACISOUT(3D 내보내기)은 준비 중입니다. 지금은 2D 도면을 [출력 ▾] › DXF·PDF로 내보낼 수 있습니다.','err');return null};
 CMD_KO.acisout='3D 내보내기 (준비 중)';
@@ -6590,7 +6608,7 @@ window.cad=Object.freeze({
   }else{if(!window.__aic||window.__aic.state!=='on')aiSt.textContent='상단 [AI 연결]을 하면 내 Claude로 그릴 수 있습니다.'}
 })();
 </script>
-<script src="../assets/config.js?v=20261222b"></script>
+<script src="../assets/config.js?v=20261223a"></script>
 <script>window.COWS_CONFIG&&(COWS_CONFIG.appVer="aiteam-"+COWS_CONFIG.appVer)</script>
 <!-- v1.10.41 (12-13): 리본 오른쪽 쿠팡 광고 없앰 → 출석 랭킹 1~3위 (ads.js 안 부름) -->
 <script src="../assets/vendor/supabase.js"></script>
@@ -6617,9 +6635,9 @@ window.cad=Object.freeze({
 <script src="labsection.js?v=2"></script>
 <script src="labsave.js?v=3"></script>
 <script src="../cad/airef.js?v=5"></script>
-<script src="../cad/dwg.js?v=12"></script>
+<script src="../cad/dwg.js?v=13"></script>
 <!-- v1.10.8 (11-03): DWG 열기 새 변환기(acadrust · MPL-2.0 · wasm, 실패하면 acad-ts) · 3D 5면 자가검사 · 3D 정답 비교 시험 -->
-<script src="labdwgrs.js?v=8"></script>
+<script src="labdwgrs.js?v=9"></script>
 <script src="labcheck3d.js?v=6"></script>
 <!-- v1.10.9 (11-03 저녁): 오토캐드 명령 24개(cadcraft 대조) · 판정 AI · 외부 CAD 가져오기(cadmpeg · Apache-2.0 · wasm) -->
 <script src="labcmds.js?v=1"></script>

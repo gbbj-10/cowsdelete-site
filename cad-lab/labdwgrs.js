@@ -7,7 +7,7 @@
 (function () {
   'use strict';
   const D = window.MuccaDWG; if (!D || D.__rs) return;
-  const WORKER = new URL('dwgrs-worker.js?v=3', (document.currentScript && document.currentScript.src) || location.href).href;
+  const WORKER = new URL('dwgrs-worker.js?v=4', (document.currentScript && document.currentScript.src) || location.href).href;
   const orig = D.toDxf.bind(D), origCancel = D.cancel.bind(D);
   let cur = null, rsUsed = false;
   const engine = () => { try { return localStorage.getItem('mucca.dwgEngine') || window.__dwgEngine || 'auto'; } catch (_) { return window.__dwgEngine || 'auto'; } };
@@ -78,7 +78,7 @@
       let r;
       if (fast()) {
         try { r = await runRs(file, onProgress, true); }
-        catch (e1) { if (e1 && e1.cancel) throw e1; fastFail = true; const m1 = String(e1 && e1.message || e1 || ''); ev('DWG_MDC_FAIL_' + (/memory|메모리|allocat|RangeError|out of bounds/i.test(m1) ? 'MEM' : /오래 걸|time/i.test(m1) ? 'TIME' : /압축 형식이 없|load|fetch|불러오지/i.test(m1) ? 'LOAD' : 'OTHER' + (typeof failCode === 'function' ? (c => c && c !== 'OTHER' ? '_' + c : '')(failCode(e1)) : ''))); /* v1.10.59: OTHER 뒤에 원인 이름 */
+        catch (e1) { if (e1 && e1.cancel) throw e1; fastFail = true; const m1 = String(e1 && e1.message || e1 || ''); ev('DWG_MDC_FAIL_' + (/memory|메모리|allocat|RangeError|out of bounds|outside the bounds|Invalid typed array|buffer allocation/i.test(m1) ? 'MEM' : /오래 걸|time/i.test(m1) ? 'TIME' : /압축 형식이 없|load|fetch|불러오지/i.test(m1) ? 'LOAD' : 'OTHER' + (typeof failCode === 'function' ? (c => c && c !== 'OTHER' ? '_' + c : '')(failCode(e1)) : ''))); /* v1.10.59: OTHER 뒤에 원인 이름 */
           /* 압축 형식 변환이 실패하면 예전 방식(글자 DXF)으로 한 번 더 — 이 화면에서는 다시 압축 형식을 쓰지 않음 */
           r = await runRs(file, onProgress, false); }
         if (r && r.mdc) cachePut(file, { mdc: r.mdc.slice(0), ver: r.ver, count: r.count });
@@ -93,7 +93,7 @@
       /* v1.10.48 (12-16 요청): 실패 원인 종류 + 크기 (파일 이름·내용은 안 보냄) */
       const mb = (file && file.size || 0) / 1048576, MB = mb < 1 ? 'M1' : mb < 3 ? 'M3' : mb < 5 ? 'M5' : mb < 10 ? 'M10' : mb < 15 ? 'M15' : mb < 20 ? 'M20' : mb < 30 ? 'M30' : mb < 50 ? 'M50' : 'M99';
       const msg = String(e && e.message || e || '');
-      const why = /memory|메모리|allocat|RangeError|out of bounds|OOM/i.test(msg) ? 'MEM' : /오래 걸|timeout|time/i.test(msg) ? 'TIME' : /불러오지 못|load|fetch|import/i.test(msg) ? 'LOAD' : /pars|invalid|unsupport|corrupt|변환 실패|unexpected/i.test(msg) ? 'PARSE' : 'OTHER';
+      const why = /memory|메모리|allocat|RangeError|out of bounds|outside the bounds|Invalid typed array|buffer allocation|OOM/i.test(msg) ? 'MEM' : /오래 걸|timeout|time/i.test(msg) ? 'TIME' : /불러오지 못|load|fetch|import/i.test(msg) ? 'LOAD' : /pars|invalid|unsupport|corrupt|변환 실패|unexpected/i.test(msg) ? 'PARSE' : 'OTHER';
       window.__muccaEvt && window.__muccaEvt('unknown_cmd', { cmd: 'DWG_RS_WHY_' + why + '_' + MB });
       if (eng === 'rs') throw e;
       /* 50MB 넘는 파일은 기존 변환기(메모리 약 3배)로 다시 열면 탭이 멈출 수 있어 — 바로 넘기지 않고 묻기 */

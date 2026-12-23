@@ -35,6 +35,7 @@ function blockBases(text) {
   return out;
 }
 function rebuild(src, version, bases) {
+  OLDV = /^AC10(1[0-8])$/.test(version || '');
   const doc = new A.CadDocument(A.ACadVersion[version] ?? A.ACadVersion.AC1027, true);
   try { doc.header.tileModeEnabled = true; doc.header.showModelSpace = true; } catch (_) {}
   /* AutoCAD AUDIT: SPLINETYPE 은 5(2차) 또는 6(3차) 이어야 함 (acad-ts 기본값 0) */
@@ -56,7 +57,7 @@ function rebuild(src, version, bases) {
   }
   const layer = name => {
     if (!name) return doc.layers.get('0');
-    const nm = fixStr(name); let L = doc.layers.tryGetValue(nm); if (L) return L;
+    const nm = OLDV ? escU(fixStr(name)) : fixStr(name); let L = doc.layers.tryGetValue(nm); if (L) return L;
     const s = src.layers.tryGetValue(name); L = new A.Layer(); L.name = nm;
     try { if (s) L.color = s.color; } catch (_) {}
     try { if (s && s.lineType && s.lineType.name) { const lt = doc.lineTypes.tryGetValue(s.lineType.name); if (lt) L.lineType = lt; } } catch (_) {}
@@ -79,7 +80,7 @@ function rebuild(src, version, bases) {
   const blockFor = br => {
     if (!br) return null;
     if (blocks.has(br)) return blocks.get(br);
-    let name = (fixStr(br.name) || 'BLOCK').replace(BAD, '_').slice(0, 255), k = 2;
+    let name = (fixStr(br.name) || 'BLOCK').replace(BAD, '_').slice(0, 255), k = 2; if (OLDV) name = escU(name);
     if (/^\*(model|paper)_space/i.test(name)) return null;
     if (name.startsWith('*')) name = 'MUCCA' + name.slice(1);   /* 이름 없는(익명) 블록은 일반 블록으로 */
     while (used.has(name.toUpperCase()) || doc.blockRecords.contains(name)) name = name.replace(/_\d+$/, '') + '_' + (k++);
@@ -177,6 +178,15 @@ function rebuild(src, version, bases) {
 }
 
 /* 진행 알림 (2026-10-25): acad-ts 가 부르는 globalThis.__acadProgress 를 화면으로 전달 (0.12초에 한 번까지) */
+/* v1.10.61 (문의 64 — AutoCAD 2011 이하): 2004·2000 형식(AC1018·AC1015)은 글자를 유니코드가 아닌 코드 페이지로 저장해
+   acad-ts 가 한글을 '?' 로 바꿈 → AutoCAD 가 읽는 \U+XXXX 표기로 바꿔 넣음 (문자·여러 줄 문자·속성·치수 문자·도면층·블록 이름) */
+let OLDV = false;
+const escU = s => typeof s === 'string' && /[^\x00-\x7e]/.test(s) ? s.replace(/[^\x00-\x7e]/g, ch => '\\U+' + ch.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0')) : s;
+function escOld(doc) {
+  const fixE = x => { for (const k of ['value', 'text', 'tag', 'prompt']) { try { if (typeof x[k] === 'string') x[k] = escU(x[k]); } catch (_) {} }
+    try { if (x.attributes) for (const a of x.attributes) fixE(a); } catch (_) {} };
+  try { for (const br of doc.blockRecords) { try { for (const e of br.entities) fixE(e); } catch (_) {} } } catch (_) {}   /* 도면층·블록 이름은 rebuild 에서 만들 때 바꿈 (만든 뒤 이름을 바꾸면 도면층이 빠짐) */
+}
 let lastP = 0;
 const prog = (st, k, n) => { const t = Date.now(); if (t - lastP < 120 && k < n) return; lastP = t; self.postMessage({ progress: 1, st, k, n }); };
 globalThis.__acadProgress = prog;
@@ -198,6 +208,7 @@ self.onmessage = e => {
     } else if (op === 'write') {
       const src = A.DxfReader.readFromStream(new TextEncoder().encode(data), () => {});
       const { doc, n, skipped, blocks, inserts, attribs, dims } = rebuild(src, version || 'AC1027', blockBases(data));
+      if (/^AC10(1[0-8])$/.test(version || '')) escOld(doc);   /* v1.10.61: 2004 이하 형식은 한글을 \U+XXXX 로 */
       const out = A.DwgWriter.writeToBuffer(doc);
       self.postMessage({ ok: true, dwg: out, n, skipped, blocks, inserts, attribs, dims }, [out.buffer]);
     }
