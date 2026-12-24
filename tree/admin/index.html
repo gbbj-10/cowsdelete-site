@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>무카트리 회원 관리 — 카우스 소거법</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="/assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&family=Nanum+Gothic+Coding&display=swap">
+<link rel="stylesheet" href="/assets/site.css?v=20261018c">
+<style>
+.ad{word-break:keep-all;max-width:760px;margin:0 auto;padding:28px 18px 80px}
+.ad [hidden]{display:none!important}
+.ad h1{font-size:26px;line-height:1.35;margin:4px 0 4px}
+.ad .sum{color:var(--ink-2);margin:0 0 18px}
+.ad .gate{border:1px solid var(--line);border-radius:var(--r);background:var(--plate);padding:20px}
+.ad .gate p{margin:0 0 14px}
+.ad .tools{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.ad .tools input{flex:1 1 220px;width:auto;min-height:44px}
+.ad .seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.ad .seg button{background:none;border:0;color:var(--ink-2);font:600 14px/1 var(--sans);padding:0 14px;min-height:44px;cursor:pointer;white-space:nowrap}
+.ad .seg button[aria-pressed=true]{background:var(--plate-2);color:var(--ink)}
+.ad .list{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:var(--r);background:var(--plate);overflow:hidden}
+.ad .list li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:14px 16px;border-top:1px solid var(--line)}
+.ad .list li:first-child{border-top:0}
+.ad .h{font:700 17px/1.4 var(--cmd);overflow-wrap:anywhere;color:var(--ink);text-decoration:none}
+a.h:hover{color:var(--sky);text-decoration:underline}
+.ad .meta{font-size:14px;line-height:1.6;color:var(--ink-2)}
+.ad .warn{color:var(--note);font-size:14px;line-height:1.6}
+.ad .tag{display:inline-block;font:600 12px/1 var(--cmd);padding:4px 8px;border-radius:99px;border:1px solid currentColor;margin:0 0 0 6px;vertical-align:2px;white-space:nowrap}
+.ad .tag.pro{color:var(--note)}.ad .tag.max{color:#ff7b70}.ad .tag.new{color:var(--leaf)}
+.ad li.off .h{color:var(--ink-3);text-decoration:line-through}
+.ad .btn.act{min-height:44px;min-width:104px}
+.ad .btn.danger{border-color:#ff7b70;color:#ff9a90;background:transparent}
+.ad .btn.danger:hover{background:rgba(255,123,112,.12)}
+.ad .btn.danger.armed{background:#ff7b70;color:#2a0906}
+.ad .msg:empty{display:none}.ad .msg{margin:10px 0;font-size:15px}.ad .msg.ok{color:var(--leaf)}.ad .msg.err{color:#ff9a90}
+.ad .none{padding:24px 16px;color:var(--ink-2);text-align:center}
+.ad .links{margin:18px 0 0;font-size:14px;color:var(--ink-2)}
+@media(max-width:560px){.ad .seg{flex:1 1 100%}.ad .seg button{flex:1}.site-nav a{display:none}}
+</style>
+</head>
+<body>
+<header class="site-top"><div class="wrap">
+  <a class="brand" href="/" aria-label="카우스 소거법 홈"><img src="/assets/logo.jpg" alt=""><span class="bt">카우스 소거법<small>Development Storage</small></span></a>
+  <nav class="site-nav"><a href="/tree/">무카트리</a><a href="/tree/pro/">신청 페이지</a><span class="who" data-who></span></nav>
+</div></header>
+
+<main class="ad">
+  <h1>무카트리 회원 관리</h1>
+  <p class="sum" id="sum" role="status">불러오는 중…</p>
+  <div class="gate" id="gate" hidden><p id="gateTxt"></p><button type="button" class="btn kakao" id="bLogin" hidden>카카오 로그인</button><button type="button" class="btn line" id="bRetry" hidden>다시 불러오기</button></div>
+  <div id="body" hidden>
+    <div class="tools">
+      <input type="text" id="q" placeholder="유튜브 핸들 · 닉네임 찾기" aria-label="회원 찾기" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <div class="seg" role="group" aria-label="보기"><button type="button" data-f="on" aria-pressed="true">이용 중</button><button type="button" data-f="off" aria-pressed="false">취소됨</button><button type="button" data-f="all" aria-pressed="false">모두</button></div>
+    </div>
+    <p class="msg" id="msg" role="status"></p>
+    <ul class="list" id="list"></ul>
+    <p class="links">유튜브 회원 명단에 없는 핸들이면 「멤버십 취소」를 누릅니다. 누르는 즉시 이용 코드가 꺼지고, 그 계정은 링크로 다시 들어와도 켜지지 않습니다. 유튜브의 멤버십 결제에는 영향이 없습니다. <a href="https://studio.youtube.com/" target="_blank" rel="noopener">유튜브 스튜디오 열기</a> · <a href="/tree/pro/">회원 링크 · 문의 답변은 신청 페이지 아래 운영자 칸</a></p>
+  </div>
+</main>
+
+<script src="/assets/config.js?v=20261018c"></script>
+<script src="/assets/vendor/supabase.js"></script>
+<script src="/assets/site.js?v=20261220a"></script>
+<script>
+(async function () {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
+  const S = window.COWS;
+  const gate = (sum, text, btn) => { $('sum').textContent = sum; $('gateTxt').textContent = text; $('gate').hidden = false; $('body').hidden = true; $('bLogin').hidden = btn !== 'login'; $('bRetry').hidden = btn !== 'retry'; };
+  $('bRetry').onclick = () => location.reload();
+  if (!S || !S.sb) return gate('불러오지 못했습니다', '서버에 연결하지 못했습니다.', 'retry');
+  $('bLogin').onclick = () => S.login();
+  try { await S.ready; } catch (e) { return gate('불러오지 못했습니다', '로그인 상태를 확인하지 못했습니다.', 'retry'); }
+  if (!S.user) return gate('운영자 전용', '운영자 계정으로 로그인하면 회원 목록이 열립니다.', 'login');
+  const sb = S.sb;
+  const day = s => s ? new Date(s).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul', month: 'long', day: 'numeric' }) : '';
+  const norm = v => (v || '').toLowerCase().replace(/[\s@＠]/g, '');
+  const say = (ok, t) => { $('msg').textContent = t; $('msg').className = 'msg ' + (ok ? 'ok' : 'err'); };
+  let rows = [], f = 'on', quiet = 0; const nameOf = k => k.yt_name || '운영자 발급 코드';
+
+  async function load(first) {
+    let data, error; try { ({ data, error } = await sb.rpc('tree_admin_overview')); } catch (e) { error = e; }
+    if (data && data.error === 'forbidden') { gate('운영자 전용', '이 계정은 운영자가 아닙니다. 운영자 계정으로 로그인해 주세요.'); return false; }
+    if (error || !data || !data.ok) { if (first) gate('불러오지 못했습니다', '회원 목록을 불러오지 못했습니다.', 'retry'); return false; }
+    rows = data.keys || []; $('gate').hidden = true; $('body').hidden = false; draw(); return true;
+  }
+
+  async function set(k, off, b) {
+    if (Date.now() < quiet) return; b.disabled = true; let data, error;
+    try { ({ data, error } = await sb.rpc('tree_admin_revoke', { p_user: k.user_id, p_revoked: off })); } catch (e) { error = e; }
+    if (error || !data || !data.ok) { b.disabled = false; return say(false, `${nameOf(k)} 상태를 바꾸지 못했습니다. 잠시 뒤 다시 눌러 주세요.`); }
+    say(true, off ? `${nameOf(k)} 멤버십을 취소했습니다. 이용 코드가 꺼졌습니다.` : `${nameOf(k)} 이용 코드를 다시 켰습니다.`);
+    if (!await load(false)) { k.revoked = off; draw(); }
+    quiet = Date.now() + 800;
+  }
+
+  function draw() {
+    const on = rows.filter(k => !k.revoked), cnt = {}; on.forEach(k => { const n = norm(k.yt_name); if (n) cnt[n] = (cnt[n] || 0) + 1; });
+    const gone = new Set(rows.filter(k => k.revoked && k.yt_name).map(k => norm(k.yt_name)));
+    const n = t => on.filter(k => k.tier === t).length;
+    $('sum').textContent = `이용 중 ${on.length}명 (PRO ${n('pro')} · MAX ${n('max')}) · 취소됨 ${rows.length - on.length}명`;
+    const q = norm($('q').value);
+    const show = rows.filter(k => (f === 'all' || (f === 'off') === !!k.revoked) && (!q || norm(k.yt_name).includes(q) || norm(k.nickname).includes(q)));
+    $('list').replaceChildren();
+    if (!show.length) return $('list').append(el('li', q ? '찾는 회원이 없습니다.' : f === 'off' ? '취소한 회원이 없습니다.' : rows.length ? '이용 중인 회원이 없습니다.' : '아직 신청한 회원이 없습니다.', 'none'));
+    show.forEach(k => {
+      const li = el('li', null, k.revoked ? 'off' : ''), box = el('div'), isH = (k.yt_name || '').charAt(0) === '@';
+      const h = el(isH ? 'a' : 'span', nameOf(k), 'h'); if (isH) { h.href = 'https://www.youtube.com/@' + encodeURIComponent(k.yt_name.slice(1)); h.target = '_blank'; h.rel = 'noopener'; h.title = '유튜브 채널 열기'; }
+      box.append(h, el('span', k.tier.toUpperCase(), 'tag ' + (k.tier === 'max' ? 'max' : 'pro')));
+      if (!k.revoked && Date.now() - new Date(k.created_at) < 7 * 864e5) box.append(el('span', '새 신청', 'tag new'));
+      box.append(el('div', `사이트 닉네임 ${k.nickname || '없음'} · ${day(k.created_at)} 신청` + (k.revoked ? ` · ${k.revoked_at ? day(k.revoked_at) + ' ' : ''}취소` : ''), 'meta'));
+      box.append(el('div', k.last_open ? `최근 30일 카드 ${k.opens_30d}장 · 마지막 ${day(k.last_open)}` : '아직 카드를 받지 않음', 'meta'));
+      if (!k.revoked && cnt[norm(k.yt_name)] > 1) box.append(el('div', `같은 핸들로 ${cnt[norm(k.yt_name)]}개 계정이 신청했습니다`, 'warn'));
+      if (!k.revoked && gone.has(norm(k.yt_name))) box.append(el('div', '전에 취소한 핸들과 같습니다', 'warn'));
+      if (k.yt_name && !isH) box.append(el('div', '@핸들이 아니라 회원 명단과 맞춰 볼 수 없습니다', 'warn'));
+      if (k.sources_30d >= 4) box.append(el('div', `접속한 곳이 ${k.sources_30d}군데입니다. 여럿이 나눠 쓰는지 살펴봐 주세요`, 'warn'));
+      const b = el('button', k.revoked ? '다시 켜기' : '멤버십 취소', 'btn sm act ' + (k.revoked ? 'line' : 'danger')); b.type = 'button'; b.setAttribute('aria-label', `${nameOf(k)} ${b.textContent}`);
+      let armed = 0, tm;
+      b.onclick = () => {
+        if (k.revoked) return set(k, false, b);
+        const d = Date.now() - armed; if (d < 500) return;
+        if (d < 5000) { clearTimeout(tm); return set(k, true, b); }
+        armed = Date.now(); b.textContent = '정말 취소'; b.classList.add('armed'); b.setAttribute('aria-label', `${nameOf(k)} 정말 취소 — 한 번 더 누르면 취소됩니다`);
+        tm = setTimeout(() => { armed = 0; b.textContent = '멤버십 취소'; b.classList.remove('armed'); b.setAttribute('aria-label', `${nameOf(k)} 멤버십 취소`); }, 5000);
+      };
+      li.append(box, b); $('list').append(li);
+    });
+  }
+  $('q').oninput = draw;
+  document.querySelectorAll('[data-f]').forEach(b => (b.onclick = () => { f = b.dataset.f; document.querySelectorAll('[data-f]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); draw(); }));
+  load(true);
+})();
+</script>
+</body>
+</html>
