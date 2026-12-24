@@ -1,0 +1,61 @@
+// 가공용 DXF CUTDXF (테스트 서버) 합격 시험 — node scripts/qa/cut1224.mjs [url] [COWS-01.dxf]
+import { chromium } from '/opt/node-tools/node_modules/playwright/index.mjs';
+import fs from 'fs';
+const URL = process.argv[2] || 'http://localhost:8765/cad-lab/?dev=1&new=1', CO = process.argv[3], OUT = process.env.OUT || '/tmp/cut1224'; fs.mkdirSync(OUT, { recursive: true });
+const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 2, acceptDownloads: true });
+await ctx.route(/supabase\.co|coupang|googlesyndication|fonts\.g|youtube|ytimg|127\.0\.0\.1:17337|jsdelivr/, r => r.abort());
+await ctx.addInitScript(() => { try { sessionStorage.setItem('muccacad.news.seen', '1'); localStorage.removeItem('muccacad.cutdxf'); localStorage.setItem('muccacad.ui', '{}'); delete window.showSaveFilePicker; } catch (_) {} });
+const pg = await ctx.newPage(); const errs = []; pg.on('pageerror', e => errs.push(String(e)));
+await pg.goto(URL); await pg.waitForTimeout(4500);
+const clr = () => pg.evaluate(() => { for (const id of ['mnWrap', 'guWrap']) { const m = document.getElementById(id); m && m.remove(); } document.querySelectorAll('.modal').forEach(m => m.remove()); }); await clr();
+let pass = 0, fail = 0; const ok = (n, c, d = '') => { c ? pass++ : fail++; console.log((c ? 'PASS ' : 'FAIL ') + n + (d ? ' — ' + d : '')); };
+const near = (a, b, e = 1e-3) => Math.abs(a - b) <= e;
+const R = await pg.evaluate(() => {
+  const M = window.MUCCACUT; if (!M) return null; const o = {}, mk = c => runBatch(c).results.map(r => byId(r.id)), S = r => ({ ok: r.ok, n: r.parts.length, w: r.parts[0] && r.parts[0].w, h: r.parts[0] && r.parts[0].h, a: r.parts[0] && r.parts[0].area, holes: r.parts.map(p => p.holes.length), bends: r.parts.map(p => p.bends.length), dup: r.dup, fixed: r.fixed, sk: r.skipped, msg: r.issues.map(i => i.level + ':' + i.msg) });
+  const rect = (x, y, w, h) => [{ cmd: 'line', from: [x, y], to: [x + w, y] }, { cmd: 'line', from: [x + w, y + h], to: [x + w, y] }, { cmd: 'line', from: [x + w, y + h], to: [x, y + h] }, { cmd: 'line', from: [x, y], to: [x, y + h] }];
+  o.rect = S(M.build(mk(rect(0, 0, 100, 60)), { t: 2 }));
+  o.open = S(M.build(mk(rect(0, 0, 100, 60).slice(0, 3)), { t: 2 }));
+  o.gap = S(M.build(mk([...rect(0, 0, 100, 60).slice(0, 3), { cmd: 'line', from: [0, 0.03], to: [0, 60] }]), { t: 2 }));
+  o.dup = S(M.build(mk([...rect(0, 0, 100, 60), rect(0, 0, 100, 60)[1], { cmd: 'circle', center: [50, 30], r: 5 }, { cmd: 'circle', center: [50, 30], r: 5 }]), { t: 2 }));
+  o.branch = S(M.build(mk([...rect(0, 0, 100, 60), { cmd: 'line', from: [0, 0], to: [-20, 0] }]), { t: 2 }));
+  const sl = M.build(mk([...rect(0, 0, 100, 60), { cmd: 'line', from: [40, 25], to: [60, 25] }, { cmd: 'arc', center: [60, 30], r: 5, start: 270, end: 90 }, { cmd: 'line', from: [60, 35], to: [40, 35] }, { cmd: 'arc', center: [40, 30], r: 5, start: 90, end: 270 }]), { t: 2 }); o.slot = S(sl); o.slotA = sl.parts[0].holes[0].A; o.slotTxt = M.dxf(sl.parts[0]);
+  o.two = S(M.build(mk([...rect(0, 0, 100, 60), ...rect(200, 0, 50, 50), { cmd: 'circle', center: [225, 25], r: 5 }]), { t: 2 }));
+  o.nest = S(M.build(mk([...rect(0, 0, 100, 60), { cmd: 'circle', center: [50, 30], r: 20 }, { cmd: 'circle', center: [50, 30], r: 5 }]), { t: 2 }));
+  o.warn = S(M.build(mk([...rect(0, 0, 100, 60), { cmd: 'circle', center: [50, 30], r: 0.5 }, { cmd: 'circle', center: [97, 30], r: 2 }]), { t: 2 }));
+  o.none = S(M.build([], { t: 2 })); o.fn = [M.fileName({ name: 'COWS 01/a', mat: 'SPCC', t: 2, qty: 3 }, 0, 1), M.fileName({ name: '', t: 0 }, 1, 2)];
+  o.half = (() => { const q = M.build(mk([{ cmd: 'arc', center: [0, 0], r: 10, start: 0, end: 180 }, { cmd: 'arc', center: [0, 0], r: 10, start: 180, end: 360 }]), {}); return S(q); })();
+  const C = MUCCASM.calc({ profile: '50 90 30', t: 2, r: 2, k: 0.43, ref: 'out' }); doc.entities.length = 0; MUCCASM.draw(Object.assign(C, { w: 100 }), { x: 300, y: 200 }); o.types = doc.entities.map(e => e.type + '@' + e.layer).join(); const s = M.build(doc.entities.slice(), { t: 2, r: 2 }); o.sm = S(s); o.flat = C.flat; o.smTxt = s.parts[0] && M.dxf(s.parts[0]); o.nobend = s.parts[0] && M.dxf(s.parts[0], { bend: false }); changed(); return o;
+});
+ok('모듈 있음', !!R);
+ok('선 4개 → 닫힌 판 100×60', R.rect.ok && R.rect.n === 1 && near(R.rect.a, 6000), JSON.stringify(R.rect));
+ok('열린 윤곽 막음 (끝 2곳)', !R.open.ok && R.open.msg.filter(m => /이어지지 않은/.test(m)).length === 2, R.open.msg.join());
+ok('0.03 벌어짐은 이어 줌', R.gap.ok && R.gap.fixed === 1, JSON.stringify(R.gap));
+ok('겹친 선·원 하나로', R.dup.ok && R.dup.dup === 2 && R.dup.holes[0] === 1);
+ok('갈라진 선 막음', !R.branch.ok, R.branch.msg.join());
+ok('긴 구멍(선2+호2) 넓이 278.54', R.slot.ok && R.slot.holes[0] === 1 && near(R.slotA, 200 + Math.PI * 25, 0.3), String(R.slotA));
+ok('떨어진 부품 2개 나눔', R.two.n === 2 && R.two.holes.join() === '0,1', JSON.stringify(R.two.holes));
+ok('구멍 속 판은 따로 부품', R.nest.n === 2 && R.nest.holes.join() === '1,0');
+ok('작은 구멍·얇은 가장자리 알림(저장은 됨)', R.warn.ok && R.warn.msg.some(m => /두께.*작습/.test(m)) && R.warn.msg.some(m => /바깥 윤곽 사이가 1 /.test(m)), R.warn.msg.join(' / '));
+ok('빈 선택 막음', !R.none.ok);
+ok('파일 이름', R.fn[0] === 'COWS-01-a_SPCC_t2_3EA.dxf' && R.fn[1] === '부품-2_1EA.dxf', R.fn.join());
+ok('반원 2개 → 원판', R.half.ok && near(R.half.a, Math.PI * 100, 1), JSON.stringify(R.half));
+ok('SM 전개도 → 폭·접는 선 그대로', R.sm.ok && R.sm.n === 1 && near(Math.max(R.sm.w, R.sm.h), 100) && near(Math.min(R.sm.w, R.sm.h), R.flat) && R.sm.bends[0] === 1, JSON.stringify(R.sm) + R.types);
+const layers = t => { const L = t.split('\r\n'), i = L.indexOf('ENTITIES'), s = new Set(); for (let k = i + 1; k < L.length; k += 2) if (L[k] === '8') s.add(L[k + 1]); return [...s].sort().join(); };
+ok('DXF 도면층 CUT·BEND 만', layers(R.smTxt) === 'BEND,CUT', layers(R.smTxt)); ok('접는 선 빼기', layers(R.nobend) === 'CUT');
+fs.writeFileSync(OUT + '/sm.dxf', R.smTxt); fs.writeFileSync(OUT + '/slot.dxf', R.slotTxt);
+// 화면
+const dlg = () => pg.evaluate(() => { const m = document.querySelector('.modal'); return m && { t: m.querySelector('header span').textContent, x: m.querySelector('.body').textContent, d: m.querySelector('#cd_save').disabled, b: m.querySelector('#cd_save').textContent }; });
+await pg.evaluate(() => { sel.clear(); doc.entities.forEach(e => sel.add(e.id)); }); await pg.fill('#cmdIn', '렌텍'); await pg.keyboard.press('Enter'); await pg.waitForTimeout(500);
+let d = await dlg(); ok('한글 명령 "렌텍" → 창', d && /가공용 DXF/.test(d.t) && !d.d, d && d.x);
+await pg.fill('#cd_name', 'TEST'); const dl = pg.waitForEvent('download', { timeout: 9000 }).catch(() => null); await pg.click('#cd_save'); const f = await dl;
+ok('저장 파일 이름', f && f.suggestedFilename() === 'TEST_SPCC_t2_1EA.dxf', f ? f.suggestedFilename() : 'none'); if (f) await f.saveAs(OUT + '/ui.dxf');
+await clr(); await pg.evaluate(() => { sel.clear(); }); await pg.fill('#cmdIn', 'CUTDXF'); await pg.keyboard.press('Enter'); await pg.waitForTimeout(200); ok('선택 없으면 고르라고 물음', /전개도를 고른 뒤/.test(await pg.evaluate(() => promptEl.textContent))); await pg.keyboard.press('Escape');
+if (CO) {
+  await pg.setInputFiles('#fileIn', CO).catch(async () => { const i = await pg.$('input[type=file]'); await i.setInputFiles(CO); }); await pg.waitForTimeout(3500); await clr();
+  const c = await pg.evaluate(() => { const M = MUCCACUT, all = M.build(doc.entities.slice(), { t: 2, r: 2 }); const tx = doc.entities.find(e => /text/.test(e.type) && /전개도/.test(e.s || e.text || '')); const best = all.parts.filter(p => p.bends.length === 5)[0]; if (!best) return { n: doc.entities.length, parts: all.parts.map(p => [p.w, p.h, p.holes.length, p.bends.length]), msg: all.issues.slice(0, 5) };
+    const B = best.box, m = 45; const pick = doc.entities.filter(e => { const q = e.p || e.c || e.a || (e.pts && e.pts[0]) || e.p1 || null; return q && q.x > B[0] - m && q.x < B[2] + m && q.y > B[1] - m && q.y < B[3] + m; }); sel.clear(); pick.forEach(e => sel.add(e.id)); zoomBox(B[0] - m, B[1] - m, B[2] + m, B[3] + m); const r = M.build(pick, { t: 2, r: 2 }); window.__r = r; return { n: doc.entities.length, pick: pick.length, sk: r.skipped, ok: r.ok, parts: r.parts.map(p => ({ w: p.w, h: p.h, holes: p.holes.length, bends: p.bends.length, area: p.area })), msg: r.issues.map(i => i.msg), txt: r.parts[0] && M.dxf(r.parts[0]) }; });
+  const p = (c.parts || [])[0] || {}; ok('COWS-01 전개도 → 부품 1 · 구멍 · 접는 선 5', c.ok && c.parts.length === 1 && p.bends === 5, JSON.stringify({ ...c, txt: 0 })); if (c.txt) fs.writeFileSync(OUT + '/cows.dxf', c.txt);
+  await pg.fill('#cmdIn', '가공DXF'); await pg.keyboard.press('Enter'); await pg.waitForTimeout(500); await pg.fill('#cd_name', 'COWS-01'); await pg.screenshot({ path: OUT + '/ui.png' }); d = await dlg(); ok('COWS-01 창에서 저장 가능', d && !d.d, d && d.x);
+}
+ok('페이지 오류 0', !errs.length, errs.join());
+console.log(`\n${pass}/${pass + fail}`); await b.close(); process.exit(fail ? 1 : 0);

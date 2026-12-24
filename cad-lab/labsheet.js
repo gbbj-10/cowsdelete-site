@@ -87,7 +87,7 @@
       if (!e) continue;
       if (e.type === 'line') segs.push([e.a, e.b]);
       else if (e.type === 'polyline' && e.pts) {
-        if (e.bulges && e.bulges.some(b => Math.abs(b || 0) > 1e-9)) throw new Error('둥근 모서리(호)가 있는 폴리선입니다 — 꺾인 곳을 날카롭게 그린 옆모습을 고르세요');
+        if ((e.b || e.bulges) && [...(e.b || e.bulges)].some(b => Math.abs(b || 0) > 1e-9)) throw new Error('둥근 모서리(호)가 있는 폴리선입니다 — 꺾인 곳을 날카롭게 그린 옆모습을 고르세요');
         for (let i = 0; i + 1 < e.pts.length; i++) segs.push([e.pts[i], e.pts[i + 1]]);
         if (e.closed) throw new Error('닫힌 폴리선입니다 — 두께 없는 옆모습 선(열린 꺾인 선)을 고르세요');
       } else if (e.type === 'arc') throw new Error('호가 섞여 있습니다 — 꺾인 곳을 날카롭게(호 없이) 그린 옆모습을 고르세요');
