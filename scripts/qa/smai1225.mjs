@@ -1,0 +1,34 @@
+// 판금 양식 AI 채우기 (테스트 서버) 합격 시험 — node scripts/qa/smai1225.mjs [url]
+import { chromium } from '/opt/node-tools/node_modules/playwright/index.mjs';
+import fs from 'fs';
+const URL = process.argv[2] || 'http://localhost:8765/cad-lab/?dev=1&new=1', OUT = process.env.OUT || '/tmp/smai1225'; fs.mkdirSync(OUT, { recursive: true });
+const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 2 });
+await ctx.route(/supabase\.co|coupang|googlesyndication|fonts\.g|youtube|ytimg|127\.0\.0\.1:17337|jsdelivr/, r => r.abort());
+await ctx.addInitScript(() => { try { sessionStorage.setItem('muccacad.news.seen', '1'); for (const k of ['sm2', 'smtable', 'cutdxf']) localStorage.removeItem('muccacad.' + k); localStorage.setItem('muccacad.ui', '{}'); } catch (_) {} });
+const pg = await ctx.newPage(); const errs = []; pg.on('pageerror', e => errs.push(String(e)));
+await pg.goto(URL); await pg.waitForTimeout(4500);
+const clr = () => pg.evaluate(() => { for (const id of ['mnWrap', 'guWrap']) { const m = document.getElementById(id); m && m.remove(); } document.querySelectorAll('.modal').forEach(m => m.remove()); if (tool) endTool(); }); await clr();
+let pass = 0, fail = 0; const ok = (n, c, d = '') => { c ? pass++ : fail++; console.log((c ? 'PASS ' : 'FAIL ') + n + (d ? ' — ' + d : '')); };
+const run = c => pg.evaluate(c => { let r; try { r = runBatch([c]); } catch (e) { return { err: e.message }; } const x = (r.results || [])[0] || {}; return { ok: r.ok, err: (r.errors || [])[0] || x.error || '', x }; }, c);
+const form = () => pg.evaluate(() => { const m = document.querySelector('.modal.smForm'); if (!m) return null; const o = {}; m.querySelectorAll('.smMark').forEach(q => o[q.dataset.k] = (q.classList.contains('done') ? 'done:' : '') + q.className.split(' ')[1] + ':' + q.textContent); return { t: m.querySelector('header span').textContent, vals: [...m.querySelectorAll('.body input:not([type=file])')].map(i => i.value), ref: m.querySelector('select').value, marks: o, btn: m.querySelector('.foot button').textContent, dis: m.querySelector('.foot button').disabled, x: m.querySelector('.body').textContent }; });
+ok('AI 안내에 양식 규칙 있음', await pg.evaluate(() => /sheetmetal_form/.test(LAB2D.guide)));
+const n0 = await pg.evaluate(() => doc.entities.length);
+let r = await run({ cmd: 'sheetmetal_form', profile: '30 90 60 90 30', t: 2, w: 50, ref: 'out', mat: 'SPCC', name: '채널 <b>1</b>', qty: 4, holes: 2, src: { profile: '정면도 30·60·30', t: '표제란', w: '측면도 50' }, unsure: ['w'], note: '폭 글자가 흐림' }); await pg.waitForTimeout(500);
+let f = await form(); ok('명령 → 양식 열림, 도면은 안 그림', r.ok !== false && !r.err && f && /AI 가 읽은 값/.test(f.t) && await pg.evaluate(() => doc.entities.length) === n0, JSON.stringify(r));
+ok('값 채움 (R 없음 → 두께 2, K 0.43)', f && f.vals.join('|') === '30 90 60 90 30|2|2|0.43|50' && f.ref === 'out', f && f.vals.join('|'));
+ok('칸 표시: 읽음·애매함·없음', /read:.*정면도/.test(f.marks.profile) && /^unsure/.test(f.marks.w) && /^miss/.test(f.marks.r) && /read/.test(f.marks.ref), JSON.stringify(f.marks));
+ok('확인 전에는 못 그림', f.dis && /2개 남음/.test(f.btn), f.btn); ok('구멍 안내·글자 그대로(태그 안 됨)', /구멍 2개/.test(f.x) && /채널 <b>1<\/b>/.test(f.x));
+await pg.screenshot({ path: OUT + '/form.png' });
+await pg.click('.smMark[data-k=w]'); await pg.click('.smMark[data-k=r]'); f = await form(); ok('노란 칸 누르면 확인 → 그리기 켜짐', !f.dis && f.btn === '전개도 그리기', f.btn);
+await pg.click('.modal .foot button'); await pg.fill('#cmdIn', '0,0'); await pg.keyboard.press('Enter'); await pg.waitForTimeout(500);
+const d = await pg.evaluate(() => { const c = doc.entities.filter(e => e.layer === 'CUT').pop(), xs = c.pts.map(p => p.x); return { w: Math.max(...xs) - Math.min(...xs), bend: doc.entities.filter(e => e.layer === 'BEND').length, cd: { ...MUCCACUT.D } }; });
+ok('전개 112.985 (무카가 계산)', Math.abs(d.w - (120 - 2 * 3.5075)) < 0.01 && d.bend === 2, JSON.stringify(d)); ok('재질·부품명·수량이 가공 DXF 창으로', d.cd.mat === 'SPCC' && d.cd.qty === 4 && /채널/.test(d.cd.name) && d.cd.t === 2);
+await clr(); await run({ cmd: 'sheetmetal_form', profile: '50 90 30' }); await pg.waitForTimeout(400); f = await form(); ok('못 읽은 두께·폭은 비워 둠', f.vals[1] === '' && f.vals[4] === '' && f.dis && /빈 칸/.test(f.btn), f.vals.join('|') + ' ' + f.btn);
+await pg.locator('.smForm input:not([type=file])').nth(1).fill('2'); f = await form(); ok('직접 고치면 확인된 것으로', /직접 고침/.test(f.marks.t), f.marks.t); await clr();
+for (const [n, c, re] of [['상자형 거절', { multi: true }, /상자형/], ['빈 값 거절', {}, /채울 값/], ['잘못된 옆모습', { profile: '50 90' }, /./], ['음수 두께', { profile: '50 90 30', t: -1 }, /두께/], ['잘못된 기준', { ref: 'x' }, /ref/]]) { r = await run({ cmd: 'sheetmetal_form', ...c }); ok(n, re.test(r.err), r.err); }
+await pg.waitForTimeout(300); ok('거절되면 창 안 열림', !(await form()));
+await pg.fill('#cmdIn', '판금전개'); await pg.keyboard.press('Enter'); await pg.waitForTimeout(500); f = await form(); ok('보통 양식은 예전 그대로(표시 없음)', f && !Object.keys(f.marks).length && !f.dis && /판금 전개 \(/.test(f.t));
+const png = Buffer.from(await pg.evaluate(() => { const c = document.createElement('canvas'); c.width = 300; c.height = 200; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 300, 200); return c.toDataURL().split(',')[1]; }), 'base64');
+await pg.setInputFiles('#smAiFile', { name: 'a.png', mimeType: 'image/png', buffer: png }); await pg.waitForTimeout(900);
+const a = await pg.evaluate(() => ({ n: AIREF.count(), t: document.getElementById('aiIn').value, m: !!document.querySelector('.smForm') })); ok('AI 버튼 → 첨부 1장 + 요청 글 (연결 없으면 안내만)', a.n === 1 && /sheetmetal_form/.test(a.t) && !a.m, JSON.stringify(a));
+ok('페이지 오류 0', !errs.length, errs.join()); console.log(`\n${pass}/${pass + fail}`); await b.close(); process.exit(fail ? 1 : 0);
