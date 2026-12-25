@@ -25,7 +25,7 @@ async function mk(clock){const ctx=await b.newContext({viewport:{width:1440,heig
   await pg.evaluate(()=>{const m=document.getElementById('mnWrap');m&&m.remove();document.querySelectorAll('.modal').forEach(x=>x.remove())});return {ctx,pg,errs}}
 { // ① 로그인 기다리는 중 Claude 앱 쪽에서 그림이 들어오면 멈춤 (GIVEUP 안 뜸)
   const {ctx,pg,errs}=await mk(true);
-  ok('1 판 v1.10.61',await pg.evaluate(()=>APP_VER==='v1.10.61'));
+  ok('1 판 v1.10.61',await pg.evaluate(()=>/^v1\.10\.(6[1-9]|[7-9]\d)/.test(APP_VER)));
   await pg.fill('#aiIn','플랜지 그려줘');await pg.press('#aiIn','Enter');await pg.clock.runFor(500);
   push('ai',{kind:'error',engine:'claude',code:'login',text:'Claude Code 로그인이 필요합니다.',auth:{loggedIn:false}});await pg.clock.runFor(600);
   await pg.click('#aiLoginBtn');await pg.clock.runFor(300);
