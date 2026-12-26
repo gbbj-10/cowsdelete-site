@@ -10,7 +10,7 @@ URL = "https://bsvefchazvkcqjslzwqy.supabase.co/rest/v1/rpc/"
 PUB = "sb_publishable_F_d9GtNWuHni48Kiivcdmg_E74B-Mpp"   # 사이트 공개 키 (비밀 아님)
 
 
-VER = "0.9.2"   # .claude-plugin/plugin.json 의 version 과 같이 올린다
+VER = "0.9.3"   # .claude-plugin/plugin.json 의 version 과 같이 올린다
 HOME = os.path.join(os.path.expanduser("~"), ".mucca-tree")
 
 
@@ -46,7 +46,7 @@ def fail(code, text, msg=""):
     sys.exit(text)
 
 
-WAIT = "이용 코드가 잠시 멈춰 있습니다: 신청한 지 7일이 지났는데 멤버십 확인이 아직 끝나지 않았습니다. https://cowsdelete.com/tree/pro/ 에서 상태를 보고, 핸들을 잘못 적었으면 회원 전용 링크로 다시 적어 주세요."
+WAIT = "이용 코드가 잠시 멈춰 있습니다. https://cowsdelete.com/tree/pro/ 에서 상태를 보고, 유튜브 멤버십 안내의 회원 전용 링크로 들어가 핸들을 다시 적어 주세요."
 
 
 def key():
