@@ -68,6 +68,6 @@ ok('14 같은 날 두 번째 안내 → "Claude 앱을 완전히 종료" 한 줄
 await pg.evaluate(()=>localStorage.setItem('muccacad.dwgOpening',JSON.stringify({t:Date.now()-60000,mb:55,MB:'M99',st:'IMPORT'})));
 await pg.reload();await pg.waitForTimeout(4500);
 ev=await pg.evaluate(()=>window.__ev.slice());
-ok('15 지난번 멈춤 → DWG_STUCK_IMPORT_M99 + "지난번 큰 도면(55MB)을 열다가 멈췄습니다"',ev.includes('DWG_STUCK_IMPORT_M99')&&/지난번 큰 도면\(55MB\)을 열다가 멈췄습니다/.test(await hist())&&!(await pg.evaluate(()=>localStorage.getItem('muccacad.dwgOpening'))),ev.filter(e=>/DWG/.test(e)).join(','));
+ok('15 지난번 멈춤 → DWG_STUCK_IMPORT_M99 + "지난번 큰 도면(55MB)은 변환까지 끝났고 … 넣는 단계" (v1.10.59 문구)',ev.includes('DWG_STUCK_IMPORT_M99')&&/지난번 큰 도면\(55MB\)은 변환까지 끝났고, 도면에 넣는 단계에서/.test(await hist())&&!(await pg.evaluate(()=>localStorage.getItem('muccacad.dwgOpening'))),ev.filter(e=>/DWG/.test(e)).join(','));
 ok('16 페이지 오류 0',errs.length===0,errs.join(' | '));
 console.log(R.filter(Boolean).length+'/'+R.length);await b.close();srv.close();process.exit(R.every(Boolean)?0:1);
