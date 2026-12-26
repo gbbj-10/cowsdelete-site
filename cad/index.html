@@ -269,7 +269,7 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:
 <body>
 <div class="app" id="app">
   <div class="top">
-    <div class="brand"><img class="brandlogo" src="../assets/mucca-logo.png" srcset="../assets/mucca-logo.png 1x, ../assets/mucca-logo@2x.png 2x" width="26" height="26" alt="">무카 CAD <small>베타 v1.10.63</small></div>
+    <div class="brand"><img class="brandlogo" src="../assets/mucca-logo.png" srcset="../assets/mucca-logo.png 1x, ../assets/mucca-logo@2x.png 2x" width="26" height="26" alt="">무카 CAD <small>베타 v1.10.64</small></div>
     <button class="tbtn" id="bNew" title="새 도면">새 도면</button>
     <label class="tbtn" title="도면(JSON·DXF) 열기 · 그리기 명령(JSON 배열)은 그리는 과정으로 재생">열기<input type="file" id="fileIn" accept=".json,.dxf,.txt,.dwg,.pdf,.png,.jpg,.jpeg" hidden></label>
     <button class="tbtn" id="bSave" title="JSON 저장">저장</button>
@@ -304,7 +304,7 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:
     <aside class="side" id="side">
       <div class="sec ai">
         <h3>AI로 그리기</h3>
-        <textarea id="aiIn" placeholder="예: 바깥지름 120, 안지름 80인 플랜지를 그리고 볼트 구멍 Ø12 4개를 PCD 100에 배치해줘"></textarea>
+        <textarea id="aiIn" placeholder="예: 바깥지름 120 플랜지에 볼트 구멍 Ø12 4개"></textarea>
         <div class="row"><button class="tbtn primary" id="bAi">그리기</button><span class="empty" id="aiCost"></span></div>
         <div class="st" id="aiSt"></div>
       </div>
@@ -5239,7 +5239,7 @@ COMMANDS.roughsnap=(c,ctx)=>{const ids=c.ids?resolveIds(c.ids,ctx):doc.entities.
 Object.assign(ALIAS,{RSNAP:'roughsnap',ROUGHSNAP:'roughsnap'});Object.assign(CMD_KO,{roughsnap:'거칠기 기호 붙이기'});Object.assign(CMD_WORD,{roughsnap:['ROUGHSNAP','거칠기 붙이기']});
 TOOLS.roughsnap=()=>{const ids=[...sel].filter(id=>{const e=byId(id);return e&&e.type==='dim'&&e.kind==='rough'});const r=runBatch({cmd:'roughsnap',ids:ids.length?ids:undefined});if(r.ok)log(`거칠기 기호 ${r.results[0].count||0}개를 가까운 선 위로 붙였습니다`,'ok');return null};
 /* ================= v1.6.2 확장 50: 정보·라이선스 창 (베타 배포 준비) — 글꼴 라이선스(SIL OFL 1.1) 고지 · 상표 비제휴 고지 · 베타 면책 ================= */
-const APP_VER='v1.10.63';
+const APP_VER='v1.10.64';
 /* 상단 이름표 버전도 APP_VER 를 따른다 (10-25: v1.9.11 에 멈춰 있었음) */
 try{const _bv=document.querySelector('.brand small');if(_bv)_bv.textContent='베타 '+APP_VER;}catch(_){}
 /* v1.9.11: AI 연결 사용 기록 (세션당 1번) — AI_DLG 연결 창 열기 · AI_ON 연결됨(AI_ON_CC Claude Code · AI_ON_GPT · AI_ON_GEMINI) · AI_ASK 입력칸 요청 · AI_DRAW AI가 그림 */
@@ -5644,15 +5644,28 @@ let cmds=a.commands;if(typeof cmds==='string')cmds=JSON.parse(cmds);if(!Array.is
 
   /* --- 4) 오른쪽 AI 입력칸: 연결되면 내 Claude Code 로 --- */
   const TOOLKO={WebSearch:'공개 도면 검색',WebFetch:'공개 자료 읽기',mucca_guide:'명령표 확인',mucca_draw:'그리는 중',mucca_state:'도면 확인',mucca_list:'도형 읽기',mucca_snapshot:'화면 확인',mucca_undo:'되돌리기'};
+  const TOOL_LOST_RE=/connection closed|-32000|mcp[^.\n]{0,30}(?:끊|닫|실패|연결되지|연결할 수|not connected|failed|disconnect|unavailable)|(?:mucca|무카)[^.\n]{0,40}(?:연결|도구|서버)[^.\n]{0,30}(?:끊|없|못|실패|않)/i;
+  function toolLost(d){const eng=d.engine||AIC.engine||'claude',E={claude:'CLAUDE',codex:'GPT',gemini:'GEMINI'}[eng]||'CLAUDE',ev=c=>{try{window.__muccaEvt&&window.__muccaEvt('unknown_cmd',{cmd:c})}catch(_){}};
+    log('AI 답: '+String(d.text||'').trim().slice(0,300),'err');
+    if(Date.now()-(AIC.lostAt||0)>180000&&window.LABAISTEPS&&LABAISTEPS.resend){AIC.lostAt=Date.now();ev('AI_TOOL_LOST_'+E);aiSt.textContent='AI 가 무카 CAD 도구에 붙지 못했습니다. 새 대화로 한 번 더 시도합니다…';setTimeout(()=>LABAISTEPS.resend(true,true),1500);return}
+    AIC.lostAt=0;ev('AI_TOOL_LOST2_'+E);
+    aiSt.textContent='AI 가 무카 CAD 도구에 두 번 붙지 못했습니다. 화면 연결은 정상이고, 이 PC 의 AI 쪽 연결이 막힌 상태입니다.';
+    const how=eng==='claude'?'① Claude 앱을 완전히 종료 (Windows: 작업 표시줄 오른쪽 아래 Claude 아이콘 우클릭 › 종료) → ② 앱을 다시 켜고 → ③ 이 화면 Ctrl+F5 → ④ 다시 보내기. 그래도 같으면 Claude 앱 대화창에 도면을 첨부하고 "무카 CAD 에 그려줘"라고 쓰세요 — 그 방법은 이 연결을 쓰지 않습니다.':'① 연결 프로그램의 검은 창을 닫고 다시 실행 → ② 이 화면 Ctrl+F5 → ③ 다시 보내기.';
+    helpBox('aiPlanHelp').replaceChildren(tipEl(how));log('  '+how,'err')}
   function aiEvent(d){
     /* v1.10.27: 진행 단계 카드에도 깨진 글자 대신 읽을 수 있는 실패 문구를 넘김 */
     let dh=d;try{if(d&&d.kind==='error'){const w=aiFailWhy(d);if(w==='NOTFOUND'||w==='GARBLED')dh=Object.assign({},d,{text:'이 PC 에서 '+({codex:'Codex(GPT)',gemini:'Gemini CLI'}[d.engine||AIC.engine]||'Claude Code(claude 명령)')+'를 찾지 못했습니다 — 명령줄 아래 설치 안내를 보세요.'})}}catch(_){}
+    /* v1.10.64 (12-26 조미료님): AI 가 무카 도구(MCP)에 못 붙으면 '끝남'으로 답만 하고 끝나던 것 → 실패로 알아채고 새 대화로 한 번 자동 재시도(첨부 그림도 다시) */
+    if(d.kind==='start')AIC.toolN=0;else if(d.kind==='tool')AIC.toolN=(AIC.toolN||0)+1;
+    const lost=d.kind==='done'&&!d.stopped&&!AIC.toolN&&TOOL_LOST_RE.test(String(d.text||''));
+    if(lost)dh=Object.assign({},d,{ok:false,text:'AI 가 무카 CAD 도구에 붙지 못했습니다'});
     try{window.__aiEvtHook&&window.__aiEvtHook(dh)}catch(_){}   /* v1.10.10: AI 진행 단계 카드·규격 찾기가 AI 답을 받음 */
     const LB=ENG[d.engine||AIC.engine]||'Claude';
     if(d.kind==='start'){for(const x of ['aiLoginHelp','aiPlanHelp','aiInstHelp']){const b=document.getElementById(x);if(b)b.hidden=true}AIC.busy=true;bAi.textContent='중지';aiSt.textContent=LB+'가 도면을 설계하는 중…'}
     else if(d.kind==='tool'){aiSt.textContent=LB+' · '+(TOOLKO[d.name]||d.name)+'…'}
     else if(d.kind==='text'){aiSt.textContent=d.text.slice(0,300)}
     else if(d.kind==='done'||d.kind==='error'){window.AIREF&&AIREF.done();AIC.busy=false;bAi.textContent='그리기';
+      if(lost){toolLost(d);return}
       const t=(d.text||'').trim().slice(0,400)||(d.kind==='done'&&d.ok?'완료':'실패');
       /* Gemini CLI 가 구글 정책 오류를 '답'으로 내고 끝나는 경우도 있어서(done·ok) 글자로 먼저 거름 */
       if(GEM_TIER_RE.test(String(d.text||''))){geminiPolicyHelp(t);return}
@@ -6111,7 +6124,7 @@ function quickCircleTest(s){const t=s.replace(/\s+/g,'');return /^(\d+(?:\.\d+)?
 .side.ai-full .sec.ai{flex:1;display:flex;flex-direction:column;min-height:0;border-bottom:0;padding:12px}
 .side.ai-full .sec.ai h3{font-size:13px;letter-spacing:0;color:var(--ink);margin-bottom:10px}
 .aiTools{display:flex;gap:4px}.aiTools .mini{font-weight:500}
-#aiLog{flex:1;min-height:90px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:2px 2px 12px}
+#aiLog{flex:1 1 auto;min-height:170px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:2px 2px 12px}
 .aiMsg{max-width:94%;padding:8px 11px;border-radius:10px;font-size:13px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
 .aiMsg.me{align-self:flex-end;background:#25466e;color:#eef4fb;border-bottom-right-radius:3px}
 .aiMsg.bot{align-self:flex-start;background:var(--ground);border:1px solid var(--rule);border-bottom-left-radius:3px}
@@ -6125,8 +6138,10 @@ function quickCircleTest(s){const t=s.replace(/\s+/g,'');return /^(\d+(?:\.\d+)?
 .aiIntro .cn{width:100%}
 .aiIntro.nudge{animation:aiNudge .9s ease 2}@keyframes aiNudge{50%{border-color:#f1c232;box-shadow:0 0 0 3px rgba(241,194,50,.25)}}
 @media (prefers-reduced-motion:reduce){.aiIntro.nudge{animation:none;border-color:#f1c232}}
-.side.ai-full .sec.ai textarea{min-height:76px;font-size:13px}
-.side.ai-full #aiSt{font-size:12px;color:var(--ink-dim);margin-top:6px;min-height:1em}
+.side.ai-full .sec.ai textarea{min-height:66px;height:auto;max-height:150px;field-sizing:content;font-size:13px;flex-shrink:0}
+@media (max-height:820px){#aiLog{min-height:104px}#aiDock{max-height:120px}.side.ai-full .sec.ai{padding:8px 12px}.side.ai-full .sec.ai h3{margin-bottom:6px}.side.ai-full .sec.ai textarea{max-height:90px}}
+.side.ai-full #aiSt{font-size:12px;color:var(--ink-dim);max-height:none}.side.ai-full #aiSt:empty{display:none}
+/* v1.10.64: 상태 글·진행 단계·안내 상자를 입력칸 바로 위로 (스크롤 안 내려도 보이게) */#aiDock{flex:0 0 auto;max-height:min(38vh,300px);overflow-y:auto;margin-bottom:8px}#aiDock:not(:has(>*:not([hidden]):not(:empty))){margin:0}
 /* v1.10.27: 오른쪽 칸이 꽉 차면 상태 글이 12px 로 눌려 아래 안내 상자와 겹치던 것 */#aiSt,#aiLoginHelp,#aiUpdHelp,#aiPlanHelp,#aiInstHelp{flex-shrink:0}
 .aiHint{font-size:11.5px;color:var(--ink-dim);margin-top:4px}
 .side.ai-full .sec.ai{overflow-y:auto}.aiOpt{margin-top:6px}.aiOpt summary{cursor:pointer;font-size:12px;color:var(--ink-dim)}.aiOpt[open] summary{margin-bottom:4px}`;document.head.appendChild(st);
@@ -6136,6 +6151,7 @@ function quickCircleTest(s){const t=s.replace(/\s+/g,'');return /^(\d+(?:\.\d+)?
   tools.innerHTML='<button class="mini" data-c="LA" title="도면층 관리자 (명령 LA)">도면층</button><button class="mini" data-c="PR" title="특성 창 (명령 PR · Ctrl+1)">특성</button>';
   tools.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.c==='LA'){log('명령: 도면층 특성 관리자','me');openLM()}else togglePropPal()};h3.appendChild(tools);
   const logEl=document.createElement('div');logEl.id='aiLog';logEl.setAttribute('aria-live','polite');h3.after(logEl);
+  const dock=document.createElement('div');dock.id='aiDock';logEl.after(dock);dock.appendChild(aiSt);
   {const es0=document.getElementById('aiEngine');if(es0)logEl.before(es0)}   /* v1.10.49: AI 고르기 칸을 예전 '말로 도면 그리기' 카드 자리로 */
   const hint=document.createElement('div');hint.className='aiHint';hint.textContent='Enter 보내기 · Shift+Enter 줄바꿈';
   const row=aiSec.querySelector('.row');row&&row.after(hint);
@@ -6150,15 +6166,19 @@ function quickCircleTest(s){const t=s.replace(/\s+/g,'');return /^(\d+(?:\.\d+)?
   paintIntro();setInterval(()=>{if(!logEl.querySelector('.aiMsg')){const on=window.__aic&&window.__aic.state==='on';if(logEl.dataset.on!==String(on)){logEl.dataset.on=String(on);paintIntro()}}},1500);
   function push(cls,text){const i=logEl.querySelector('.aiIntro');if(i)i.remove();const m=document.createElement('div');m.className='aiMsg '+cls;m.textContent=text;logEl.appendChild(m);logEl.scrollTop=logEl.scrollHeight;return m}
   let live=null,started=false;
-  new MutationObserver(()=>{if(live){live.textContent=aiSt.textContent||'…';logEl.scrollTop=logEl.scrollHeight}}).observe(aiSt,{childList:true,characterData:true,subtree:true});
+  /* v1.10.64 (12-26 조미료님): 같은 글이 말풍선·상태 글·진행 카드에 겹쳐 나오던 것 → 말풍선에 있으면 아래 상태 글은 숨김 */
+  const dup=()=>{const b=[...logEl.querySelectorAll('.aiMsg.bot')].pop();aiSt.style.display=b&&aiSt.textContent&&b.textContent===aiSt.textContent?'none':''};
+  new MutationObserver(()=>{if(live){live.textContent=aiSt.textContent||'…';logEl.scrollTop=logEl.scrollHeight}dup()}).observe(aiSt,{childList:true,characterData:true,subtree:true});
   new MutationObserver(()=>{if(bAi.textContent==='중지')started=true;else if(started&&live){started=false;live.classList.remove('live');live=null}}).observe(bAi,{childList:true,characterData:true,subtree:true});
+  /* v1.10.64: 카드·입력칸 크기가 바뀌어도 맨 아래 답이 계속 보이게 (사용자가 위로 올려 읽는 중이면 그대로) */
+  {let stick=true;logEl.addEventListener('scroll',()=>{stick=logEl.scrollHeight-logEl.scrollTop-logEl.clientHeight<40});new ResizeObserver(()=>{if(stick)logEl.scrollTop=logEl.scrollHeight}).observe(logEl)}
   const prev=bAi.onclick;
   bAi.onclick=async ev=>{const req=aiIn.value.trim(),A=window.__aic,busy=bAi.textContent==='중지';
     /* v1.10.48 (12-16 요청): GPT·Gemini 만 있는 사람도 '보냄'으로 봄 — 예전엔 Claude Code 가 있을 때만이라 말풍선·입력칸 비우기가 빠져 다시 Enter → 중지됐음 */
     const eOk=A&&A.state==='on'&&(A.engines&&A.engine&&A.engine!=='claude'?!!A.engines[A.engine]:!!A.claude);
     const can=req&&!busy&&(eOk||sampleFn);
     if(!busy&&req&&!can){if(window.__aiChat)window.__aiChat.nudge()}
-    if(can){if(live){live.classList.remove('live')}push('me',req);live=push('bot live','생각하는 중…');started=false;window.__aiLastReq=req;window.__aiAskN=(window.__aiAskN||0)+1}
+    if(can){if(live){live.classList.remove('live')}const q=window.__aiQuiet,lb=q&&[...logEl.querySelectorAll('.aiMsg.bot')].pop();window.__aiQuiet=false;if(lb){live=lb;live.classList.add('live')}else{push('me',req);live=push('bot live','생각하는 중…')}started=false;window.__aiLastReq=req;window.__aiAskN=(window.__aiAskN||0)+1}
     const r=await prev.call(bAi,ev);if(can){aiIn.value=''}return r};
   aiIn.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();e.stopPropagation();if(e.repeat)return;
     /* v1.10.48: 그리는 중 Enter 는 중지가 아님 — 멈추려면 [중지] 버튼 */
@@ -6630,7 +6650,7 @@ window.cad=Object.freeze({
   }else{if(!window.__aic||window.__aic.state!=='on')aiSt.textContent='상단 [AI 연결]을 하면 내 Claude로 그릴 수 있습니다.'}
 })();
 </script>
-<script src="../assets/config.js?v=20261223a"></script>
+<script src="../assets/config.js?v=20261226b"></script>
 <!-- v1.10.41 (12-13): 리본 오른쪽 쿠팡 광고 없앰 → 출석 랭킹 1~3위 (ads.js 안 부름) -->
 <script src="../assets/vendor/supabase.js"></script>
 <script src="cloud.js?v=20261217a"></script>
@@ -6650,7 +6670,7 @@ window.cad=Object.freeze({
 <script src="labelev.js?v=1"></script>
 <script src="labsection.js?v=2"></script>
 <script src="labsave.js?v=3"></script>
-<script src="airef.js?v=5"></script>
+<script src="airef.js?v=6"></script>
 <script src="dwg.js?v=13"></script>
 <!-- v1.10.8 (11-03): DWG 열기 새 변환기(acadrust · MPL-2.0 · wasm, 실패하면 acad-ts) · 3D 5면 자가검사 · 3D 정답 비교 시험 -->
 <script src="labdwgrs.js?v=9"></script>
@@ -6661,9 +6681,9 @@ window.cad=Object.freeze({
 <script src="labcadimport.js?v=3"></script>
 <!-- v1.10.10 (11-03 밤): 부품 양식 창(OpnForm 방식) · AI 진행 단계 카드(assistant-ui 방식) · 규격 찾기+출처(morphic 방식) · PDF 양식(pdfme · MIT) -->
 <script src="labpartforms.js?v=3"></script>
-<script src="labaisteps.js?v=2"></script>
+<script src="labaisteps.js?v=3"></script>
 <script src="labspec.js?v=1"></script>
-<script src="aibar.js?v=2"></script>
+<script src="aibar.js?v=3"></script>
 <script src="uifold.js?v=1"></script>
 <script src="labpdfform.js?v=3"></script>
 <script src="parts.js?v=3"></script>

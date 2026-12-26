@@ -18,7 +18,7 @@ const st=await pg.evaluate(()=>({opt:[...document.getElementById('aiEngine').opt
 ok('1 Claude(연결됨)·GPT(연결됨)',st.opt[0]==='Claude(연결됨)'&&st.opt[1]==='GPT(연결됨)',JSON.stringify(st.opt));
 ok('2 맨아래 연결됨 줄 없음',!/쓸 수 있는 AI/.test(st.aiSt),st.aiSt);
 ok('3 판정 AI 제목만+설명은 title',st.judge==='판정 AI로 한 번 더 확인'&&/만든 과정을 모르는/.test(await pg.evaluate(()=>document.getElementById('aiJudgeOpt').title)),st.judge);
-ok('4 Enter 안내 → 예시 뒤',!st.hint&&/배치해줘 \(Enter 보내기 · Shift\+Enter 줄바꿈\)$/.test(st.ph),st.ph);
+ok('4 Enter 안내 → 예시 뒤',!st.hint&&/4개 \(Enter 보내기 · Shift\+Enter 줄바꿈\)$/.test(st.ph),st.ph);
 const v0=await pg.evaluate(()=>LIVE.on);ok('5 연출 버튼이 지금 상태 표시·세부 닫힘·details 없음',st.live===(v0?'연출 ON':'연출 OFF')&&st.lo&&!st.det,JSON.stringify(st));
 await pg.click('#aiLiveTg');await pg.waitForTimeout(100);
 ok('6 누르면 ON/OFF 바뀜 (그리는 과정 보여주기와 같이)',await pg.evaluate(v0=>{const t=document.getElementById('aiLiveTg').textContent;return LIVE.on===!v0&&document.getElementById('lvOn').checked===!v0&&t===(!v0?'연출 ON':'연출 OFF')},v0));

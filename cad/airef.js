@@ -35,7 +35,7 @@
   btn.onclick = () => file.click();
   file.onchange = () => { addFiles(file.files); file.value = ''; };
 
-  let refs = [], queue = [], sentN = 0, busy = false;
+  let refs = [], queue = [], sent = [], sentN = 0, busy = false;
   const isPdf = f => f.type === 'application/pdf' || /\.pdf$/i.test(f.name || '');
   const isImg = f => /^image\//.test(f.type) || /\.(png|jpe?g|gif|webp|bmp)$/i.test(f.name || '');
   const canDraw = () => { const A = window.__aic; return !!(A && A.state === 'on' && (A.claude || (A.engines && Object.values(A.engines).some(Boolean)))); };
@@ -124,10 +124,11 @@
   window.AIREF = {
     /* 요청 보낼 때: 안내문 붙이고 첨부를 대기열로 */
     wrap(text) {
-      if (!refs.length) return text;
+      if (!refs.length) { sent = []; return text; }
+      sent = refs.slice();   /* v1.10.64: [다시 보내기] 때 그림도 다시 붙이려고 기억 */
       queue = refs.slice(); sentN = queue.length;
       const me = [...document.querySelectorAll('#aiLog .aiMsg.me')].pop();
-      if (me) { const t = document.createElement('div'); t.className = 'aiThumbs'; for (const r of queue) { const i = document.createElement('img'); i.src = r.url; i.alt = r.name; t.append(i); } me.append(t); }
+      if (me && !me.querySelector('.aiThumbs')) { const t = document.createElement('div'); t.className = 'aiThumbs'; for (const r of queue) { const i = document.createElement('img'); i.src = r.url; i.alt = r.name; t.append(i); } me.append(t); }
       refs = []; paint();
       return text + `\n\n[참고 이미지 ${sentN}장 첨부] 사용자가 사진·그림·PDF 도면을 첨부했다. 그리기 전에 mucca_snapshot 을 ${sentN}번 호출하면 첨부 이미지가 1장씩 순서대로 온다(그 다음 호출부터는 원래대로 CAD 화면). 도면이면 형상과 적힌 치수를 그대로 따라 그리고, 사진·손그림이면 형상 참고용이다. 치수는 사용자가 적은 값과 그림에 적힌 치수를 따르고, 없으면 비율로 추정해 마지막 답에 추정한 값을 알려준다. 큰 도면은 외형 → 세부 → 치수 순서로 나눠 그린다.`;
     },
@@ -137,6 +138,7 @@
       return { png: r.png, note: `참고 이미지 ${i}/${sentN} — 사용자가 첨부한 "${r.name}" (${r.w}×${r.h}px). CAD 화면이 아님.` };
     },
     done() { queue = []; },
+    restore() { if (!refs.length && sent.length) { refs = sent.slice(); paint(); } return refs.length; },
     count: () => refs.length, add: addFiles, accepts: f => isImg(f) || isPdf(f)
   };
   window.LABREF = window.AIREF; /* 예전 이름 (테스트 서버) */

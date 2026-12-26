@@ -64,7 +64,7 @@
     if (j && !j.dataset.short) { const sp = j.querySelector('span'); if (sp) { const full = sp.textContent.trim(); j.title = full; sp.innerHTML = '<b>판정 AI로 한 번 더 확인</b>'; j.dataset.short = '1'; j.style.alignItems = 'center'; } }
     const hint = document.querySelector('.sec.ai .aiHint'); if (hint) hint.remove();
     const ai = document.getElementById('aiIn');
-    if (ai && !ai.dataset.ph) { ai.dataset.ph = '1'; ai.placeholder = ai.placeholder.replace(/\s*$/, '') + ' (Enter 보내기 · Shift+Enter 줄바꿈)'; if (ai.getBoundingClientRect().height < 96) ai.style.minHeight = '96px'; }   /* 예시+안내가 잘리지 않게 4줄 높이 */
+    if (ai && !ai.dataset.ph) { ai.dataset.ph = '1'; ai.placeholder = ai.placeholder.replace(/\s*$/, '') + ' (Enter 보내기 · Shift+Enter 줄바꿈)'; }   /* 예시+안내가 잘리지 않게 4줄 높이 */
     const dt = document.querySelector('.sec.ai details.aiOpt'), lo = document.querySelector('.sec.ai .liveopt');
     if (lo && !document.getElementById('aiLiveTg')) {
       const g = document.createElement('div'); g.className = 'aiLive';
