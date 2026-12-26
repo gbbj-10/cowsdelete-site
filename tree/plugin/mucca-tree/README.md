@@ -7,7 +7,7 @@
 /plugin install mucca-tree@cowsdelete
 ```
 
-위 두 줄은 Claude Code 입력칸(Claude 데스크톱 앱은 `</>` 코드 탭)에 넣습니다. 새 카드를 저절로 받으려면 Claude 에게 "무카트리 자동 업데이트 켜 줘"라고 한 번 말합니다.
+위 두 줄은 Claude Code 입력칸(Claude 데스크톱 앱은 `</>` 코드 탭)에 넣습니다. 새 카드를 저절로 받으려면 Claude 에게 "무카트리 자동 업데이트 켜 줘"라고 한 번 말합니다. (0.9.3 에서 켠 분은 0.9.4 를 받은 뒤 한 번 더 말해 주세요. 데스크톱 앱에서 필요할 수 있는 값이 빠져 있었습니다)
 
 카드: agent-eval, browser-access, doc-edit-check, dwg-read-acadsharp, instruction-design, number-check, pdf-to-cad-import-limits, pro-cards, report-map, role-card, tool-setup, usage-limit, work-basics
 

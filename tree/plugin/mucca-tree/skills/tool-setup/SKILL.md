@@ -79,16 +79,19 @@ description: 준비물 설치 길잡이 — 일을 하다가 Python·pip 꾸러�
 ## 4-2. 무카트리 새 카드 받기 (업데이트)
 ### 가. "무카트리 업데이트해 줘"라고 할 때
 1. 터미널 명령 두 줄을 차례로 돌린다: `claude plugin marketplace update cowsdelete` → `claude plugin update mucca-tree@cowsdelete`
-2. `claude` 명령이 없으면(데스크톱 앱만 쓰는 PC) 둘 중 하나를 권한다. 도구함만 새로 고치거나 설치 명령만 다시 넣어서는 새 버전이 되지 않는다.
-   - 먼저 권할 것: 아래 '나'의 자동 업데이트를 켜도 되는지 묻고, 켠 뒤 앱을 껐다 켠다.
-   - 바로 받아야 하면: `</>` 코드 탭 입력칸에 세 줄을 차례로 넣어 달라고 한다. `/plugin uninstall mucca-tree@cowsdelete` → `/plugin marketplace update cowsdelete` → `/plugin install mucca-tree@cowsdelete`. 이용 코드는 다른 폴더(`~/.mucca-tree`)에 있어 지워지지 않는다.
+2. `claude` 명령이 없으면(데스크톱 앱만 쓰는 PC) 이렇게 한다. 도구함만 새로 고치거나 설치 명령만 다시 넣어서는 새 버전이 되지 않는다.
+   - 먼저 지금 받기: `</>` 코드 탭 입력칸에 세 줄을 차례로 넣어 달라고 한다. `/plugin uninstall mucca-tree@cowsdelete` → `/plugin marketplace update cowsdelete` → `/plugin install mucca-tree@cowsdelete`. 이용 코드는 다른 폴더(`~/.mucca-tree`)에 있어 지워지지 않는다.
+   - 받은 뒤: 다음부터 저절로 받게 아래 '나'를 켤지 한 번 묻는다.
 3. 받은 버전 번호를 한 줄로 알리고, **새 대화를 열면 새 카드가 보인다**고 말한다.
 
 ### 나. "무카트리 자동 업데이트 켜 줘"라고 할 때 (처음 한 번)
-1. [규칙] 사용자가 켜 달라고 했을 때만 한다. 사용자 폴더의 Claude Code 설정 파일 `~/.claude/settings.json`(Windows `%USERPROFILE%\.claude\settings.json`)에서 **아래 한 값만** 더한다.
+1. [규칙] 사용자가 켜 달라고 했을 때만 한다. 사용자 폴더의 Claude Code 설정 파일 `~/.claude/settings.json`(Windows `%USERPROFILE%\.claude\settings.json`)에서 **아래 두 값만** 더한다.
 2. 파일을 읽어 `settings.json.bak_<날짜>` 로 사본을 남긴다.
-3. `extraKnownMarketplaces` 안 `cowsdelete` 에 `"autoUpdate": true` 를 더한다. 다른 값은 그대로 둔다. 고친 뒤 모양은 이렇다.
+3. 두 값을 더한다. 다른 값은 그대로 둔다. `source` 는 PC 마다 모양이 다를 수 있으니(`github`/`repo` 또는 `git`/`url`) 고치지 않는다. `env` 가 이미 있으면 그 안에 한 줄만 더한다.
+   - `extraKnownMarketplaces` → `cowsdelete` 에 `"autoUpdate": true`
+   - `env` 에 `"FORCE_AUTOUPDATE_PLUGINS": "1"` — 프로그램 자동 업데이트가 꺼진 곳(`DISABLE_AUTOUPDATER=1`, 데스크톱 앱에서 이런 경우가 있었다)에서는 이 값이 없으면 플러그인도 업데이트되지 않는다.
 ```json
+"env": { "FORCE_AUTOUPDATE_PLUGINS": "1" },
 "extraKnownMarketplaces": {
   "cowsdelete": {
     "source": { "source": "github", "repo": "gbbj-10/cowsdelete-site" },
@@ -97,16 +100,17 @@ description: 준비물 설치 길잡이 — 일을 하다가 Python·pip 꾸러�
 }
 ```
 4. JSON 으로 다시 읽어 깨지지 않았는지 확인한다. 깨졌으면 사본으로 되돌린다.
-5. 이렇게 알린다: "켰습니다. 앞으로 새 카드가 나오면 Claude Code 를 쓰는 동안 저절로 받아 두고, 다음에 열 때부터 보입니다. Claude 를 한 번 껐다 켜 주세요."
+5. 이렇게 알린다: "켰습니다. 앞으로 새 카드가 나오면 Claude Code 를 쓰는 동안 저절로 받아 두고, 다음에 열 때부터 보입니다. Claude 를 한 번 껐다 켜 주세요." 사용자가 자동 업데이트를 켜 둔 다른 도구함이 있으면 "그 도구함의 플러그인도 함께 저절로 업데이트됩니다"를 덧붙인다.
 - `cowsdelete` 항목이 없으면 도구함 등록이 먼저다: `/plugin marketplace add gbbj-10/cowsdelete-site`
-- 끄려면 같은 값을 `false` 로 바꾼다.
+- 끄려면 `autoUpdate` 를 `false` 로 바꾼다. `FORCE_AUTOUPDATE_PLUGINS` 는 자동 업데이트를 켠 다른 도구함이 없을 때만 뺀다.
+- 0.9.3 에서 이미 켠 사람은 `FORCE_AUTOUPDATE_PLUGINS` 가 빠져 있을 수 있다. 다시 켜 달라고 하면 빠진 값만 더한다.
 
 ## 5. 하지 않는 것
 - 이미 있는 Python 을 지우거나 다른 판으로 바꾸지 않는다. 있는 것을 쓴다.
 - 시스템 설정(실행 정책, PATH 를 영구히 바꾸기, 레지스트리)을 고치지 않는다. 이번 명령 한 번에만 전체 경로를 쓰는 것은 괜찮다.
 - 비밀번호·관리자 암호를 대신 넣지 않는다.
 - 브라우저 설정(그래픽 가속 등)을 묻지 않고 바꾸지 않는다. 실행 옵션을 붙여 브라우저를 대신 띄워 보안 설정을 돌아가지도 않는다(4-1절).
-- 설치 허용 창을 건너뛰려고 Claude Code 의 권한 모드나 설정 파일을 바꾸지 않는다. 설정 파일은 사용자가 자동 업데이트를 켜 달라고 했을 때 4-2절의 값 하나만 고친다.
+- 설치 허용 창을 건너뛰려고 Claude Code 의 권한 모드나 설정 파일을 바꾸지 않는다. 설정 파일은 사용자가 자동 업데이트를 켜 달라고 했을 때 4-2절의 두 값만 고친다.
 
 ## 변경 이력
 | 날짜 | 변경 |
@@ -114,3 +118,4 @@ description: 준비물 설치 길잡이 — 일을 하다가 Python·pip 꾸러�
 | 2026-12-08 | 신설 — 사용자 지시 "준비물도 자동으로 설치되게 해 주는 초보 길라잡이 역할이 BASIC 나무" |
 | 2026-12-13 | 4-1절 브라우저 3D(그래픽 가속) — 켜도 되는지 먼저 묻고 켜는 곳 안내 (사용자 지시 "그림 기능을 켜도 되는지 질문을 던지는 지침을 BASIC 에") |
 | 2026-12-26 | 4-2절 무카트리 새 카드 받기 — 업데이트와 자동 업데이트 켜기 (사용자 결정 "가+나") |
+| 2026-12-26 | 4-2절 데스크톱 앱에서 자동 업데이트가 건너뛰어지던 문제 — `FORCE_AUTOUPDATE_PLUGINS` 더함, 앱만 쓰는 PC 는 지금 받기를 먼저 |
