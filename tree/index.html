@@ -96,7 +96,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--sky);outline-of
 .howbtn:hover{color:#fff;border-color:#fff}
 dialog.how{width:min(620px,calc(100vw - 28px));max-height:min(86vh,760px);padding:0;border:1px solid #2f4a6b;border-radius:14px;background:#0f1a2b;color:var(--ink);box-shadow:0 20px 80px rgba(0,0,0,.6)}
 dialog.how::backdrop{background:rgba(5,10,20,.72);backdrop-filter:blur(3px)}
-.how .hd{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 18px 12px;border-bottom:1px solid #223650;position:sticky;top:0;background:#0f1a2b}
+.how .hd{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 18px 12px;border-bottom:1px solid #223650;position:sticky;top:0;background:#0f1a2b;z-index:3}
 .how h2{margin:0;font:600 18px var(--sans)}
 .how .bd{padding:6px 18px 18px;overflow:auto}
 .how ol{margin:0;padding:0;list-style:none;counter-reset:st}
@@ -153,8 +153,9 @@ dialog.how::backdrop{background:rgba(5,10,20,.72);backdrop-filter:blur(3px)}
       <li><b>Claude 데스크톱 앱에서 <code>&lt;/&gt;</code> 코드 탭을 엽니다.</b> 앱 왼쪽 위에 나란히 있는 단추 가운데 <code>&lt;/&gt;</code> 모양이 코드 탭입니다. <b>Cowork 탭이나 일반 채팅에 넣으면 설치되지 않습니다.</b> 아래 <code>/</code> 명령은 코드 탭의 입력칸에 넣습니다. (터미널을 쓰는 분은 <code>claude</code> 를 실행한 뒤 넣습니다.)</li>
       <li><b>도구함을 등록합니다.</b> (처음 한 번)
         <div class="cmd"><code>/plugin marketplace add gbbj-10/cowsdelete-site</code><button type="button" data-copy="/plugin marketplace add gbbj-10/cowsdelete-site">복사</button></div></li>
-      <li><b>무카트리를 설치합니다.</b> 아래 명령을 넣고, 설치 창이 뜨면 <b>설치 버튼을 누르고 원하는 형식을 설정한 뒤 설치</b>합니다. 창 없이 바로 설치되는 버전도 있습니다.
-        <div class="cmd"><code>/plugin install mucca-tree@cowsdelete</code><button type="button" data-copy="/plugin install mucca-tree@cowsdelete">복사</button></div></li>
+      <li><b>무카트리를 설치합니다.</b> 아래 명령을 넣으면 설치 창이 뜹니다. <b>「이 컴퓨터에 추가」 옆의 ∨ 를 누르고 「자동 설치」</b>를 고릅니다(이 컴퓨터의 모든 프로젝트에서 쓸 수 있습니다). 창 없이 바로 설치되는 버전도 있습니다.
+        <div class="cmd"><code>/plugin install mucca-tree@cowsdelete</code><button type="button" data-copy="/plugin install mucca-tree@cowsdelete">복사</button></div>
+        <picture><source media="(max-width:560px)" srcset="/tree/img/install_window_m.png" width="431" height="284"><img src="/tree/img/install_window.png" width="987" height="330" loading="lazy" alt="설치 창 화면. Mucca tree 오른쪽의 이 컴퓨터에 추가 단추와, 펼친 목록 맨 위의 자동 설치에 주황색 표시" style="display:block;width:100%;height:auto;margin-top:8px;border-radius:8px"></picture></li>
       <li><b>확인합니다.</b> 입력칸에 <code>/</code> 를 치면 <code>/mucca-tree:</code> 로 시작하는 카드가 보입니다. 평소처럼 일을 시키면 됩니다. 예: “이 DWG 도면 읽어서 배관 경로 정리해 줘”, “이 지침 고치고 사라진 줄 없는지 검사해 줘”.</li>
       <li><b>새 카드를 저절로 받게 켭니다.</b> (처음 한 번) 설치한 뒤 새 대화를 열고, 코드 탭 입력칸에 아래처럼 말하면 Claude 가 켜 줍니다. 그 뒤로는 나무에 잎이 늘 때마다 저절로 받아 두고, 다음에 열 때부터 보입니다.
         <div class="cmd"><code>무카트리 자동 업데이트 켜 줘</code><button type="button" data-copy="무카트리 자동 업데이트 켜 줘">복사</button></div>
@@ -162,7 +163,7 @@ dialog.how::backdrop{background:rgba(5,10,20,.72);backdrop-filter:blur(3px)}
     </ol>
     <p class="note"><b>설치가 안 될 때 가장 많은 경우</b><br>
       · <b>Cowork 탭이나 채팅에 넣었다</b> → <code>&lt;/&gt;</code> 코드 탭에서 2번부터 다시 넣습니다.<br>
-      · <b>창만 뜨고 끝났다</b> → 아직 설치 전입니다. 그 창에서 설치 버튼을 누르고 원하는 형식을 고른 뒤 설치까지 눌러야 끝납니다. 설치됐는지는 4번으로 확인합니다.<br>
+      · <b>창만 뜨고 끝났다</b> → 아직 설치 전입니다. 그 창에서 「이 컴퓨터에 추가」 옆의 ∨ → 「자동 설치」를 골라야 끝납니다. 설치됐는지는 4번으로 확인합니다.<br>
       · <b>명령을 넣는 곳이 두 가지입니다.</b> <code>/</code> 로 시작하는 명령은 Claude Code <b>입력칸</b>에, <code>claude</code> 로 시작하는 명령은 Claude Code 를 <b>열기 전 터미널</b>(Windows 는 PowerShell)에 넣습니다. <code>claude plugin …</code> 을 Claude Code 입력칸에 넣으면 설치되지 않습니다.<br>
       · 터미널에서 한 줄로 하려면(Claude Code 를 열지 않고): <code>claude plugin install mucca-tree --marketplace gbbj-10/cowsdelete-site</code> 그다음 <code>claude</code> 로 엽니다.</p>
     <p class="note">플러그인은 내 PC 에 설치되는 지침 파일입니다. 설치 전에 <a href="https://github.com/gbbj-10/cowsdelete-site/tree/main/tree/plugin/mucca-tree" target="_blank" rel="noopener">카드 내용</a>을 볼 수 있습니다. 안 맞으면 <code>/plugin uninstall mucca-tree@cowsdelete</code> 로 지웁니다.</p>
