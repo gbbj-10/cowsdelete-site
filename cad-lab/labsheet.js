@@ -77,7 +77,46 @@
     });
     if (bends.some(b => b.src === 'K') && table.length && ref === 'out') warn.push('공제표에 없는 꺾임은 K계수로 계산했습니다');
     if (table.length && ref !== 'out') warn.push('공제표는 바깥 치수 기준일 때만 씁니다 (지금은 K계수)');
-    return { segs: P.segs, bends, t, r: R, k: K, ref, w: +S.w || 0, flat, sumSegs: sum, warn, profile: fmtProfile(P.segs, P.bends) };
+    const out = { segs: P.segs, bends, t, r: R, k: K, ref, w: +S.w || 0, flat, sumSegs: sum, warn, profile: fmtProfile(P.segs, P.bends), holes: [] };
+    if (spec && Array.isArray(spec.holes) && spec.holes.length) { const q = holesOf(spec.holes, out); out.holes = q.H; warn.push(...q.warn); }
+    return out;
+  }
+
+  /* ---------- 구멍 (12-26) ----------
+     {seg:변 번호(1~), from:'start'|'end', d:그 변의 시작(끝) 꼭짓점부터 구멍 중심까지, w:폭 앞 끝(뒤 끝)부터 중심까지, wfrom:'front'|'back',
+      dia | len·wid·dir('u' 전개 방향|'w' 폭 방향) 긴 구멍(전체 길이) | a·b 사각(전개 방향 × 폭 방향)}
+     - 거리 d 의 기준면은 옆모습 치수 기준(바깥·안쪽·가운데)과 같음
+     - 전개 위치 x = 앞 변 길이 합 − 앞 꺾임 공제 합 + d, y = w. 전개도는 '위' 쪽에서 본 모양이라 아래 변(y=0)이 옆모습을 보는 사람 쪽(앞) */
+  const KIND = { c: '원', s: '긴 구멍', r: '사각' };
+  function holeOf(h, C, no) {
+    const N = `구멍 ${no}`, num = (x, n) => { const v = x === '' || x == null ? NaN : +x; if (!isFinite(v)) throw new Error(`${N}: ${n} 값을 넣으세요`); return v; };
+    const seg = Math.round(num(h.seg, '변 번호')); if (!(seg >= 1 && seg <= C.segs.length)) throw new Error(`${N}: 변 번호는 1~${C.segs.length} 입니다`);
+    const kind = h.dia != null ? 'c' : h.len != null ? 's' : 'r', L = C.segs[seg - 1]; let a, b, dir = h.dir === 'w' ? 'w' : 'u', label;
+    if (kind === 'c') { a = b = num(h.dia, '지름'); label = 'Ø' + f2(a); }
+    else if (kind === 's') { const l = num(h.len, '길이'), q = num(h.wid, '폭'); if (!(l > q)) throw new Error(`${N}: 긴 구멍은 전체 길이가 폭보다 커야 합니다`); a = dir === 'u' ? l : q; b = dir === 'u' ? q : l; label = `긴 구멍 ${f2(l)}×${f2(q)}`; }
+    else { a = num(h.a, '가로'); b = num(h.b, '세로'); label = `사각 ${f2(a)}×${f2(b)}`; }
+    if (!(a > 0 && b > 0)) throw new Error(`${N}: 크기는 0보다 커야 합니다`);
+    const d0 = num(h.d, '거리'), w0 = num(h.w, '폭 위치'); if (d0 < 0 || d0 > L) throw new Error(`${N}: 거리 ${f2(d0)} 이 ${seg}번 변 길이(${f2(L)})를 벗어납니다`);
+    const d = h.from === 'end' ? L - d0 : d0, y = h.wfrom === 'back' ? C.w - w0 : w0; let x = d; for (let i = 0; i < seg - 1; i++) x += C.segs[i] - C.bends[i].BD;
+    const e = 1e-6; if (x - a / 2 < -e || x + a / 2 > C.flat + e || y - b / 2 < -e || y + b / 2 > C.w + e) throw new Error(`${N}: 판 밖으로 나갑니다 (${label}, 전개 위치 ${f2(x)}, ${f2(y)})`);
+    return { no, seg, kind, a, b, dir, label, x, y };
+  }
+  function holesOf(list, C) {
+    const H = (list || []).map((h, i) => holeOf(h, C, i + 1)), warn = [], t = C.t, lim = 2 * t + C.r;
+    if (H.length && !(C.w > 0)) throw new Error('구멍을 넣으려면 폭이 있어야 합니다');
+    for (const h of H) {
+      for (const b of C.bends) {
+        const g = Math.abs(h.x - b.x) - h.a / 2; if (g < b.BA / 2 - 1e-6) warn.push(`구멍 ${h.no}(${h.label})이 ${b.no}번 꺾임의 접히는 부분에 걸립니다 — 접으면 찌그러집니다`);
+        else if (g < lim - 1e-6) warn.push(`구멍 ${h.no}(${h.label})이 ${b.no}번 절곡선에 가깝습니다 (${f2(g)} < 2t+R ${f2(lim)}) — 접을 때 늘어날 수 있음`);
+      }
+      const m = Math.min(h.x - h.a / 2, C.flat - h.x - h.a / 2, h.y - h.b / 2, C.w - h.y - h.b / 2); if (m < t - 1e-6) warn.push(`구멍 ${h.no}(${h.label})과 판 끝 사이가 ${f2(m)} — 판 두께보다 얇습니다`);
+    }
+    for (let i = 0; i < H.length; i++) for (let j = i + 1; j < H.length; j++) {
+      const p = H[i], q = H[j], dx = Math.abs(p.x - q.x), dy = Math.abs(p.y - q.y), gx = dx - (p.a + q.a) / 2, gy = dy - (p.b + q.b) / 2;
+      const g = p.kind === 'c' && q.kind === 'c' ? Math.hypot(dx, dy) - (p.a + q.a) / 2 : gx > 0 && gy > 0 ? Math.hypot(gx, gy) : Math.max(gx, gy);
+      if (g < -1e-6 || (dx < 1e-6 && dy < 1e-6)) throw new Error(`구멍 ${p.no}과 ${q.no}이 겹칩니다`); if (g < t - 1e-6) warn.push(`구멍 ${p.no}과 ${q.no} 사이가 ${f2(g)} — 판 두께보다 얇습니다`);
+    }
+    return { H, warn };
   }
 
   /* 도면의 선·폴리선(이어진 꺾인 선 하나) → 변·각도 */
@@ -134,39 +173,71 @@
     for (const b of C.bends) {
       const x = x0 + b.x; xs.push(x);
       c.push({ cmd: 'line', from: [x, y0], to: [x, y0 + W], layer: 'BEND' });
-      c.push({ cmd: 'text', at: [x, y0 + W + th * 0.8], text: `${b.no} ${b.dir < 0 ? '아래' : '위'} ${f2(b.ang)}°`, h: th, align: 'center' });
+      c.push({ cmd: 'text', at: [x + th * 0.35, y0 + W + th * 0.8], text: `${b.no} ${b.dir < 0 ? '아래' : '위'} ${f2(b.ang)}°`, h: th * 0.85 });
     }
     xs.push(x0 + L);
+    const H = C.holes || [];
+    if (H.length && !layerOf('중심선')) c.push({ cmd: 'layer', name: '중심선', color: 1, linetype: 'center' });
+    for (const h of H) {
+      const X = x0 + h.x, Y = y0 + h.y, o = Math.max(1, Math.min(h.a, h.b) * 0.25);
+      if (h.kind === 'c') c.push({ cmd: 'circle', center: [X, Y], r: h.a / 2, layer: 'CUT' });
+      else if (h.kind === 'r') c.push({ cmd: 'rect', from: [X - h.a / 2, Y - h.b / 2], to: [X + h.a / 2, Y + h.b / 2], layer: 'CUT' });
+      else c.push({ cmd: 'sm_slot', center: [X, Y], a: h.a, b: h.b, layer: 'CUT' });
+      c.push({ cmd: 'line', from: [X - h.a / 2 - o, Y], to: [X + h.a / 2 + o, Y], layer: '중심선' }, { cmd: 'line', from: [X, Y - h.b / 2 - o], to: [X, Y + h.b / 2 + o], layer: '중심선' });
+      c.push({ cmd: 'text', at: [X + h.a / 2 + th * 0.3, Y + h.b / 2 + th * 0.2], text: 'H' + h.no, h: th * 0.7 });
+    }
+    /* 구멍 위치 치수: 아래(전개 방향)·오른쪽(폭 방향) — 자리가 좁거나 너무 많으면 치수 대신 아래 표로 */
+    const uniq = (v, end) => { const q = [0, ...v, end].map(r3).sort((a, b) => a - b).filter((n, i, A) => !i || n - A[i - 1] > 1e-3); return v.length && q.length <= 8 && q.every((n, i) => !i || n - q[i - 1] >= th * 2.4) ? q : null; };
+    const hx = uniq(H.map(h => h.x), L), hy = uniq(H.map(h => h.y), W), ox = hx ? 7 : 3.5, oy = hy ? 7 : 3.5;
+    if (hx) for (let i = 1; i < hx.length; i++) c.push({ cmd: 'dim_linear', p1: [x0 + hx[i - 1], y0], p2: [x0 + hx[i], y0], at: [x0 + (hx[i - 1] + hx[i]) / 2, y0 - th * 3.5], dir: 'h' });
+    if (hy) for (let i = 1; i < hy.length; i++) c.push({ cmd: 'dim_linear', p1: [x0 + L, y0 + hy[i - 1]], p2: [x0 + L, y0 + hy[i]], at: [x0 + L + th * 3.5, y0 + (hy[i - 1] + hy[i]) / 2], dir: 'v' });
     for (let i = 0; i + 1 < xs.length; i++) c.push({ cmd: 'dim_linear', p1: [xs[i], y0 + W], p2: [xs[i + 1], y0 + W], at: [(xs[i] + xs[i + 1]) / 2, y0 + W + th * 4], dir: 'h' });
-    c.push({ cmd: 'dim_linear', p1: [x0, y0], p2: [x0 + L, y0], at: [x0 + L / 2, y0 - th * 3.5], dir: 'h' });
-    c.push({ cmd: 'dim_linear', p1: [x0 + L, y0], p2: [x0 + L, y0 + W], at: [x0 + L + th * 3.5, y0 + W / 2], dir: 'v' });
+    c.push({ cmd: 'dim_linear', p1: [x0, y0], p2: [x0 + L, y0], at: [x0 + L / 2, y0 - th * ox], dir: 'h' });
+    c.push({ cmd: 'dim_linear', p1: [x0 + L, y0], p2: [x0 + L, y0 + W], at: [x0 + L + th * oy, y0 + W / 2], dir: 'v' });
     const lines = [`전개 ${f2(L)} × ${f2(W)}  ·  t${f2(C.t)} · 안쪽 R${f2(C.r)} · K ${f2(C.k)} · ${REF_KO[C.ref]} 기준  ·  옆모습 ${C.profile}`];
     for (const b of C.bends) lines.push(`${b.no}: ${b.dir < 0 ? '아래' : '위'} ${f2(b.ang)}° · BA ${r3(b.BA)} · 공제 ${r3(b.BD)}${b.src === '공제표' ? ' (공제표)' : ''} · 왼쪽 끝에서 ${r3(b.x)}`);
-    lines.forEach((s, i) => c.push({ cmd: 'text', at: [x0, y0 - th * (7 + i * 1.7)], text: s, h: th * (i ? 0.8 : 0.9) }));
+    for (const h of H.slice(0, 40)) lines.push(`H${h.no}: ${h.seg}번 변 · ${h.label} · 전개 위치 왼쪽 끝에서 ${r3(h.x)} · 아래(앞) 끝에서 ${r3(h.y)}`);
+    if (H.length > 40) lines.push(`… 구멍 외 ${H.length - 40}개`);
+    lines.forEach((s, i) => c.push({ cmd: 'text', at: [x0, y0 - th * (ox + 3.5 + i * 1.7)], text: s, h: th * (i ? 0.8 : 0.9) }));
     return c;
   }
+  COMMANDS.sm_slot = function (c) {   // 긴 구멍 = 닫힌 폴리선 하나 (양 끝 반원)
+    const [x, y] = c.center, u = c.a >= c.b, r = Math.min(c.a, c.b) / 2, k = Math.max(c.a, c.b) / 2 - r;
+    const pts = u ? [[x - k, y - r], [x + k, y - r], [x + k, y + r], [x - k, y + r]] : [[x + r, y - k], [x + r, y + k], [x - r, y + k], [x - r, y - k]];
+    return { id: newEnt({ type: 'polyline', pts: pts.map(p => ({ x: p[0], y: p[1] })), closed: true, b: [0, 1, 0, 1] }, c) };
+  };
   function draw(spec, at) {
     const C = spec && spec.flat != null && spec.bends ? spec : calc(spec);
     const p = Array.isArray(at) ? at : at ? [at.x, at.y] : [0, 0];
-    const r = commit(plan(C, p), `판금 전개: 길이 ${f2(C.flat)} · 꺾임 ${C.bends.length}곳 (K ${f2(C.k)}${C.bends.some(b => b.src === '공제표') ? ' · 공제표' : ''}) — CUT=외형 · BEND=절곡선`);
+    const r = commit(plan(C, p), `판금 전개: 길이 ${f2(C.flat)} · 꺾임 ${C.bends.length}곳${C.holes && C.holes.length ? ` · 구멍 ${C.holes.length}개` : ''} (K ${f2(C.k)}${C.bends.some(b => b.src === '공제표') ? ' · 공제표' : ''}) — CUT=외형 · BEND=절곡선`);
     if (r.ok) { for (const w of C.warn) log('판금 전개: ' + w, 'err'); window.__muccaEvt && window.__muccaEvt('unknown_cmd', { cmd: 'SM_OK' }); }
     return Object.assign({ ok: r.ok }, C);
   }
 
   /* AI·배치용 명령 */
   COMMANDS.sheetmetal = function (c, ctx) {
-    const C = calc({ profile: c.profile, segs: c.segs, bends: c.bends, t: c.t ?? D.t, r: c.r ?? D.r, k: c.k ?? D.k, w: c.w ?? D.w, ref: c.ref || D.ref, table: c.table });
+    const C = calc({ profile: c.profile, segs: c.segs, bends: c.bends, t: c.t ?? D.t, r: c.r ?? D.r, k: c.k ?? D.k, w: c.w ?? D.w, ref: c.ref || D.ref, table: c.table, holes: c.holes });
     const ids = [];
     for (const x of plan(C, c.at ? (Array.isArray(c.at) ? c.at : [c.at.x, c.at.y]) : [0, 0])) {
       const r = COMMANDS[x.cmd](x, ctx); if (r && r.id) ids.push(r.id);
     }
-    return { ids, flat: r3(C.flat), w: C.w, bends: C.bends.map(b => ({ no: b.no, dir: b.dir < 0 ? '아래' : '위', ang: b.ang, x: r3(b.x), BA: r3(b.BA), BD: r3(b.BD), src: b.src })), warn: C.warn };
+    return { ids, flat: r3(C.flat), w: C.w, bends: C.bends.map(b => ({ no: b.no, dir: b.dir < 0 ? '아래' : '위', ang: b.ang, x: r3(b.x), BA: r3(b.BA), BD: r3(b.BD), src: b.src })), holes: C.holes.map(h => ({ no: h.no, seg: h.seg, size: h.label, x: r3(h.x), y: r3(h.y) })), warn: C.warn };
   };
 
   /* ---------- 3단계(12-25): AI 가 사진·PDF·손그림을 읽어 양식 칸만 채움 → 사람이 확인 → 계산·작도는 무카 CAD ---------- */
   let AIF = null;   // AI 가 채운 값 (양식 창이 열릴 때 한 번 씀)
   const AI_F = { profile: '옆모습', t: '두께', r: '안쪽 R', w: '폭', ref: '치수 기준' };
   const sTxt = (x, n) => String(x == null ? '' : x).replace(/\s+/g, ' ').trim().slice(0, n || 60);
+  /* 구멍 한 줄 ↔ 양식 칸 */
+  const nz = x => x == null ? '' : x;
+  function rowOf(h) {
+    const kind = h.len != null || h.wid != null ? 's' : h.a != null || h.b != null ? 'r' : 'c', size = kind === 'c' ? nz(h.dia) : kind === 's' ? (h.len != null && h.wid != null ? `${h.len}x${h.wid}` : '') : h.a != null && h.b != null ? `${h.a}x${h.b}` : '';
+    return { seg: nz(h.seg), from: h.from === 'end' ? 'end' : 'start', d: nz(h.d), w: nz(h.w), wfrom: h.wfrom === 'back' ? 'back' : 'front', kind, size: String(size), dir: h.dir === 'w' ? 'w' : 'u' };
+  }
+  function rowTo(g) {
+    const o = { seg: g.seg, from: g.from, d: g.d, w: g.w, wfrom: g.wfrom }, q = String(g.size).replace(/[Øø⌀φΦ]/g, '').trim().split(/\s*[xX×*]\s*/).map(x => x === '' ? null : x);
+    if (g.kind === 'c') o.dia = q[0] == null ? '' : q[0]; else if (g.kind === 's') { o.len = nz(q[0]); o.wid = nz(q[1]); o.dir = g.dir; } else { o.a = nz(q[0]); o.b = nz(q[1]); } return o;
+  }
   COMMANDS.sheetmetal_form = function (c) {
     if (c.multi) throw new Error('여러 면이 서로 다른 방향으로 접히는 상자형은 아직 양식으로 펼 수 없습니다 — 사용자에게 그렇게 알리고 끝내세요');
     const v = {}, st = {}, src = c.src && typeof c.src === 'object' ? c.src : {}, un = new Set((Array.isArray(c.unsure) ? c.unsure : []).map(String));
@@ -178,13 +249,20 @@
     if (v.r == null) v.r = v.t != null ? v.t : D.r;
     if (v.ref == null) v.ref = 'out';
     if (v.profile == null) v.profile = ''; if (v.t == null) v.t = ''; if (v.w == null) v.w = '';
-    if (v.profile && v.t) calc(Object.assign({}, D, v));   // 계산이 안 되는 값이면 AI 에게 오류로 돌려줌
+    /* 구멍: 배열이면 줄마다 채움(빠진 값은 빈칸), 숫자면 개수만 알림 */
+    const rows = (Array.isArray(c.holes) ? c.holes : []).slice(0, 60).map((h, i) => {
+      if (!h || typeof h !== 'object') throw new Error(`holes[${i}] 는 {seg,from,d,w,wfrom,dia …} 모양이어야 합니다`);
+      const g = rowOf(h); for (const k of ['seg', 'd', 'w']) if (g[k] !== '' && !(isFinite(+g[k]) && +g[k] >= 0)) throw new Error(`holes[${i}].${k} 가 숫자가 아닙니다`);
+      g.st = g.seg === '' || g.d === '' || g.w === '' || !g.size ? 'miss' : h.unsure ? 'unsure' : 'read'; g.src = sTxt(h.src); g.ok = g.st === 'read'; return g;
+    });
+    const total = Math.max(rows.length, Math.round(+c.holes_total) || 0, Array.isArray(c.holes) ? 0 : Math.round(+c.holes) || 0);
+    if (v.profile && v.t) { const C = calc(Object.assign({}, D, v)); if (v.w) rows.forEach((g, i) => { if (g.st !== 'miss') holeOf(rowTo(g), C, i + 1); }); }   // 계산이 안 되는 값이면 AI 에게 오류로 돌려줌
     const im = [...document.querySelectorAll('#aiLog .aiMsg.me')].pop();
-    AIF = { v, st, mat: sTxt(c.mat, 30), name: sTxt(c.name, 40), qty: +c.qty > 0 ? Math.round(+c.qty) : 0, holes: Math.max(0, Math.round(+c.holes) || 0), note: sTxt(c.note, 300), imgs: im ? [...im.querySelectorAll('.aiThumbs img')].map(x => x.src) : [] };
+    AIF = { v, st, mat: sTxt(c.mat, 30), name: sTxt(c.name, 40), qty: +c.qty > 0 ? Math.round(+c.qty) : 0, rows, total, note: sTxt(c.note, 300), imgs: im ? [...im.querySelectorAll('.aiThumbs img')].map(x => x.src) : [] };
     document.querySelectorAll('.modal.smForm').forEach(m => m.remove());
     setTimeout(() => startTool('sm'), 60);
     window.__muccaEvt && window.__muccaEvt('unknown_cmd', { cmd: 'SM_AI_FORM' });
-    return { form: true, need_check: Object.keys(st).filter(k => st[k].s !== 'read') };
+    return { form: true, need_check: Object.keys(st).filter(k => st[k].s !== 'read').concat(rows.map((g, i) => g.ok ? '' : `holes[${i}]`).filter(Boolean), total > rows.length ? [`구멍 ${total - rows.length}개 못 채움`] : []) };
   };
   const AI_ASK = '첨부한 판금 도면을 읽고 무카 CAD 판금 전개 양식의 칸만 채워줘. 도면은 그리지 마. mucca_guide 의 "판금 도면 → 양식 채우기" 규칙대로 sheetmetal_form 을 한 번만 보내고, 어떤 값을 어디서 읽었는지와 내가 확인할 칸을 짧게 알려줘.';
   async function askAI(files) {
@@ -197,10 +275,13 @@
   }
   const GUIDE = `판금 도면 → 양식 채우기 — 사용자가 판금 도면(사진·PDF·손그림)을 주고 전개·펼침을 원할 때
  · 순서: 첨부 이미지 보기 → {"cmd":"sheetmetal_form",...} 을 mucca_draw 로 한 번 → 사용자가 양식에서 확인하고 직접 그림. 전개 길이·공제는 계산하지 말 것(무카 CAD 가 계산). 도면에서 읽은 값으로 sheetmetal 이나 선을 바로 그리지 말 것
- · {"cmd":"sheetmetal_form","profile":"50 90 30","t":2,"r":2,"w":40,"ref":"out","mat":"SPCC","name":"브래킷","qty":1,"holes":2,"src":{"profile":"정면도 50·30","t":"표제란 t2.0","w":"측면도 40"},"unsure":["r"],"note":"R 표기가 흐림"}
+ · {"cmd":"sheetmetal_form","profile":"50 90 30","t":2,"r":2,"w":40,"ref":"out","mat":"SPCC","name":"브래킷","qty":1,"holes_total":2,"holes":[{"seg":1,"from":"start","d":15,"w":10,"wfrom":"front","dia":6.5,"src":"평면도 15·10"},{"seg":1,"from":"start","d":15,"w":10,"wfrom":"back","dia":6.5}],"src":{"profile":"정면도 50·30","t":"표제란 t2.0","w":"측면도 40"},"unsure":["r"],"note":"R 표기가 흐림"}
  · profile = 꺾인 옆모습(ㄱ·ㄷ·Z 모양이 보이는 뷰)을 한쪽 끝에서 다른 끝까지 '변 각도 변 …'. 각도는 꺾이는 각(편 상태 0): 직각 90, 사이각 135° 로 적혀 있으면 45, 헤밍 180. 진행 방향 왼쪽으로 꺾이면 +, 오른쪽이면 −. ㄷ자 = 30 90 60 90 30, Z자 = 25 90 40 -90 25
  · 변 길이 = 도면에 적힌 치수. ref: 치수선이 바깥 면끼리면 out, 안쪽 면끼리면 in, 두께 중심이면 mid. 바깥·안쪽이 섞여 있으면 바깥으로 바꿔 넣고 unsure 에 profile, note 에 바꾼 셈을 적기 (90° 에서 바깥 = 안쪽 + 두께, 양쪽이 꺾인 변은 + 두께×2)
- · w = 옆모습과 직각인 방향의 폭. holes = 도면에 보이는 구멍 수(아직 전개도에 그려지지 않아 사용자에게 알리는 용도)
+ · w = 옆모습과 직각인 방향의 폭. 폭의 '앞(front)' = profile 을 읽은 뷰에서 보는 사람 쪽 끝, '뒤(back)' = 먼 쪽 끝
+ · holes = 구멍을 하나씩 모두(4-Ø6.5 면 4줄). seg = 구멍이 뚫린 변 번호(profile 을 읽은 차례 1부터), d = 그 변의 시작 꼭짓점(from:"start") 또는 끝 꼭짓점(from:"end")부터 구멍 중심까지, w = 폭의 앞 끝(wfrom:"front") 또는 뒤 끝("back")부터 중심까지. 크기는 원 dia / 긴 구멍 len(전체 길이)·wid·dir("u" 전개 방향, "w" 폭 방향) / 사각 a(전개 방향)·b(폭 방향)
+ · 구멍 거리는 ref 와 같은 면 기준. 치수가 다른 면에서 시작하면 바꿔 넣고(90° 에서 바깥 기준 = 안쪽 기준 + 두께) 그 구멍에 "unsure":true. 가운데 정렬·대칭 표시로 얻은 값도 unsure. 위치 치수가 없으면 그 칸을 비울 것(눈대중 금지). holes_total = 도면에 보이는 구멍 수 전체. 접시·탭 구멍은 레이저로 뚫을 지름이 적혀 있을 때만 dia, 아니면 비우고 note 에 적기
+ · 앞뒤 찾기(정면도에서 profile 을 읽었을 때): 평면도(위에서 본 그림)는 1각법·3각법 모두 아래가 앞(밑에서 본 저면도면 위가 앞). 정면도 오른쪽에 있는 측면도는 3각법이면 정면도에 가까운(왼쪽) 끝이 앞, 1각법이면 먼(오른쪽) 끝이 앞. 측면도에서 profile 을 읽었으면 측면도를 보는 사람 쪽이 앞. 각법이 안 적혀 있고 좌우가 다른 구멍이면 unsure
  · 안 적힌 값은 넣지 말 것(추측·눈대중 금지, 칸을 비우면 무카가 '도면에 없음' 으로 표시). 흐리거나 애매한 값은 넣되 unsure 에. 계산으로 얻은 값도 unsure 에. k 는 도면에 적혀 있을 때만
  · 서로 다른 방향으로 여러 면이 접히는 상자형(정면·평면 양쪽에서 꺾임이 보임)이면 {"cmd":"sheetmetal_form","multi":true} 로 보내고 아직 안 된다고 알리기`;
   const hookG = () => { const g = window.LAB2D; if (g && typeof g.guide === 'string') { if (!g.guide.includes('sheetmetal_form')) g.guide += '\n\n' + GUIDE; return true; } return false; };
@@ -210,6 +291,7 @@
   function openForm(T, given, ai) {
     const v = Object.assign({}, D, given || {}, ai ? ai.v : {});
     const marks = {};   // AI 가 채운 칸: {ok, el}
+    const rows = ai ? ai.rows : T.rows || []; T.rows = rows;
     const box = document.createElement('div');
     box.style.cssText = 'display:grid;grid-template-columns:auto 1fr;gap:8px 10px;align-items:center;min-width:min(460px,82vw)';
     const add = (label, el, tip, key) => {
@@ -235,6 +317,36 @@
     add('폭 (안쪽으로 들어가는 길이)', inp('w', 'decimal'), '', 'w');
     const ref = document.createElement('select'); ref.innerHTML = Object.entries(REF_KO).map(([k, n]) => `<option value="${k}">${n}</option>`).join(''); ref.value = v.ref; ref.onchange = () => { v.ref = ref.value; confirmF('ref', true); refresh(); };
     add('옆모습 치수 기준', ref, '', 'ref');
+    /* 구멍 표 */
+    const hb = document.createElement('div'); hb.className = 'smHoles'; box.append(hb);
+    function paintRows() {
+      hb.textContent = ''; const hd = document.createElement('div'); hd.className = 'smHh'; const tt = document.createElement('b'); tt.textContent = rows.length ? `구멍 ${rows.length}개` : '구멍'; const ad = document.createElement('button'); ad.type = 'button'; ad.className = 'tbtn'; ad.id = 'smHoleAdd'; ad.textContent = '+ 구멍 추가';
+      ad.onclick = () => { const z = rows[rows.length - 1]; rows.push(z ? Object.assign({}, z, { st: null, src: '', ok: true, w: '' }) : { seg: 1, from: 'start', d: '', w: '', wfrom: 'front', kind: 'c', size: '', dir: 'u', ok: true }); paintRows(); refresh(); const q = hb.querySelectorAll('.smHr'); const f = q[q.length - 1].querySelector(z ? '[data-f=w]' : '[data-f=d]'); f && f.focus(); };
+      hd.append(tt, ad); hb.append(hd); if (!rows.length) return;
+      const wrap = document.createElement('div'); wrap.className = 'smHw'; hb.append(wrap); const h0 = document.createElement('div'); h0.className = 'smHr smHt'; ['', '변', '거리', '', '폭 위치', '', '모양', '크기', ''].forEach(x => { const q = document.createElement('span'); q.textContent = x; h0.append(q); }); wrap.append(h0);
+      rows.forEach((g, i) => {
+        const R = document.createElement('div'); R.className = 'smHr'; const no = document.createElement('span'); no.textContent = 'H' + (i + 1); R.append(no); let mk;
+        const ed = () => { if (g.st) { g.ok = true; g.edited = true; pm(); } refresh(); }, pm = () => { if (mk) { mk.className = 'smMark ' + (g.st === 'read' ? 'read' : g.st) + (g.ok ? ' done' : ''); mk.textContent = g.edited ? '✓ 직접 고침' : g.st === 'read' ? '✓ ' + (g.src || '도면에서 읽음') : (g.ok ? '✓ 확인함' : g.st === 'miss' ? '빈 칸을 채우세요' : '애매함 — 확인') + (g.src ? ' · ' + g.src : ''); } };
+        const I = (k, l, ph) => { const e = document.createElement('input'); e.value = g[k]; e.dataset.f = k; e.setAttribute('aria-label', `H${i + 1} ${l}`); if (ph) e.placeholder = ph; if (k !== 'size') e.inputMode = 'decimal'; e.oninput = () => { g[k] = e.value.trim(); ed(); }; R.append(e); return e; };
+        const O = (k, l, o) => { const e = document.createElement('select'); e.dataset.f = k; e.setAttribute('aria-label', `H${i + 1} ${l}`); for (const [a, b] of o) { const q = document.createElement('option'); q.value = a; q.textContent = b; e.append(q); } e.value = g[k]; e.onchange = () => { g[k] = e.value; if (k === 'kind') paintRows(); ed(); }; R.append(e); return e; };
+        let n = 1; try { n = parse(v.profile).segs.length; } catch (_) { } const so = []; for (let q = 1; q <= Math.max(n, +g.seg || 1); q++) so.push([String(q), q + '번']); if (g.seg === '') so.unshift(['', '?']); g.seg = String(g.seg);
+        O('seg', '변', so); I('d', '거리'); O('from', '거리 기준', [['start', '시작부터'], ['end', '끝부터']]); I('w', '폭 위치'); O('wfrom', '폭 기준', [['front', '앞부터'], ['back', '뒤부터']]); O('kind', '모양', Object.entries(KIND));
+        const z = document.createElement('div'); z.style.cssText = 'display:flex;gap:4px;min-width:0'; const si = I('size', '크기', g.kind === 'c' ? 'Ø' : g.kind === 's' ? '길이x폭' : '전개x폭'); z.append(si); if (g.kind === 's') z.append(O('dir', '방향', [['u', '↔'], ['w', '↕']])); R.append(z);
+        const x = document.createElement('button'); x.type = 'button'; x.className = 'tbtn'; x.textContent = '✕'; x.title = `H${i + 1} 빼기`; x.onclick = () => { rows.splice(i, 1); paintRows(); refresh(); }; R.append(x);
+        if (g.st) { mk = document.createElement(g.st === 'unsure' ? 'button' : 'span'); if (g.st === 'unsure') { mk.type = 'button'; mk.title = '맞으면 누르세요'; mk.onclick = () => { g.ok = true; pm(); refresh(); }; } mk.dataset.h = i; mk.style.gridColumn = '2/-1'; pm(); R.append(mk); }
+        wrap.append(R);
+      });
+    }
+    const pv = document.createElement('div'); pv.className = 'smPv'; box.append(pv);
+    /* 미리보기: 옆모습(변 번호·시작) + 전개도 */
+    function preview(C) {
+      const pts = [[0, 0]]; let a = 0; C.segs.forEach((L, i) => { const p = pts[pts.length - 1], q = a * Math.PI / 180; pts.push([p[0] + L * Math.cos(q), p[1] + L * Math.sin(q)]); if (C.bends[i]) a += C.bends[i].dir * C.bends[i].ang; });
+      const N = 'vector-effect="non-scaling-stroke"', fr = (x0, y0, x1, y1, g, l) => { const W = Math.max(x1 - x0, 1), H = Math.max(y1 - y0, 1), m = Math.max(W, H) * 0.12, fs = Math.max(W, H) * 0.055; return `<svg viewBox="${x0 - m} ${-y1 - m} ${W + 2 * m} ${H + 2 * m}" role="img" aria-label="${l}">${g(fs)}</svg>`; };
+      const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), T1 = (x, y, s, fs, c) => `<text x="${x}" y="${-y + fs * 0.35}" font-size="${fs}" fill="${c}" text-anchor="middle">${s}</text>`;
+      const A = fr(Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys), fs => `<polyline points="${pts.map(p => p[0] + ',' + -p[1]).join(' ')}" fill="none" stroke="#f2f4f7" stroke-width="2" ${N}/><circle cx="0" cy="0" r="${fs * 0.35}" fill="#5bd68a"/>` + C.segs.map((_, i) => { const p = pts[i], q = pts[i + 1], L = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return T1((p[0] + q[0]) / 2 - (q[1] - p[1]) / L * fs, (p[1] + q[1]) / 2 + (q[0] - p[0]) / L * fs, (i + 1) + '번', fs, '#ffd166'); }).join(''), '옆모습');
+      const W = C.w || 1, B = fr(0, 0, C.flat, W, fs => `<rect x="0" y="${-W}" width="${C.flat}" height="${W}" fill="none" stroke="#f2f4f7" stroke-width="1.5" ${N}/>` + C.bends.map(b => `<path d="M${b.x} 0V${-W}" stroke="#2fd3e6" stroke-width="1.5" stroke-dasharray="6 4" ${N}/>`).join('') + C.holes.map(h => `<rect x="${h.x - h.a / 2}" y="${-h.y - h.b / 2}" width="${h.a}" height="${h.b}" rx="${h.kind === 'r' ? 0 : Math.min(h.a, h.b) / 2}" fill="none" stroke="#f2f4f7" stroke-width="1.5" ${N}/>` + T1(h.x + h.a / 2 + fs * 0.7, h.y + h.b / 2 + fs * 0.3, 'H' + h.no, fs * 0.8, '#ffd166')).join('') + `<circle cx="0" cy="0" r="${fs * 0.35}" fill="#5bd68a"/>` + T1(C.flat / 2, -fs * 0.9, '앞 (옆모습을 보는 쪽)', fs * 0.8, '#9aa4b5') + T1(C.flat / 2, W + fs * 0.9, '뒤', fs * 0.8, '#9aa4b5'), '전개도');
+      pv.innerHTML = `<figure>${A}<figcaption>옆모습 · 초록 점이 시작</figcaption></figure><figure>${B}<figcaption>전개도 ${f2(C.flat)} × ${f2(C.w)}</figcaption></figure>`;
+    }
     const det = document.createElement('details'); det.style.gridColumn = '1/-1';
     const sm = document.createElement('summary'); sm.textContent = '회사 공제표 (선택 · 이 브라우저에만 저장)'; sm.style.cursor = 'pointer'; sm.style.fontSize = '12px';
     const ta = document.createElement('textarea'); ta.rows = 4; ta.style.cssText = 'width:100%;margin-top:6px;font:12px monospace'; ta.placeholder = '줄마다: 두께 R 각도 공제값  (예: 2 2 90 3.8)'; ta.value = loadTable();
@@ -250,15 +362,19 @@
       const head = document.createElement('div'); head.className = 'smAi'; const p = document.createElement('p'); p.textContent = 'AI 가 도면에서 읽은 값입니다. 도면과 견주어 보고, 노란 칸은 눌러서 확인하거나 고치세요.'; head.append(p);
       for (const u of ai.imgs) { const i = document.createElement('img'); i.src = u; i.alt = '읽은 도면'; i.title = '누르면 크게·작게'; i.onclick = () => i.classList.toggle('big'); head.append(i); }
       const ex = [ai.mat && '재질 ' + ai.mat, ai.name && '부품명 ' + ai.name, ai.qty && '수량 ' + ai.qty].filter(Boolean).join(' · '); const line = (t, c) => { const d = document.createElement('div'); d.textContent = t; if (c) d.style.color = c; head.append(d); };
-      if (ex) line(ex + ' (가공용 DXF 창으로 넘어감)'); if (ai.note) line('AI 메모: ' + ai.note); if (ai.holes) line(`도면에 구멍 ${ai.holes}개 — 전개도에는 아직 그려지지 않으니 그린 뒤 직접 넣으세요`, '#d9a300');
+      if (ex) line(ex + ' (가공용 DXF 창으로 넘어감)'); if (ai.note) line('AI 메모: ' + ai.note); if (ai.total > ai.rows.length) {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'smMark miss'; b.id = 'smHoleMiss'; b.textContent = `도면에 구멍 ${ai.total}개, 위치를 읽은 것은 ${ai.rows.length}개 — 아래에 추가하거나, 없이 그리려면 누르세요`; marks.holes = { ok: false, b, s: {} }; b.onclick = () => { marks.holes.ok = marks.holes.skip = true; b.classList.add('done'); b.textContent = '✓ 확인함 — 있는 구멍만 그립니다'; refresh(); }; head.append(b);
+      }
       box.prepend(head);
     }
     function refresh() {
-      try { C = calc(v); err.textContent = C.warn.join('\n'); err.style.color = C.warn.length ? '#d9a300' : '';
+      const mh = marks.holes; if (mh && !mh.skip) { mh.ok = rows.length >= ai.total; mh.b.classList.toggle('done', mh.ok); }
+      try { C = calc(v); pv.hidden = !(C.w > 0); if (C.w > 0) { try { preview(C); } catch (_) { } } if (rows.length && C.w > 0) { const q = holesOf(rows.map(rowTo), C); C.holes = q.H; C.warn.push(...q.warn); preview(C); }
+        err.textContent = C.warn.join('\n'); err.style.color = C.warn.length ? '#d9a300' : '';
         info.textContent = `전개 길이 ${f2(C.flat)} mm (변 합 ${f2(C.sumSegs)} − 공제 합 ${f2(C.sumSegs - C.flat)})\n` + C.bends.map(b => `${b.no}. ${b.dir < 0 ? '아래' : '위'} ${f2(b.ang)}° · 공제 ${r3(b.BD)}${b.src === '공제표' ? ' (공제표)' : ''} · 절곡선 ${r3(b.x)}`).join('\n');
-        const left = Object.keys(marks).filter(k => !marks[k].ok); ok.textContent = left.length ? `확인할 칸 ${left.length}개 남음` : '전개도 그리기';
+        const left = Object.keys(marks).filter(k => !marks[k].ok).concat(rows.filter(g => g.st && !g.ok)); ok.textContent = left.length ? `확인할 칸 ${left.length}개 남음` : '전개도 그리기';
         ok.disabled = !(+v.w > 0) || left.length > 0; if (!(+v.w > 0)) { err.style.color = ''; err.textContent = '폭을 넣으세요'; }
-      } catch (e) { C = null; info.textContent = ''; err.style.color = ''; err.textContent = ai && (!v.profile || !(+v.t > 0)) ? '빈 칸을 채우세요 (도면에서 읽지 못한 값)' : e.message || String(e); ok.disabled = true; if (ai) ok.textContent = '빈 칸을 채우세요'; }
+      } catch (e) { C = null; info.textContent = ''; err.style.color = ''; err.textContent = ai && (!v.profile || !(+v.t > 0)) ? '빈 칸을 채우세요 (도면에서 읽지 못한 값)' : e.message || String(e); ok.disabled = true; ok.textContent = ai ? '빈 칸을 채우세요' : '전개도 그리기'; }
     }
     const m = modal(ai ? '판금 전개 — AI 가 읽은 값 확인' : '판금 전개 (K계수 · 렌텍용 CUT/BEND)', [box], [ok]); m.classList.add('smForm');
     const host = m.parentNode, obs = new MutationObserver(() => { if (!m.isConnected) { obs.disconnect(); if (T && T.stage === 'form' && tool === T) endTool(); } });
@@ -269,7 +385,7 @@
       if (window.MUCCACUT) { MUCCACUT.D.t = +v.t; MUCCACUT.D.r = +v.r; } T.stage = 'place'; m.remove();
       T.wantsPoint = true; T.prompt = `전개도(${f2(C.flat)} × ${f2(+v.w)})를 놓을 위치(왼쪽 아래) 지정:`; setPrompt(T.prompt); dirty = true;
     };
-    refresh(); setTimeout(() => { try { pf.focus(); } catch (_) { } });
+    pf.onchange = () => paintRows(); paintRows(); refresh(); setTimeout(() => { try { pf.focus(); } catch (_) { } });
     return m;
   }
   TOOLS.sm = function () {
@@ -296,6 +412,6 @@
     if (typeof CMD_WORD === 'object') Object.assign(CMD_WORD, { sm: ['SM', '판금전개'] });
     Object.assign(KO_CMD, { 판금전개: 'sm', 판금: 'sm', 전개: 'sm', 전개도: 'sm', 판금전개도: 'sm', 연신율: 'sm', 절곡전개: 'sm', 벤딩전개: 'sm' });
   } catch (e) { console.warn('sm hook', e); }
-  const css = document.createElement('style'); css.textContent = `.smMark{font:12px/1.35 inherit;text-align:left;padding:4px 7px;border-radius:5px;border:1px solid transparent;background:none;color:#5bd68a;overflow-wrap:anywhere}button.smMark{cursor:pointer;color:#ffd166;border-color:#d9a300;background:rgba(217,163,0,.12)}button.smMark.done{color:#5bd68a;border-color:transparent;background:none}.smAi{grid-column:1/-1;font-size:12px;line-height:1.55}.smAi p{margin:0 0 6px}.smAi img{max-width:100%;max-height:200px;background:#fff;border-radius:5px;cursor:zoom-in;margin:0 6px 6px 0}.smAi img.big{max-height:none;width:100%;cursor:zoom-out}`; document.head.appendChild(css);
-  window.MUCCASM = { askAI, GUIDE, calc, parse, parseTable, fromEntities, plan, draw, open: g => { startTool('sm'); }, D };
+  const css = document.createElement('style'); css.textContent = `.smMark{font:12px/1.35 inherit;text-align:left;padding:4px 7px;border-radius:5px;border:1px solid transparent;background:none;color:#5bd68a;overflow-wrap:anywhere}button.smMark{cursor:pointer;color:#ffd166;border-color:#d9a300;background:rgba(217,163,0,.12)}button.smMark.done{color:#5bd68a;border-color:transparent;background:none}.smHoles,.smPv{grid-column:1/-1;min-width:0}.smHh{display:flex;gap:10px;align-items:center;font-size:12px}.smHw{overflow-x:auto;margin-top:6px}.smHr{display:grid;grid-template-columns:30px 62px 62px 88px 62px 78px 78px minmax(110px,1fr) 34px;gap:5px;align-items:center;min-width:650px;margin-bottom:5px;font-size:12px}.smHr input,.smHr select{width:100%;min-width:0}.smHt{color:var(--ink-dim,#9aa4b5);margin-bottom:2px}.smPv{display:grid;grid-template-columns:1fr 2fr;gap:8px}.smPv[hidden]{display:none}.smPv figure{margin:0}.smPv svg{width:100%;height:170px;background:#0b0d11;border:1px solid var(--line,#2a303a);border-radius:6px}.smPv figcaption{font-size:11px;color:var(--ink-dim,#9aa4b5)}.smAi{grid-column:1/-1;font-size:12px;line-height:1.55}.smAi p{margin:0 0 6px}.smAi img{max-width:100%;max-height:200px;background:#fff;border-radius:5px;cursor:zoom-in;margin:0 6px 6px 0}.smAi img.big{max-height:none;width:100%;cursor:zoom-out}`; document.head.appendChild(css);
+  window.MUCCASM = { holesOf, askAI, GUIDE, calc, parse, parseTable, fromEntities, plan, draw, open: g => { startTool('sm'); }, D };
 })();

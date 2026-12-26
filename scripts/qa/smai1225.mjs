@@ -17,9 +17,9 @@ let r = await run({ cmd: 'sheetmetal_form', profile: '30 90 60 90 30', t: 2, w: 
 let f = await form(); ok('명령 → 양식 열림, 도면은 안 그림', r.ok !== false && !r.err && f && /AI 가 읽은 값/.test(f.t) && await pg.evaluate(() => doc.entities.length) === n0, JSON.stringify(r));
 ok('값 채움 (R 없음 → 두께 2, K 0.43)', f && f.vals.join('|') === '30 90 60 90 30|2|2|0.43|50' && f.ref === 'out', f && f.vals.join('|'));
 ok('칸 표시: 읽음·애매함·없음', /read:.*정면도/.test(f.marks.profile) && /^unsure/.test(f.marks.w) && /^miss/.test(f.marks.r) && /read/.test(f.marks.ref), JSON.stringify(f.marks));
-ok('확인 전에는 못 그림', f.dis && /2개 남음/.test(f.btn), f.btn); ok('구멍 안내·글자 그대로(태그 안 됨)', /구멍 2개/.test(f.x) && /채널 <b>1<\/b>/.test(f.x));
+ok('확인 전에는 못 그림', f.dis && /3개 남음/.test(f.btn), f.btn); ok('구멍 안내·글자 그대로(태그 안 됨)', /구멍 2개, 위치를 읽은 것은 0개/.test(f.x) && /채널 <b>1<\/b>/.test(f.x));
 await pg.screenshot({ path: OUT + '/form.png' });
-await pg.click('.smMark[data-k=w]'); await pg.click('.smMark[data-k=r]'); f = await form(); ok('노란 칸 누르면 확인 → 그리기 켜짐', !f.dis && f.btn === '전개도 그리기', f.btn);
+await pg.click('.smMark[data-k=w]'); await pg.click('.smMark[data-k=r]'); await pg.click('#smHoleMiss'); f = await form(); ok('노란 칸 누르면 확인 → 그리기 켜짐', !f.dis && f.btn === '전개도 그리기', f.btn);
 await pg.click('.modal .foot button'); await pg.fill('#cmdIn', '0,0'); await pg.keyboard.press('Enter'); await pg.waitForTimeout(500);
 const d = await pg.evaluate(() => { const c = doc.entities.filter(e => e.layer === 'CUT').pop(), xs = c.pts.map(p => p.x); return { w: Math.max(...xs) - Math.min(...xs), bend: doc.entities.filter(e => e.layer === 'BEND').length, cd: { ...MUCCACUT.D } }; });
 ok('전개 112.985 (무카가 계산)', Math.abs(d.w - (120 - 2 * 3.5075)) < 0.01 && d.bend === 2, JSON.stringify(d)); ok('재질·부품명·수량이 가공 DXF 창으로', d.cd.mat === 'SPCC' && d.cd.qty === 4 && /채널/.test(d.cd.name) && d.cd.t === 2);
