@@ -15,7 +15,7 @@ ok('AI 안내에 양식 규칙 있음', await pg.evaluate(() => /sheetmetal_form
 const n0 = await pg.evaluate(() => doc.entities.length);
 let r = await run({ cmd: 'sheetmetal_form', profile: '30 90 60 90 30', t: 2, w: 50, ref: 'out', mat: 'SPCC', name: '채널 <b>1</b>', qty: 4, holes: 2, src: { profile: '정면도 30·60·30', t: '표제란', w: '측면도 50' }, unsure: ['w'], note: '폭 글자가 흐림' }); await pg.waitForTimeout(500);
 let f = await form(); ok('명령 → 양식 열림, 도면은 안 그림', r.ok !== false && !r.err && f && /AI 가 읽은 값/.test(f.t) && await pg.evaluate(() => doc.entities.length) === n0, JSON.stringify(r));
-ok('값 채움 (R 없음 → 두께 2, K 0.43)', f && f.vals.join('|') === '30 90 60 90 30|2|2|0.43|50' && f.ref === 'out', f && f.vals.join('|'));
+ok('값 채움 (R 없음 → 두께 2, K 0.43)', f && f.vals.slice(0, 5).join('|') === '30 90 60 90 30|2|2|0.43|50' && f.ref === 'out', f && f.vals.join('|'));
 ok('칸 표시: 읽음·애매함·없음', /read:.*정면도/.test(f.marks.profile) && /^unsure/.test(f.marks.w) && /^miss/.test(f.marks.r) && /read/.test(f.marks.ref), JSON.stringify(f.marks));
 ok('확인 전에는 못 그림', f.dis && /3개 남음/.test(f.btn), f.btn); ok('구멍 안내·글자 그대로(태그 안 됨)', /구멍 2개, 위치를 읽은 것은 0개/.test(f.x) && /채널 <b>1<\/b>/.test(f.x));
 await pg.screenshot({ path: OUT + '/form.png' });
