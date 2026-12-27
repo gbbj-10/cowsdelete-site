@@ -4,9 +4,9 @@ const URL0 = process.argv[2] || 'http://localhost:8765/cad/?dev=1&new=1', OUT = 
 let sse = null, prompts = [], newchat = 0, plan = []; const H = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-private-network': 'true' };
 const ev = d => sse && sse.write('event: ai\ndata: ' + JSON.stringify(d) + '\n\n');
 const srv = http.createServer((q, r) => { const u = q.url; if (q.method === 'OPTIONS') { r.writeHead(204, H); return r.end(); }
-  if (u.includes('/events')) { r.writeHead(200, { ...H, 'content-type': 'text/event-stream' }); sse = r; r.write('event: hello\ndata: {"claudeCode":true,"version":"1.0.8"}\n\n'); return; }
+  if (u.includes('/events')) { r.writeHead(200, { ...H, 'content-type': 'text/event-stream' }); sse = r; r.write('event: hello\ndata: {"claudeCode":true,"version":"1.0.9"}\n\n'); return; }
   let b = ''; q.on('data', d => b += d); q.on('end', () => { const J = o => { r.writeHead(200, { ...H, 'content-type': 'application/json' }); r.end(JSON.stringify(o)); };
-    if (u.includes('/status')) return J({ app: 'mucca-mcp', version: '1.0.8', claudeCode: true }); if (u.includes('/newchat')) newchat++;
+    if (u.includes('/status')) return J({ app: 'mucca-mcp', version: '1.0.9', claudeCode: true }); if (u.includes('/newchat')) newchat++;
     if (u.includes('/prompt')) { prompts.push(JSON.parse(b || '{}')); J({ ok: true }); const p = plan.shift() || []; ev({ kind: 'start' }); p.forEach((d, i) => setTimeout(() => ev(d), 150 * (i + 1))); return; } J({ ok: true, auth: { loggedIn: true }, claude: '2' }); }); });
 await new Promise(r => srv.listen(17337, '127.0.0.1', r));
 const b = await chromium.launch({ args: ['--disable-web-security', '--disable-features=PrivateNetworkAccessChecks,LocalNetworkAccessChecks'] }); const ctx = await b.newContext({ viewport: { width: 1500, height: 950 }, deviceScaleFactor: 2 }); await ctx.route(/supabase\.co|coupang|googlesyndication|fonts\.g|youtube|ytimg|jsdelivr/, r => r.abort());

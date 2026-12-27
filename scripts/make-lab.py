@@ -52,17 +52,11 @@ assert all(s.count(n) == 1 for n in ('labpartforms.js','labaisteps.js','labspec.
 # 11-08: v1.0.7 본체 반영(문의 34번 Gemini 고침 포함) — 본체 MUCCA_MCP_SRC 가 곧 원본과 같아야 함
 import json as _json
 # 12-17: v1.0.8 (AutoCAD 그림 영역 바로 붙여넣기) 본체 반영
-_mcp = pathlib.Path('scripts/mucca-mcp-1.0.8.js').read_text(encoding='utf-8')
+# 12-28: v1.0.9 (Connection closed 해결) 본체 반영 (v1.10.65)
+_mcp = pathlib.Path('scripts/mucca-mcp-1.0.9.js').read_text(encoding='utf-8')
 _m = re.search(r'const MUCCA_MCP_SRC=("(?:[^"\\]|\\.)*");', s); assert _m, 'MUCCA_MCP_SRC'
-assert _json.loads(_m.group(1)) == _mcp, '본체 MUCCA_MCP_SRC 가 scripts/mucca-mcp-1.0.8.js 와 다름'
-assert "const MUCCA_MCP_VER='1.0.8';" in s, 'MUCCA_MCP_VER'
-# 12-27: 테스트 서버만 연결 프로그램 v1.0.9 (Claude Code 가 허브에 바로 붙음 — Connection closed 해결). 본체는 1.0.8 그대로
-_new = pathlib.Path('scripts/mucca-mcp-1.0.9.js').read_text(encoding='utf-8')
-_lit = _json.dumps(_new, ensure_ascii=False).replace('</', '<\\/').replace('<!--', '<\\!--').replace('\u2028', '\\u2028').replace('\u2029', '\\u2029')
-s = s[:_m.start(1)] + _lit + s[_m.end(1):]
-s = s.replace("const MUCCA_MCP_VER='1.0.8';", "const MUCCA_MCP_VER='1.0.9';")
-assert s.count('있음(선택: AutoCAD 그림 영역에 바로 붙여넣기 — ') == 1, '새 판 안내'
-s = s.replace('있음(선택: AutoCAD 그림 영역에 바로 붙여넣기 — ', '있음(AI 가 무카 도구에 못 붙는 Connection closed 해결 — ')
+assert _json.loads(_m.group(1)) == _mcp, '본체 MUCCA_MCP_SRC 가 scripts/mucca-mcp-1.0.9.js 와 다름'
+assert "const MUCCA_MCP_VER='1.0.9';" in s, 'MUCCA_MCP_VER'
 # 12-10: 자동저장(cad/autosave.js) — 테스트 서버 먼저. 본체 index.html 에 이미 있으면 그대로 둠
 if 'autosave.js' not in s:
     _m = re.search(r'<script src="/cad/news\.js\?v=[^"]+"></script>', s); assert _m, 'news tag'

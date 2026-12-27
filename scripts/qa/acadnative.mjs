@@ -58,11 +58,11 @@ await s.ctx.close();
 // 2) 예전 연결 프로그램 (v1.0.7) — 보내지 않고 한 번만 안내
 s=await run('1.0.7',false,{ok:true});
 ok('11 예전 연결 프로그램이면 보내지 않음',s.reqs.length===0);
-ok('12 새 판 안내 한 번 + ACAD_NATIVE_OLDHUB',/v1\.0\.8 로 새로 받으세요/.test(s.log)&&s.ev.filter(e=>e==='ACAD_NATIVE_OLDHUB').length===1,s.ev.join(','));
+ok('12 새 판 안내 한 번 + ACAD_NATIVE_OLDHUB',/v1\.0\.9 로 새로 받으세요/.test(s.log)&&s.ev.filter(e=>e==='ACAD_NATIVE_OLDHUB').length===1,s.ev.join(','));
 ok('13 예전 판이어도 빨간 "예전 버전" 경고는 없음',!/예전 버전/.test(s.log));
 await s.pg.evaluate(()=>openAic('claude'));await s.pg.waitForTimeout(300);
 const stTxt=await s.pg.evaluate(()=>document.querySelector('#aicDlg .aicStat .txt').textContent);
-ok('14 AI 연결 창: "새 판 v1.0.8 있음(선택: AutoCAD …)"',/새 판 v1\.0\.8 있음\(선택: AutoCAD/.test(stTxt),stTxt);
+ok('14 AI 연결 창: "새 판 v1.0.9 있음(선택: AI 가 …)"',/새 판 v1\.0\.9 있음\(선택: AI 가 무카 도구/.test(stTxt),stTxt);
 await s.ctx.close();
 
 // 3) 그 사이 다른 것을 복사함(changed) — 빨간 줄 없음 / 실패 — 안내
