@@ -1,6 +1,6 @@
 /* 무카 CAD 테스트 서버 — AI 입력칸 진행 단계 카드 (2026-11-03, assistant-ui 방식)
    내 AI가 그리는 동안 도구를 부를 때마다 한 줄씩 쌓아서 보여 줌(명령표 확인 → 그리는 중 → 화면 확인 …, 단계별 걸린 시간)
-   끝나면 결과 한 줄 + [요청 고쳐 다시 보내기] · [다시 보내기] · [새 대화로 다시]
+   끝나면 결과 한 줄 + [요청 고쳐 다시 보내기] · [다시 보내기] · [새로 보내기](새 대화로 같은 요청)
    본체 aiEvent 에 window.__aiEvtHook 한 줄을 끼움(make-lab.py) · 연결 프로그램 그대로 */
 (function () {
   'use strict';
@@ -16,7 +16,7 @@
 #aiSteps li.run .n::after{content:' …';animation:aisBlink 1s steps(2) infinite}@keyframes aisBlink{50%{opacity:.2}}
 #aiSteps .th{margin-top:4px;opacity:.75;font-size:12px;max-height:3.2em;overflow:hidden}
 #aiSteps .end{margin-top:6px;padding-top:6px;border-top:1px dashed var(--rule)}#aiSteps .end.ok b{color:var(--ok,#2a8)}#aiSteps .end.bad b{color:var(--danger,#d14)}
-#aiSteps .bt{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}#aiSteps .bt .tbtn{font-size:12px;padding:0 8px;min-height:0;height:25px;white-space:nowrap;border:1px solid var(--rule);border-radius:6px}#aiSteps .fin{display:flex;align-items:center;gap:8px}#aiSteps .fin .s{flex:1;min-width:0;background:none;border:0;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer}#aiSteps .fin .x{background:none;border:0;color:inherit;opacity:.7;cursor:pointer;font-size:14px;padding:2px 6px}#aiSteps .fin b{color:var(--ok,#2a8)}#aiSteps .fin.bad b{color:var(--danger,#d14)}#aiSteps.min ol{display:none}#aiSteps .fin+ol{margin-top:5px}@media (prefers-reduced-motion:reduce){#aiSteps li.run .n::after{animation:none}}`;
+#aiSteps .bt{display:flex;flex-wrap:wrap;gap:3px;margin-top:6px}#aiSteps .bt .tbtn{font-size:12px;padding:0 5px;min-height:0;height:25px;white-space:nowrap;border:1px solid var(--rule);border-radius:6px}#aiSteps .fin{display:flex;align-items:center;gap:8px}#aiSteps .fin .s{flex:1;min-width:0;background:none;border:0;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer}#aiSteps .fin .x{background:none;border:0;color:inherit;opacity:.7;cursor:pointer;font-size:14px;padding:2px 6px}#aiSteps .fin b{color:var(--ok,#2a8)}#aiSteps .fin.bad b{color:var(--danger,#d14)}#aiSteps.min ol{display:none}#aiSteps .fin+ol{margin-top:5px}@media (prefers-reduced-motion:reduce){#aiSteps li.run .n::after{animation:none}}`;
   function ensure() {
     if (!document.getElementById('aiStepsCss')) { const st = document.createElement('style'); st.id = 'aiStepsCss'; st.textContent = css; document.head.appendChild(st); }
     if (card && card.isConnected) return card;
@@ -39,7 +39,7 @@
       c.querySelector('.s').onclick = () => c.classList.toggle('min'); c.querySelector('.x').onclick = () => { c.hidden = true; };
       const bt = c.querySelector('.bt'); const b = (txt, tip, fn) => { const x = document.createElement('button'); x.type = 'button'; x.className = 'tbtn'; x.textContent = txt; x.title = tip; x.onclick = fn; bt.appendChild(x); };
       if (lastReq) { b('고치기', '방금 요청을 입력칸에 다시 넣습니다', () => { const i = document.getElementById('aiIn'); if (i) { window.AIREF && AIREF.restore && AIREF.restore(); i.value = lastReq; i.focus(); i.setSelectionRange(i.value.length, i.value.length); } c.hidden = true; });
-        b('다시 보내기', '같은 요청을 그대로 (첨부 그림도 함께)', () => resend(false)); b('새 대화', '앞 대화를 잊고 같은 요청을 다시', () => resend(true)); }
+        b('다시 보내기', '같은 요청을 그대로 (첨부 그림도 함께)', () => resend(false)); b('새로 보내기', '앞 대화를 잊고 같은 요청을 다시', () => resend(true)); }
     }
     const ol = c.querySelector('ol'); if (ol) ol.scrollTop = ol.scrollHeight;
     const lg = document.getElementById('aiLog'); if (lg && (end || steps.length < 2)) lg.scrollTop = lg.scrollHeight;
