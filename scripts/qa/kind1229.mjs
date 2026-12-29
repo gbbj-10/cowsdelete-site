@@ -1,0 +1,17 @@
+// 커뮤니티: [도면]·[블록]만 보기에서 0개인데 다른 쪽에 있으면 알려 주고 넘어가기 — node scripts/qa/kind1229.mjs [url] [스크린샷]
+import { chromium } from '/opt/node-tools/node_modules/playwright/index.mjs';
+let pass = 0, bad = 0; const ok = (n, c, d = '') => { c ? pass++ : bad++; console.log((c ? 'PASS ' : 'BAD ') + n + (d ? ' — ' + d : '')); };
+const mk = (i, kind, title) => ({ id: 'i' + i, kind, title, description: '', tags: [], thumb: '', author_nick: '흑우', author_grade: 9, copies: 0, likes: 0, created_at: new Date().toISOString(), status: 'public' });
+const ALL = [...Array(33)].map((_, i) => mk(i, 'block', '묶음 ㄷ형강 ' + i)).concat(mk(90, 'drawing', '탱크 조립도'), mk(91, 'block', '플랜지 10K'), mk(92, 'drawing', '플랜지 배치도')); const miss = [];
+const b = await chromium.launch(), ctx = await b.newContext({ viewport: { width: 1280, height: 760 }, deviceScaleFactor: 2 }); await ctx.route(/coupang|googlesyndication|fonts\.g|jsdelivr/, r => r.abort());
+await ctx.route(/supabase\.co/, r => { const q = r.request(), u = new URL(q.url()), P = u.searchParams; let o = [], n = 0; if (/\/events/.test(u.pathname) && q.method() === 'POST') { const j = JSON.parse(q.postData() || '{}'); for (const x of [].concat(j)) if (x.kind === 'search_miss') miss.push(x.payload.q); }
+  if (/\/shared_items/.test(u.pathname)) { const k = (P.get('kind') || '').replace('eq.', ''); o = ALL.filter(x => (!k || x.kind === k) && P.getAll('or').every(g => [...g.matchAll(/title\.ilike\.\*([^*]+)\*/g)].some(m => x.title.includes(m[1])))); n = o.length; const f = +(P.get('offset') || 0), l = +(P.get('limit') || 1000); o = o.slice(f, f + l); }
+  r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-expose-headers': 'content-range', 'content-range': '0-' + Math.max(0, o.length - 1) + '/' + n }, body: JSON.stringify(o) }); });
+const pg = await ctx.newPage(), errs = []; pg.on('pageerror', e => errs.push(String(e))); await pg.goto(process.argv[2] || 'http://localhost:8765/community/'); await pg.waitForTimeout(3000);
+const seg = async k => { await pg.click(`.seg button[data-kind="${k}"]`); await pg.waitForTimeout(500); }, find = async t => { await pg.fill('#qIn', t); await pg.press('#qIn', 'Enter'); await pg.waitForTimeout(700); }, txt = () => pg.evaluate(() => (document.querySelector('.empty') || { innerText: '' }).innerText.replace(/\s+/g, ' ')), items = () => pg.evaluate(() => document.querySelectorAll('.item').length);
+await seg('drawing'); await find('묶음'); let t = await txt(); ok('[도면]에서 묶음 → 블록 33개 안내', /블록에 33개/.test(t), t); ok('못 찾음으로 기록하지 않음', !miss.includes('묶음')); if (process.argv[3]) await pg.screenshot({ path: process.argv[3] });
+const has = await pg.$('[data-other]'); if (has) await has.click(); await pg.waitForTimeout(700); ok('버튼 → 블록 목록으로 넘어감', await items() > 0 && await pg.getAttribute('.seg button[data-kind="block"]', 'aria-pressed') === 'true', String(await items()));
+await find('탱크'); t = await txt(); ok('[블록]에서 탱크 → 도면 1개 안내', /도면에 1개/.test(t), t);
+await seg('drawing'); await find('프랜지'); ok('있는 쪽이면 그대로 결과', await items() === 1 && !(await pg.$('.otherkind')));
+await find('zzqx없음'); t = await txt(); ok('어디에도 없으면 예전 안내 + 기록', /아직 없습니다/.test(t) && miss.includes('zzqx없음'), t.slice(0, 40)); await find('태양광'); ok("'준비 중' 안내 그대로", /준비 중/.test(await txt())); await seg(''); await find('묶음'); ok('[전체]는 그대로', await items() > 0);
+ok('페이지 오류 0', !errs.length, errs.join()); console.log(`\n${pass}/${pass + bad}`); await b.close(); process.exit(bad ? 1 : 0);

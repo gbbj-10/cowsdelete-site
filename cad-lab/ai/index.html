@@ -271,7 +271,7 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:
 <body>
 <div class="app" id="app">
   <div class="top">
-    <div class="brand"><img class="brandlogo" src="../assets/mucca-logo.png" srcset="../assets/mucca-logo.png 1x, ../assets/mucca-logo@2x.png 2x" width="26" height="26" alt="">무카 CAD <small>베타 v1.10.67</small></div>
+    <div class="brand"><img class="brandlogo" src="../assets/mucca-logo.png" srcset="../assets/mucca-logo.png 1x, ../assets/mucca-logo@2x.png 2x" width="26" height="26" alt="">무카 CAD <small>베타 v1.10.68</small></div>
     <button class="tbtn" id="bNew" title="새 도면">새 도면</button>
     <label class="tbtn" title="도면(JSON·DXF) 열기 · 그리기 명령(JSON 배열)은 그리는 과정으로 재생">열기<input type="file" id="fileIn" accept=".json,.dxf,.txt,.dwg,.pdf,.png,.jpg,.jpeg" hidden></label>
     <button class="tbtn" id="bSave" title="JSON 저장">저장</button>
@@ -5241,7 +5241,7 @@ COMMANDS.roughsnap=(c,ctx)=>{const ids=c.ids?resolveIds(c.ids,ctx):doc.entities.
 Object.assign(ALIAS,{RSNAP:'roughsnap',ROUGHSNAP:'roughsnap'});Object.assign(CMD_KO,{roughsnap:'거칠기 기호 붙이기'});Object.assign(CMD_WORD,{roughsnap:['ROUGHSNAP','거칠기 붙이기']});
 TOOLS.roughsnap=()=>{const ids=[...sel].filter(id=>{const e=byId(id);return e&&e.type==='dim'&&e.kind==='rough'});const r=runBatch({cmd:'roughsnap',ids:ids.length?ids:undefined});if(r.ok)log(`거칠기 기호 ${r.results[0].count||0}개를 가까운 선 위로 붙였습니다`,'ok');return null};
 /* ================= v1.6.2 확장 50: 정보·라이선스 창 (베타 배포 준비) — 글꼴 라이선스(SIL OFL 1.1) 고지 · 상표 비제휴 고지 · 베타 면책 ================= */
-const APP_VER='v1.10.67';
+const APP_VER='v1.10.68';
 /* 상단 이름표 버전도 APP_VER 를 따른다 (10-25: v1.9.11 에 멈춰 있었음) */
 try{const _bv=document.querySelector('.brand small');if(_bv)_bv.textContent='베타 '+APP_VER;}catch(_){}
 /* v1.9.11: AI 연결 사용 기록 (세션당 1번) — AI_DLG 연결 창 열기 · AI_ON 연결됨(AI_ON_CC Claude Code · AI_ON_GPT · AI_ON_GEMINI) · AI_ASK 입력칸 요청 · AI_DRAW AI가 그림 */
@@ -5692,7 +5692,20 @@ let cmds=a.commands;if(typeof cmds==='string')cmds=JSON.parse(cmds);if(!Array.is
     if(/중지|abort|cancel/i.test(r))return 'STOP';return 'OTHER'}
   /* v1.10.48 (12-15 요청): 로그인 실패를 '로그인 안 됨(OUT)·로그인했는데 거절(REJ)·모름(UNK)'으로 한 번 더 나눠 기록. 같은 화면 실패 횟수도 셈 */
   function aiFailLog(eng,why,d){try{const E={claude:'CLAUDE',codex:'GPT',gpt:'GPT',gemini:'GEMINI'}[eng]||'CLAUDE';const ev=c=>window.__muccaEvt&&window.__muccaEvt('unknown_cmd',{cmd:c});ev('AI_FAIL_'+E+'_'+why);
-    if(why==='LOGIN'){const a=d&&d.auth;ev('AI_FAIL_'+E+'_LOGIN_'+(a&&a.loggedIn===false?'OUT':a&&a.loggedIn===true?'REJ':'UNK'));AIC.loginFails=(AIC.loginFails||0)+1}}catch(_){}}
+    if(why==='LOGIN'){const a=d&&d.auth;ev('AI_FAIL_'+E+'_LOGIN_'+(a&&a.loggedIn===false?'OUT':a&&a.loggedIn===true?'REJ':'UNK'));AIC.loginFails=(AIC.loginFails||0)+1}
+    if(why==='OTHER')ev('AI_FAIL_'+E+'_OTHER_'+aiFailKind(d&&d.text))}catch(_){}}
+  /* v1.10.68 (12-29 요청): '기타' 실패를 종류로 한 번 더 나눠 기록 — 글 원문은 보내지 않음 */
+  function aiFailKind(t){t=String(t||'');for(const [k,re] of [
+    ['LIMIT',/usage limit|rate.?limit|too many requests|\b429\b|quota|insufficient credits|hit your limit|사용량/i],
+    ['MODEL',/model\b.{0,80}(?:not supported|not found|does not exist|not available|unsupported|requires a newer)|unknown model|requires a newer version/i],
+    ['ARG',/unexpected argument|unrecognized (?:option|argument|subcommand)|unknown (?:option|argument|feature)|invalid value|error loading config|failed to (?:load|parse) config/i],
+    ['SESSION',/no rollout|(?:session|thread|conversation)\b.{0,60}not found|failed to resume/i],
+    ['MCP',/\bmcp\b|connection closed/i],
+    ['BUSY',/이미 그리는 중/],
+    ['LONG',/context (?:window|length)|too long|maximum context|too large/i],
+    ['PERM',/EACCES|EPERM|permission denied|access is denied|액세스가 거부/i],
+    ['NET',/stream disconnected|disconnected before|network|ENOTFOUND|ECONN|ETIMEDOUT|timed? ?out|error sending request|dns|certificate|\b50[0-4]\b|overloaded|at capacity/i]])if(re.test(t))return k;
+    const m=t.match(/종료되었습니다\(코드 (-?\d{1,10}|null)\)/);if(m)return 'EXIT_'+m[1].replace('-','N').toUpperCase();return t.trim()?'ETC':'EMPTY'}
   /* v1.10.27: 이 PC 에서 AI 프로그램(claude·codex·gemini 명령)을 못 찾음 → 깨진 글 대신 설치 순서 */
   function installHelp(eng,why,t){const NM={claude:'Claude Code(클로드 코드)',codex:'Codex(GPT)',gemini:'Gemini CLI'}[eng]||'Claude Code(클로드 코드)',CMD={claude:'claude',codex:'codex',gemini:'gemini'}[eng]||'claude';
     const msg=why==='GARBLED'?'AI 실패: PC 프로그램이 낸 오류 글자가 깨져 보입니다. 대부분 이 PC 에서 '+NM+' 를 찾지 못한 경우입니다.':'AI 실패: 무카 CAD 와 연결 프로그램은 연결됐지만, 이 PC 에서 '+NM+' ('+CMD+' 명령)를 찾지 못했습니다.';
@@ -6655,7 +6668,7 @@ window.cad=Object.freeze({
   }else{if(!window.__aic||window.__aic.state!=='on')aiSt.textContent='상단 [AI 연결]을 하면 내 Claude로 그릴 수 있습니다.'}
 })();
 </script>
-<script src="../assets/config.js?v=20261228c"></script>
+<script src="../assets/config.js?v=20261229a"></script>
 <script>window.COWS_CONFIG&&(COWS_CONFIG.appVer="aiteam-"+COWS_CONFIG.appVer)</script>
 <!-- v1.10.41 (12-13): 리본 오른쪽 쿠팡 광고 없앰 → 출석 랭킹 1~3위 (ads.js 안 부름) -->
 <script src="../assets/vendor/supabase.js"></script>
