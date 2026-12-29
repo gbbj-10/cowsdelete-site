@@ -292,7 +292,7 @@
     const ftotal = Math.max(frows.length, Math.round(+c.flaps_total) || 0), cuts = {}; for (const q of Array.isArray(c.cuts) ? c.cuts : []) { if (!q || !(q.at in BX().CORNER) || !(+q.a > 0 && +q.b > 0)) throw new Error('cuts 는 {at:"start-front|start-back|end-front|end-back", a, b} 모양이어야 합니다'); cuts[q.at] = `${+q.a}x${+q.b}`; }
     if (v.profile && v.t) { const C = calc(Object.assign({}, D, v)); if (v.w && (frows.length || Object.keys(cuts).length) && frows.every(g => g.st !== 'miss')) BX().solve(C, frows.map(flTo), cutsOf(cuts)); if (v.w && !(frows.length && !C.box)) rows.forEach((g, i) => { if (g.st !== 'miss') holeOf(rowTo(g), C, i + 1); }); }   // 계산이 안 되는 값이면 AI 에게 오류로 돌려줌
     const im = [...document.querySelectorAll('#aiLog .aiMsg.me')].pop();
-    AIF = { v, st, mat: sTxt(c.mat, 30), name: sTxt(c.name, 40), qty: +c.qty > 0 ? Math.round(+c.qty) : 0, rows, total, frows, ftotal, cuts, note: sTxt(c.note, 300), imgs: im ? [...im.querySelectorAll('.aiThumbs img')].map(x => x.src) : [] };
+    AIF = { v, st, mat: sTxt(c.mat, 30), name: sTxt(c.name, 40), qty: +c.qty > 0 ? Math.round(+c.qty) : 0, rows, total, frows, ftotal, cuts, note: sTxt(c.note, 300), first: JSON.parse(JSON.stringify({ v, rows, flaps: frows, cuts, mat: sTxt(c.mat, 30), st: Object.fromEntries(Object.entries(st).map(([k, x]) => [k, x.s])) })), imgs: im ? [...im.querySelectorAll('.aiThumbs img')].map(x => x.src) : [] };
     document.querySelectorAll('.modal.smForm').forEach(m => m.remove());
     setTimeout(() => startTool('sm'), 60);
     window.__muccaEvt && window.__muccaEvt('unknown_cmd', { cmd: 'SM_AI_FORM' });
@@ -450,7 +450,7 @@
     obs.observe(host, { childList: true });
     pick.onclick = () => { Object.assign(D, v); save(); T.stage = 'pick'; m.remove(); sel.clear(); T.selecting = true; T.prompt = '전개할 옆모습(꺾인 선·폴리선)을 고른 뒤 Enter:'; setPrompt(T.prompt); dirty = true; };
     ok.onclick = () => {
-      if (!C) return; Object.assign(D, v); D.w = +v.w; save(); T.C = C; if (ai && window.MUCCACUT) { const Q = MUCCACUT.D; if (ai.mat) Q.mat = ai.mat; if (ai.name) Q.name = ai.name; if (ai.qty) Q.qty = ai.qty; }
+      if (!C) return; Object.assign(D, v); D.w = +v.w; save(); T.C = C; T.sketch = ai && ai.imgs.length ? { imgs: ai.imgs, ai: ai.first, final: JSON.parse(JSON.stringify({ v, rows, flaps: frows, cuts, mat: ai.mat })) } : null; if (ai && window.MUCCACUT) { const Q = MUCCACUT.D; if (ai.mat) Q.mat = ai.mat; if (ai.name) Q.name = ai.name; if (ai.qty) Q.qty = ai.qty; }
       if (window.MUCCACUT) { MUCCACUT.D.t = +v.t; MUCCACUT.D.r = +v.r; } T.stage = 'place'; m.remove();
       T.wantsPoint = true; T.prompt = `전개도(${f2(C.flat)} × ${f2(C.box ? C.high : +v.w)})를 놓을 위치(왼쪽 아래) 지정:`; setPrompt(T.prompt); dirty = true;
     };
@@ -465,7 +465,7 @@
         if (got) log(`옆모습: ${got.profile} (변·각도 — 각도 + 위 · − 아래)`, 'ok');
         openForm(T, got ? { profile: got.profile } : null);
       },
-      onPoint(p) { if (T.stage !== 'place' || !T.C) return; draw(Object.assign({}, T.C), p); endTool(); },
+      onPoint(p) { if (T.stage !== 'place' || !T.C) return; const q = draw(Object.assign({}, T.C), p), sk = T.sketch; endTool(); if (q.ok && sk && window.MUCCASKETCH) setTimeout(() => MUCCASKETCH.ask(sk), 500); },
       onEnter() { endTool(); }
     };
     let pre = null;
