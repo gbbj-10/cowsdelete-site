@@ -348,7 +348,7 @@
     const { data, error } = await sb.from('drawings').select('id,name,data').eq('id', id).single();
     if (error) { say('열기 실패: ' + error.message, 'err'); return false; }
     try { const d = data.data; if (!d || !d.entities || !d.layers) throw new Error('무카 CAD 도면이 아닙니다');
-      pushUndo(); doc = normDoc(d); sel.clear(); changed(); zoomExtents(); cur = { id: data.id, name: data.name }; say(`클라우드 도면 열기: ${data.name}`, 'ok'); return true;
+      pushUndo(true); doc = normDoc(d); sel.clear(); changed(); zoomExtents(); cur = { id: data.id, name: data.name }; say(`클라우드 도면 열기: ${data.name}`, 'ok'); return true;
     } catch (e) { say('열기 실패: ' + e.message, 'err'); return false; }
   }
 
@@ -668,7 +668,7 @@
       say(`블록 "${n}"을(를) 가져왔습니다 (${data.author}님 공유). I 명령으로 삽입하세요`, 'ok');
     } else {
       if (!d || !d.entities || !d.layers) { say('가져온 도면 형식이 올바르지 않습니다', 'err'); return; }
-      pushUndo(); doc = normDoc(d); sel.clear(); changed(); zoomExtents(); cur = null;
+      pushUndo(true); doc = normDoc(d); sel.clear(); changed(); zoomExtents(); cur = null;
       say(`"${data.title}" 도면을 열었습니다 (${data.author}님 공유). Ctrl+Z로 이전 도면으로 돌아갑니다`, 'ok');
     }
   }

@@ -270,7 +270,7 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:
 <body>
 <div class="app" id="app">
   <div class="top">
-    <div class="brand"><img class="brandlogo" src="../assets/mucca-logo.png" srcset="../assets/mucca-logo.png 1x, ../assets/mucca-logo@2x.png 2x" width="26" height="26" alt="">무카 CAD <small>베타 v1.10.68</small></div>
+    <div class="brand"><img class="brandlogo" src="../assets/mucca-logo.png" srcset="../assets/mucca-logo.png 1x, ../assets/mucca-logo@2x.png 2x" width="26" height="26" alt="">무카 CAD <small>베타 v1.10.69</small></div>
     <button class="tbtn" id="bNew" title="새 도면">새 도면</button>
     <label class="tbtn" title="도면(JSON·DXF) 열기 · 그리기 명령(JSON 배열)은 그리는 과정으로 재생">열기<input type="file" id="fileIn" accept=".json,.dxf,.txt,.dwg,.pdf,.png,.jpg,.jpeg" hidden></label>
     <button class="tbtn" id="bSave" title="JSON 저장">저장</button>
@@ -685,8 +685,17 @@ function execOne(c,ctx){const name=String(c.cmd||c.command||(COMMANDS[c.type]?c.
 /* 되돌리기 메모리 한도 (2026-10-25): 도면 통째 사본을 200개까지 쌓아서, 큰 도면(41만 도형 = 사본 하나 56MB)은 편집 수십 번이면 탭이 죽을 수 있었음.
    사본 글자 합이 UNDO_CAP 을 넘으면 오래된 것부터 버림(최소 1개는 남김) */
 const UNDO_CAP=200e6;let _undoWarned=false;
-function pushUndo(){undoStack.push(JSON.stringify(doc));if(undoStack.length>200)undoStack.shift();redoStack=[];
-  let tot=0;for(const x of undoStack)tot+=x.length;let cut=0;while(tot>UNDO_CAP&&undoStack.length>1){tot-=undoStack.shift().length;cut++}
+/* v1.10.69 (12-30 기록: RangeError 'Invalid string length' 2건): 도면 글자가 브라우저 한도(약 5억 자)를 넘으면 사본을 못 만들어 모든 편집이 멈추던 것
+   → 되돌리기만 쉬고 편집은 진행. 도면을 통째로 바꿀 때(새 도면·열기, whole=true)는 원래 도면 객체를 그대로 보관해 Ctrl+Z 가 됨 */
+let _undoBigSaid=false;
+const undoLen=x=>typeof x==='string'?x.length:UNDO_CAP,undoOpen=x=>typeof x==='string'?JSON.parse(x):x;
+function docStr(){try{return JSON.stringify(doc)}catch(err){if(err instanceof RangeError)return null;throw err}}
+function undoTooBig(){undoStack=[];redoStack=[];if(_undoBigSaid)return;_undoBigSaid=true;try{const m='도면이 너무 커서 되돌리기(Ctrl+Z)를 쓸 수 없습니다. 편집은 그대로 되니, 중요한 작업 전에는 파일로 저장해 두세요';log(m,'err');toast(m);window.__muccaEvt&&window.__muccaEvt('unknown_cmd',{cmd:'UNDO_SKIP_BIG'})}catch(_){}}
+/* 실패한 자르기·필렛 되돌리기: 사본을 못 만들면 건드리는 객체(ids)만 따로 보관 */
+function docBack(ids){const s=docStr();if(s!==null)return ()=>{doc=JSON.parse(s)};
+  const L=doc.entities.slice(),K=new Map(ids.map(id=>[id,byId(id)]).filter(x=>x[1]).map(([id,e])=>[id,structuredClone(e)]));return ()=>{doc.entities=L.map(e=>K.get(e.id)||e)}}
+function pushUndo(whole){const s=docStr();if(s===null&&whole!==true){undoTooBig();return}undoStack.push(s===null?doc:s);if(undoStack.length>200)undoStack.shift();redoStack=[];
+  let tot=0;for(const x of undoStack)tot+=undoLen(x);let cut=0;while(tot>UNDO_CAP&&undoStack.length>1){tot-=undoLen(undoStack.shift());cut++}
   if(cut&&!_undoWarned){_undoWarned=true;try{log(`큰 도면이라 되돌리기(Ctrl+Z)는 최근 ${undoStack.length}번까지만 기억합니다 (브라우저 메모리 보호)`,'')}catch(_){}}}
 function runBatch(cmds,{record=true,label=null}={}){
   if(!Array.isArray(cmds))cmds=[cmds];
@@ -1058,8 +1067,8 @@ function trimTool(mode,edges){edges=edges&&edges.size?edges:null;const ko={trim:
   onPoint(){const w=rawW;
     if(T.fence){T.fence.push(w);setPrompt(T.prompt);dirty=true;return}
     const e=pick(w,9);if(!e){toast(`${ko[mode]}할 객체를 클릭하세요`);return}
-    const m=shiftHeld?(mode==='trim'?'extend':'trim'):mode;const snap=JSON.stringify(doc);pushUndo();
-    const r=T.act(e,w,m);if(r){changed();log(`${TYPE_KO[e.type]} ${r}`,'ok')}else{doc=JSON.parse(snap);undoStack.pop();changed()}},
+    const m=shiftHeld?(mode==='trim'?'extend':'trim'):mode;const back=docBack([e.id]);pushUndo();
+    const r=T.act(e,w,m);if(r){changed();log(`${TYPE_KO[e.type]} ${r}`,'ok')}else{back();undoStack.pop();changed()}},
   runFence(){const pts=T.fence;T.fence=null;if(pts.length<2){setPrompt(T.prompt);return}
     const hits=[];for(const e of fenceHits(pts)){for(let i=0;i<pts.length-1;i++){for(const pl of entPolys(e))for(let k=0;k<pl.length-1;k++){const q=lineLine(pl[k],pl[k+1],pts[i],pts[i+1]);if(q.length){hits.push([e.id,q[0]]);break}}}}
     pushUndo();let n=0;for(const [id,q] of hits){const e=byId(id);if(e&&T.act(e,q,mode))n++}
@@ -1258,7 +1267,7 @@ COMMANDS.chamfer=(c,ctx)=>{const e1=byId(resolveIds(c.id1,ctx)[0]),e2=byId(resol
 function segIndex(e,p){let bi=0,bd=Infinity;prims(e).forEach((q,i)=>{const d=segDist(p,q.a,q.b);if(d<bd){bd=d;bi=i}});return bi}
 function segAsLine(e,p){const q=prims(e)[segIndex(e,p)];return {type:'line',a:q.a,b:q.b}}
 function doFillet(f1,f2,r,kind='fillet'){
-  const snap=JSON.stringify(doc);pushUndo();const ctx={results:[],lastIds:[]};
+  const back=docBack([f1.id,f2.id]);pushUndo();const ctx={results:[],lastIds:[]};
   try{
     const resolve=f=>{const e=byId(f.id);if(e&&e.type==='polyline'){const k=segIndex(e,f.p);const res=execOne({cmd:'explode',ids:[e.id]},ctx);log('폴리선을 선으로 분해했습니다');return {id:res.ids[k],p:f.p,from:e.id,ids:res.ids}}return f};
     let a=resolve(f1);
@@ -1267,7 +1276,7 @@ function doFillet(f1,f2,r,kind='fillet'){
     if(kind==='chamfer'){execOne({cmd:'chamfer',id1:a.id,id2:b.id,p1:[a.p.x,a.p.y],p2:[b.p.x,b.p.y],d1:r[0],d2:r[1],trim:filletTrim},ctx);changed();log(r[0]>0||r[1]>0?`챔퍼 ${fmt(r[0])} × ${fmt(r[1])}`:'구석 적용','ok');return true}
     execOne({cmd:'fillet',id1:a.id,id2:b.id,p1:[a.p.x,a.p.y],p2:[b.p.x,b.p.y],r,trim:filletTrim},ctx);
     changed();log(r>0?`필렛 R${fmt(r)}`:'구석 적용 (R0)','ok');return true;
-  }catch(err){doc=JSON.parse(snap);undoStack.pop();changed();log(err.message,'err');return false}
+  }catch(err){back();undoStack.pop();changed();log(err.message,'err');return false}
 }
 
 /* ----- 울타리(F) 선택 ----- */
@@ -1531,8 +1540,8 @@ document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.clos
 window.addEventListener('blur',()=>setShift(false));
 
 /* ================= 실행취소 ================= */
-function undo(){if(!undoStack.length){toast('더 취소할 작업이 없습니다');return}redoStack.push(JSON.stringify(doc));doc=JSON.parse(undoStack.pop());sel.clear();changed();log('실행 취소')}
-function redo(){if(!redoStack.length){toast('다시 실행할 작업이 없습니다');return}undoStack.push(JSON.stringify(doc));doc=JSON.parse(redoStack.pop());sel.clear();changed();log('다시 실행')}
+function undo(){if(!undoStack.length){toast('더 취소할 작업이 없습니다');return}redoStack.push(docStr()??doc);doc=undoOpen(undoStack.pop());sel.clear();changed();log('실행 취소')}
+function redo(){if(!redoStack.length){toast('다시 실행할 작업이 없습니다');return}undoStack.push(docStr()??doc);doc=undoOpen(redoStack.pop());sel.clear();changed();log('다시 실행')}
 document.getElementById('bUndo').onclick=undo;document.getElementById('bRedo').onclick=redo;
 
 /* ================= 상태 토글 / 정보 ================= */
@@ -1852,7 +1861,7 @@ async function saveDwg(ver){ver=DWG_VERS[ver]?ver:dwgVer();const VY=DWG_VERS[ver
     window.__muccaEvt&&window.__muccaEvt('unknown_cmd',{cmd:'DWG_SAVE'});if(ver!=='AC1027')window.__muccaEvt&&window.__muccaEvt('unknown_cmd',{cmd:'DWG_SAVE_V'+VY})}
   catch(e){if(saveTooBig(e,'DWG'))return;log(`DWG 저장 실패 (${String(e&&e.message||e).slice(0,120)}). [출력 ▾] › DXF 내보내기로 저장해 주세요.`,'err');window.__muccaEvt&&window.__muccaEvt('unknown_cmd',{cmd:'DWG_SAVE_FAIL'});window.__muccaEvt&&window.__muccaEvt('unknown_cmd',{cmd:'DWG_SAVE_FAIL_'+failCode(e)})}}
 document.getElementById('bPng').onclick=()=>{const prev=new Set(sel);sel.clear();render();cv.toBlob(b=>{sel=prev;dirty=true;if(b)offer(fileStem()+'.png',b)},'image/png')};
-document.getElementById('bNew').onclick=()=>{pushUndo();const d=freshDoc();doc=d;sel.clear();window.__muccaStem=null;if(plotSet._auto){plotSet.title='';plotSet._auto=false}changed();zoomExtents();log('새 도면 (취소로 되돌릴 수 있음)','ok')};
+document.getElementById('bNew').onclick=()=>{pushUndo(true);const d=freshDoc();doc=d;sel.clear();window.__muccaStem=null;if(plotSet._auto){plotSet.title='';plotSet._auto=false}changed();zoomExtents();log('새 도면 (취소로 되돌릴 수 있음)','ok')};
 /* PDF·사진은 AI 입력칸 첨부로, DWG는 DXF 변환 안내 */
 /* 도면 열기 진행 게이지 (2026-10-25): DWG·큰 DXF 를 열 때 단계·퍼센트·경과 시간을 보여 줌.
    set(퍼센트, 단계 글, 다음 소식까지 천천히 다가갈 한계) — 소식 사이에도 막대가 조금씩 차서 멈춘 것처럼 보이지 않게 */
@@ -1959,7 +1968,7 @@ async function openFile(f,G){if(!G&&await openSpecial(f))return;
     if(sc){/* 그리기 명령 파일 → 그리는 과정 재생 */if(!sc.length)throw new Error("명령이 없습니다");for(let i=0;i<600&&replaying;i++)await sleep(100);log(`${f.name}: 명령 ${sc.length}개 그리기 시작`,'me');aiSt.textContent=`${f.name} · 명령 ${sc.length}개`;
       const r=LIVE.on?await replay(sc,Math.max(40,Math.min(160,6000/sc.length))):runBatch(sc);if(!LIVE.on)zoomExtents();else setTimeout(()=>{zoomExtents();dirty=true},300);
       const bad=(r.errors&&r.errors.length)?r.errors:(r.results||[]).filter(x=>x&&x.ok===false);log(bad.length?`그리기 끝 · 오류 ${bad.length}개`:`그리기 끝 · 도형 ${doc.entities.length}개`,bad.length?'err':'ok');return}
-    if(!d.entities||!d.layers)throw new Error('무카 CAD 도면 파일이 아닙니다');pushUndo();doc=normDoc(d);sel.clear();changed();zoomExtents();setStem();log(nm+' 열기','ok')}
+    if(!d.entities||!d.layers)throw new Error('무카 CAD 도면 파일이 아닙니다');pushUndo(true);doc=normDoc(d);sel.clear();changed();zoomExtents();setStem();log(nm+' 열기','ok')}
     else{const dmb=fromDwg?(window.__dwgMB||fmb):fmb,BIGF=fromDwg&&dmb>=10,dst=st=>{try{window.__dwgStage&&window.__dwgStage(st)}catch(_){}};   /* v1.10.59 (12-21 요청): 넣는 단계를 PARSE·ADD·DRAW 로 나눠 멈춘 곳 기록 + 큰 도면 기다리라는 안내 */
       if(fromDwg){dst('PARSE');if(BIGF){if(G){G.set(P1,'도면 해석 중 · 큰 도면은 몇 분 걸릴 수 있어요 — 멈춘 것처럼 보여도 창을 닫지 마세요',P2-2);await G.show()}
         log(`도면에 넣는 중… 큰 도면(약 ${dmb.toFixed(0)}MB)은 몇 분 걸릴 수 있습니다. 화면이 잠깐 멈춘 것처럼 보여도 창을 닫지 마세요 — 크롬이 '페이지 응답 없음'을 띄우면 [기다리기]를 누르세요.`,'me');await paintYield()}}
@@ -2045,7 +2054,7 @@ async function replay(cmds,delay=250,{fit=true}={}){if(replaying)return {ok:fals
   try{for(let i=0;i<cmds.length;i++){const c=cmds[i];try{const r=execOne(c,ctx)||{};r.ok=true;ctx.results[i]=r;ctx.lastIds=r.ids||(r.id?[r.id]:ctx.lastIds)}catch(err){ctx.results[i]={ok:false,error:err.message};errors.push(`#${i} ${c.cmd}: ${err.message}`)}
     changed();if(fit&&i===0)zoomExtentsTo(cmds);if(delay>0&&!document.hidden)await sleep(delay)}}finally{replaying=false}
   return {ok:!errors.length,results:ctx.results,errors,entities:doc.entities.length,bbox:bbox()}}
-function zoomExtentsTo(cmds){/* 미리 결과 범위를 계산해 화면을 맞춘다 */const save=JSON.stringify(doc);const ctx={results:[],lastIds:[]};for(const c of cmds){try{const r=execOne(c,ctx)||{};ctx.lastIds=r.ids||(r.id?[r.id]:ctx.lastIds)}catch(_){}}zoomExtents();doc=JSON.parse(save);dirty=true}
+function zoomExtentsTo(cmds){/* 미리 결과 범위를 계산해 화면을 맞춘다 */const save=docStr();if(save===null){zoomExtents();return}const ctx={results:[],lastIds:[]};for(const c of cmds){try{const r=execOne(c,ctx)||{};ctx.lastIds=r.ids||(r.id?[r.id]:ctx.lastIds)}catch(_){}}zoomExtents();doc=JSON.parse(save);dirty=true}
 function shaftCmds(){
   // 1화 동력전달장치 샤프트를 2D 정면도로: 단(지름, 길이)
   const steps=[[25,35],[35,30],[45,90],[35,30],[25,40]];let x=0;const top=[],bot=[],cmds=[{cmd:'clear'}],stepX=[0];
@@ -3150,7 +3159,7 @@ function scaleProps(e,k){if(e.r!=null)e.r*=k;if(e.rx!=null){e.rx*=k;e.ry*=k}if(e
 function countRefs(name){let n=0;const walk=ents=>{for(const e of ents)if(e.type==='insert'){if(e.name===name)n++}};walk(bedit?bedit.others:doc.entities);return n}
 function beditEnter(ins){if(bedit){toast('이미 블록 편집 중입니다');return}const b=BL()[ins.name];if(!b){toast('블록 정의가 없습니다');return}
   const F=insXform(ins),sx=ins.sx??1,sy=ins.sy??1,mir=sx*sy<0,k=Math.sqrt(Math.abs(sx*sy)),rot=ins.rot||0;
-  bedit={name:ins.name,ins:structuredClone(ins),snap:JSON.stringify(doc),others:doc.entities,undo:undoStack,redo:redoStack};const n=countRefs(ins.name);
+  bedit={name:ins.name,ins:structuredClone(ins),snap:docStr(),others:doc.entities,undo:undoStack,redo:redoStack};const n=countRefs(ins.name);
   undoStack=[];redoStack=[];doc.entities=[];sel.clear();
   for(const src of b.ents){const e=structuredClone(src);delete e.id;delete e._ins;transformEnt(e,F,t=>(mir?-t:t)+rot,mir);scaleProps(e,k);newEnt(e,{layer:src.layer||'0'})}
   const bar=document.createElement('div');bar.className='bebar';bar.id='bebar';bar.innerHTML=`<span><b>블록 편집기</b> — <span class="nm"></span> · 저장하면 같은 블록 ${n}개가 한꺼번에 바뀝니다</span><button class="tbtn primary" data-a="save">저장 후 닫기 (BC)</button><button class="tbtn" data-a="cancel">변경 취소</button>`;
@@ -3162,7 +3171,7 @@ function beditClose(save){if(!bedit){toast('블록 편집 중이 아닙니다');
     ents=doc.entities.map(e0=>{const e=structuredClone(e0);delete e.id;delete e._ins;transformEnt(e,G,t=>mir?rot-t:t-rot,mir);scaleProps(e,1/k);return e});
     if(!ents.length){toast('빈 블록은 저장할 수 없습니다. 객체를 그리거나 변경 취소를 누르세요');return}}
   const blocks=doc.blocks;doc.entities=B.others;undoStack=B.undo;redoStack=B.redo;bedit=null;const bar=document.getElementById('bebar');if(bar)bar.remove();sel.clear();
-  if(save){undoStack.push(B.snap);redoStack=[];doc.blocks=blocks;BL()[B.name].ents=ents;log(`블록 "${B.name}" 저장 — 참조 ${countRefs(B.name)}개 갱신`,'ok')}else log('블록 편집 취소','ok');
+  if(save){if(B.snap===null)undoTooBig();else undoStack.push(B.snap);redoStack=[];doc.blocks=blocks;BL()[B.name].ents=ents;log(`블록 "${B.name}" 저장 — 참조 ${countRefs(B.name)}개 갱신`,'ok')}else log('블록 편집 취소','ok');
   if(tool)endTool();changed()}
 function beditUnder(c){if(!bedit)return;const vis=new Set(doc.layers.filter(l=>l.visible&&!l.frozen).map(l=>l.name));c.save();c.globalAlpha=.28;c.lineWidth=1;
   for(const e0 of bedit.others){if(!vis.has(e0.layer)||e0.id===bedit.ins.id)continue;const parts=e0.type==='insert'?flatInsert(e0):[e0];for(const e of parts){const col=colorOf(e);c.strokeStyle=col;c.fillStyle=col;c.setLineDash(dashOf(e));strokeEnt(c,e)}}c.restore()}
@@ -5240,7 +5249,7 @@ COMMANDS.roughsnap=(c,ctx)=>{const ids=c.ids?resolveIds(c.ids,ctx):doc.entities.
 Object.assign(ALIAS,{RSNAP:'roughsnap',ROUGHSNAP:'roughsnap'});Object.assign(CMD_KO,{roughsnap:'거칠기 기호 붙이기'});Object.assign(CMD_WORD,{roughsnap:['ROUGHSNAP','거칠기 붙이기']});
 TOOLS.roughsnap=()=>{const ids=[...sel].filter(id=>{const e=byId(id);return e&&e.type==='dim'&&e.kind==='rough'});const r=runBatch({cmd:'roughsnap',ids:ids.length?ids:undefined});if(r.ok)log(`거칠기 기호 ${r.results[0].count||0}개를 가까운 선 위로 붙였습니다`,'ok');return null};
 /* ================= v1.6.2 확장 50: 정보·라이선스 창 (베타 배포 준비) — 글꼴 라이선스(SIL OFL 1.1) 고지 · 상표 비제휴 고지 · 베타 면책 ================= */
-const APP_VER='v1.10.68';
+const APP_VER='v1.10.69';
 /* 상단 이름표 버전도 APP_VER 를 따른다 (10-25: v1.9.11 에 멈춰 있었음) */
 try{const _bv=document.querySelector('.brand small');if(_bv)_bv.textContent='베타 '+APP_VER;}catch(_){}
 /* v1.9.11: AI 연결 사용 기록 (세션당 1번) — AI_DLG 연결 창 열기 · AI_ON 연결됨(AI_ON_CC Claude Code · AI_ON_GPT · AI_ON_GEMINI) · AI_ASK 입력칸 요청 · AI_DRAW AI가 그림 */
@@ -6647,7 +6656,7 @@ window.cad=Object.freeze({
   select:ids=>{sel=new Set([].concat(ids).filter(byId));changed();return [...sel]},
   snapshot:({fit=true}={})=>{if(fit)zoomExtents();const s=new Set(sel);sel.clear();render();const url=cv.toDataURL('image/png');sel=s;dirty=true;return url},
   exportDXF:()=>exportDXF(),exportJSON:()=>JSON.stringify(doc),
-  importJSON:t=>{pushUndo();doc=normDoc(typeof t==='string'?JSON.parse(t):t);sel.clear();changed();zoomExtents();return true},
+  importJSON:t=>{pushUndo(true);doc=normDoc(typeof t==='string'?JSON.parse(t):t);sel.clear();changed();zoomExtents();return true},
   undo:()=>{undo();return doc.entities.length},redo:()=>{redo();return doc.entities.length},
   zoomExtents:()=>{zoomExtents();return true},help:()=>API_DOC
 });
@@ -6667,12 +6676,12 @@ window.cad=Object.freeze({
   }else{if(!window.__aic||window.__aic.state!=='on')aiSt.textContent='상단 [AI 연결]을 하면 내 Claude로 그릴 수 있습니다.'}
 })();
 </script>
-<script src="../assets/config.js?v=20261229a"></script>
+<script src="../assets/config.js?v=20261230a"></script>
 <script>window.COWS_CONFIG&&(COWS_CONFIG.appVer="lab-"+COWS_CONFIG.appVer)</script>
 <!-- v1.10.41 (12-13): 리본 오른쪽 쿠팡 광고 없앰 → 출석 랭킹 1~3위 (ads.js 안 부름) -->
 <script src="../assets/vendor/supabase.js"></script>
-<script src="../cad/cloud.js?v=20261217a"></script>
-<script src="/cad/news.js?v=5"></script><script src="/cad/autosave.js?v=6"></script>
+<script src="../cad/cloud.js?v=20261230a"></script>
+<script src="/cad/news.js?v=5"></script><script src="/cad/autosave.js?v=7"></script>
 <!-- v1.10.40 (12-13 조미료님): 출석부 — 하루 5분 이상 + 명령 1번이면 출석, 카우스 소거법 마크 잔디, 연속 출석 랭킹 -->
 <script src="/cad/attend.js?v=7"></script>
 <!-- v1.10.42 (12-13 조미료님): 등급이 오르면 오른 이유 팝업 (2일 · 오늘 보지 않기) · 무카트리 PRO +1 / MAX +2 -->

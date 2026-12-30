@@ -156,7 +156,7 @@
     try {
       const json = await getData(m.sid); if (!json) { if (!auto) log('자동저장 데이터를 찾지 못했습니다', 'err'); return false; }
       if (!auto && has() && !confirm(`지금 화면의 도면을 자동저장 도면(${fmtT(m.t)} · 객체 ${m.n}개)으로 바꿉니다.\nCtrl+Z 로 되돌릴 수 있습니다. 바꿀까요?`)) return false;
-      pushUndo(); doc = normDoc(JSON.parse(json)); sel.clear(); changed(); zoomExtents();
+      pushUndo(true); doc = normDoc(JSON.parse(json)); sel.clear(); changed(); zoomExtents();
       if (m.name) { window.__muccaStem = m.name; }
       savedVer = ver(); savedDoc = doc; dirty = true;
       if (auto) { try { SAMPLE_GV = ver(); } catch (_) { } /* 손대지 않은 채 DXF·DWG 를 열면 섞이지 않게 비우고 엶(첫 화면 예제와 같은 처리) */
