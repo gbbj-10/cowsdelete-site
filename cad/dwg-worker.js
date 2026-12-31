@@ -2,7 +2,7 @@
    열기: DWG → acad-ts → DXF 글자
    저장: 무카 CAD DXF(R12) → acad-ts 로 읽기 → 기본값을 다 갖춘 새 도면에 옮겨 담기 → DWG
    (R12 를 그대로 DWG 로 쓰면 AutoCAD 가 "복구 필요"를 띄움: 핸들 표·레이아웃·2D 폴리선 정점 오류 — 2026-10-21 AutoCAD 2024 로 확인) */
-import * as A from './vendor/acad-ts-3.6.0-m1.min.js';
+import * as A from './vendor/acad-ts-3.6.0-m1.min.js?v=2';   /* v=2 (v1.10.72): DWG 머리말의 현재 화살촉(DIMBLK)을 빈 값 대신 dimensionBlockName 으로 쓰게 한 곳 수정 */
 
 const unesc = s => typeof s === 'string' ? s.replace(/\\U\+([0-9A-Fa-f]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16))) : s;
 /* \U+ 풀기 + UTF-8 바이트가 1252 로 잘못 읽힌 글자 되돌리기 */
@@ -77,11 +77,14 @@ function rebuild(src, version, bases, dsl) {
     for (const [k, c] of [['dimensionLineColor', v.clrd], ['extensionLineColor', v.clre], ['textColor', v.clrt]]) if (c) x[k] = new A.Color(c);
     x.style = std; const a = arrowRec(v.arrow); if (a) x.arrowBlock = a;
   };
+  const styTaken = new Set();
   for (const j of dsl || []) {
-    const v = Object.assign({}, DS_ISO, j.s), wn = j.w || j.n, nm = OLDV ? escU(wn) : wn;
+    const v = Object.assign({}, DS_ISO, j.s), wn = j.w || j.n, b0 = j.n.replace(/[<>\/\\":;?*|=,`]/g, '_').slice(0, 200) || '_';
+    let nn = b0, k = 2; while (styTaken.has(nn.toUpperCase())) nn = b0 + '_' + (k++); styTaken.add(nn.toUpperCase());   /* DWG 는 공백·점·괄호를 이름에 쓸 수 있어 원래 이름으로 (DXF R12 이름 w 는 치수 연결용) */
+    const nm = OLDV ? escU(nn) : nn;
     let x = doc.dimensionStyles.tryGetValue(nm); const add = !x; if (add) x = new A.DimensionStyle(nm);
     fillSty(x, v); if (add) doc.dimensionStyles.add(x); dimSty.set(wn, x);
-    if (j.cur) { doc.header.currentDimensionStyleName = nm; fillSty(doc.header.dimensionstyleOverrides, v); }
+    if (j.cur) { doc.header.currentDimensionStyleName = nm; fillSty(doc.header.dimensionstyleOverrides, v); const a = arrowRec(v.arrow); doc.header.dimensionBlockName = a ? a.name : ''; }
   }
   for (const lt of src.lineTypes) {
     try {

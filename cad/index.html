@@ -269,7 +269,7 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:
 <body>
 <div class="app" id="app">
   <div class="top">
-    <div class="brand"><img class="brandlogo" src="../assets/mucca-logo.png" srcset="../assets/mucca-logo.png 1x, ../assets/mucca-logo@2x.png 2x" width="26" height="26" alt="">무카 CAD <small>베타 v1.10.71</small></div>
+    <div class="brand"><img class="brandlogo" src="../assets/mucca-logo.png" srcset="../assets/mucca-logo.png 1x, ../assets/mucca-logo@2x.png 2x" width="26" height="26" alt="">무카 CAD <small>베타 v1.10.72</small></div>
     <button class="tbtn" id="bNew" title="새 도면">새 도면</button>
     <label class="tbtn" title="도면(JSON·DXF) 열기 · 그리기 명령(JSON 배열)은 그리는 과정으로 재생">열기<input type="file" id="fileIn" accept=".json,.dxf,.txt,.dwg,.pdf,.png,.jpg,.jpeg" hidden></label>
     <button class="tbtn" id="bSave" title="JSON 저장">저장</button>
@@ -2729,7 +2729,9 @@ const DS_MARK='MUCCA_DIMSTYLE ';
 function dsExport(){const S0=DSS(),cur=doc.dimStyleCur,use=new Set([cur]),mark=es=>{for(const e of es||[])if(e.type==='dim')use.add(e.st&&S0[e.st]?e.st:cur)};mark(doc.entities);for(const b of Object.values(BL()))mark(b.ents);
   const out=[],taken=new Set(),of={};
   for(const n of Object.keys(S0)){const v=Object.assign({},DIMSTY_ISO,S0[n]);if(n==='ISO-25'&&!use.has(n)&&Object.keys(DIMSTY_ISO).every(k=>v[k]===DIMSTY_ISO[k]))continue;   /* 쓰지 않는 기본 ISO-25 는 파일에 새로 넣지 않음 */
-    const b0=n.replace(/[<>\/\\":;?*|=,`]/g,'_').slice(0,200)||'_';let wn=b0,k=2;while(taken.has(wn.toUpperCase()))wn=b0+'_'+(k++);taken.add(wn.toUpperCase());of[n]=wn;out.push({n,w:wn,v})}
+    /* v1.10.72: DXF 는 R12 형식이라 이름에 공백·점·괄호가 있으면 AutoCAD 가 "부적절한 테이블 항목 이름"으로 열지 않음(12-31 AutoCAD 2024 확인) → 글자·숫자·$ _ - 만, 31자까지.
+       원래 이름은 주석 줄에 남아 무카에서는 그대로 돌아오고, DWG 는 원래 이름으로 저장 */
+    const b0=[...n].map(c=>/[\p{L}\p{N}$_-]/u.test(c)&&!/[Øø]/.test(c)?c:'_').join('').slice(0,31)||'_';let wn=b0,k=2;while(taken.has(wn.toUpperCase())){const q='_'+(k++);wn=b0.slice(0,31-q.length)+q}taken.add(wn.toUpperCase());of[n]=wn;out.push({n,w:wn,v})}
   return {list:out,cur:of[cur],name:e=>of[e.st&&S0[e.st]?e.st:cur]}}
 /* DIMSTYLE 표와 머리말($DIM…)에 함께 쓰는 R12 값: [표 번호, 머리말 이름, 머리말 번호, 값] */
 function dsR12(v){const t=v.tolm||'none',tol=t==='sym'||t==='dev';return [[3,'$DIMPOST',1,(v.pre||v.suf)?dxfStr((v.pre||'')+'<>'+(v.suf||'')):''],[40,'$DIMSCALE',40,v.scale||1],[41,'$DIMASZ',40,v.asz],[42,'$DIMEXO',40,v.exo],[43,'$DIMDLI',40,v.dli],[44,'$DIMEXE',40,v.exe],
@@ -5296,7 +5298,7 @@ COMMANDS.roughsnap=(c,ctx)=>{const ids=c.ids?resolveIds(c.ids,ctx):doc.entities.
 Object.assign(ALIAS,{RSNAP:'roughsnap',ROUGHSNAP:'roughsnap'});Object.assign(CMD_KO,{roughsnap:'거칠기 기호 붙이기'});Object.assign(CMD_WORD,{roughsnap:['ROUGHSNAP','거칠기 붙이기']});
 TOOLS.roughsnap=()=>{const ids=[...sel].filter(id=>{const e=byId(id);return e&&e.type==='dim'&&e.kind==='rough'});const r=runBatch({cmd:'roughsnap',ids:ids.length?ids:undefined});if(r.ok)log(`거칠기 기호 ${r.results[0].count||0}개를 가까운 선 위로 붙였습니다`,'ok');return null};
 /* ================= v1.6.2 확장 50: 정보·라이선스 창 (베타 배포 준비) — 글꼴 라이선스(SIL OFL 1.1) 고지 · 상표 비제휴 고지 · 베타 면책 ================= */
-const APP_VER='v1.10.71';
+const APP_VER='v1.10.72';
 /* 상단 이름표 버전도 APP_VER 를 따른다 (10-25: v1.9.11 에 멈춰 있었음) */
 try{const _bv=document.querySelector('.brand small');if(_bv)_bv.textContent='베타 '+APP_VER;}catch(_){}
 /* v1.9.11: AI 연결 사용 기록 (세션당 1번) — AI_DLG 연결 창 열기 · AI_ON 연결됨(AI_ON_CC Claude Code · AI_ON_GPT · AI_ON_GEMINI) · AI_ASK 입력칸 요청 · AI_DRAW AI가 그림 */
@@ -6723,7 +6725,7 @@ window.cad=Object.freeze({
   }else{if(!window.__aic||window.__aic.state!=='on')aiSt.textContent='상단 [AI 연결]을 하면 내 Claude로 그릴 수 있습니다.'}
 })();
 </script>
-<script src="../assets/config.js?v=20261231b"></script>
+<script src="../assets/config.js?v=20261231c"></script>
 <!-- v1.10.41 (12-13): 리본 오른쪽 쿠팡 광고 없앰 → 출석 랭킹 1~3위 (ads.js 안 부름) -->
 <script src="../assets/vendor/supabase.js"></script>
 <script src="cloud.js?v=20261230a"></script>
@@ -6744,7 +6746,7 @@ window.cad=Object.freeze({
 <script src="labsection.js?v=2"></script>
 <script src="labsave.js?v=3"></script>
 <script src="airef.js?v=6"></script>
-<script src="dwg.js?v=14"></script>
+<script src="dwg.js?v=15"></script>
 <!-- v1.10.8 (11-03): DWG 열기 새 변환기(acadrust · MPL-2.0 · wasm, 실패하면 acad-ts) · 3D 5면 자가검사 · 3D 정답 비교 시험 -->
 <script src="labdwgrs.js?v=9"></script>
 <script src="labcheck3d.js?v=6"></script>

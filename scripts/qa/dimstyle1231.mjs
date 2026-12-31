@@ -49,10 +49,13 @@ const T2 = async () => {
   ok('DXF 에 표준 표·머리말·치수 스타일 이름', /\$DIMSTYLE\r\n2\r\n/.test(t) && (t.match(/\r\n0\r\nDIMSTYLE\r\n/g) || []).length === 6 && /\r\n0\r\nDIMENSION\r\n8\r\n[^\r]+\r\n2\r\n\*D1\r\n3\r\n/.test(t)); ok('쓰지 않는 기본 ISO-25 를 파일에 더하지 않음', !/ISO-25/.test(t));
   let q = await fresh('r.dxf', B(t)); same('DXF', want, q.r); const t2 = await saveDxf(q.p); q.p.context().close(); q = await fresh('r2.dxf', B(t2)); same('DXF 두 번', want, q.r); await q.p.context().close();
   // 무카 주석을 뺀 것(다른 캐드가 다시 저장한 경우)도 이름·글자 크기는 표에서 살아남음
-  q = await fresh('n.dxf', B(t.replace(/^(999\r\n[^\r]*\r\n)+/, ''))); ok('주석 없이도 이름·글자·화살표 크기', q.r.cur === '회사 표준' && q.r.sty['회사 표준'].txt === 7 && q.r.sty['회사 표준'].asz === 4 && q.r.dims.join() === want.dims.join(), q.r.cur); await q.p.context().close(); await p.context().close();
+  q = await fresh('n.dxf', B(t.replace(/^(999\r\n[^\r]*\r\n)+/, ''))); ok('주석 없이도 글자·화살표 크기 (이름은 공백만 _)', q.r.cur === '회사_표준' && q.r.sty['회사_표준'].txt === 7 && q.r.sty['회사_표준'].asz === 4 && q.r.dims.join() === want.dims.join().replace('회사 표준', '회사_표준'), q.r.cur + ' ' + q.r.dims);
+  { const L = t.split('\r\n'), names = []; for (let i = 0; i + 1 < L.length; i += 2) if (L[i] === '0' && L[i + 1] === 'DIMSTYLE' && L[i + 2] === '2') names.push(L[i + 3]); names.push(L[L.indexOf('$DIMSTYLE') + 2]);
+    const dec = names.map(x => x.replace(/\\U\+([0-9A-F]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16)))); ok('DXF(R12) 스타일 이름에 AutoCAD 가 못 여는 글자 없음', dec.length === 7 && dec.every(x => /^[\p{L}\p{N}$_-]{1,31}$/u.test(x)), dec.join('/')); } await q.p.context().close(); await p.context().close();
 };
+const hdrBlk = (p, d) => p.evaluate(async d => { const A = await import(new URL('/cad/vendor/acad-ts-3.6.0-m1.min.js?v=2', location.href).href), h = A.DwgReader.readFromStream(Uint8Array.from(atob(d), c => c.charCodeAt(0)).buffer, () => {}).header; return h.currentDimensionStyleName + '|' + h.dimensionBlockName; }, d);
 const T3 = async vs => { for (const v of vs) { const p = await make(), want = await info(p), d = await saveDwg(p, v); keep(v + '.dwg', d); await p.context().close();
-  let q = await fresh('r.dwg', d); same('DWG ' + v, want, q.r); ok('DWG ' + v + ' 화살촉 블록이 목록에 안 보임', !q.r.blk.length, q.r.blk.join()); ok('DWG ' + v + ' 새 치수', await draw(q.p) === '회사 표준');
+  let q = await fresh('r.dwg', d); same('DWG ' + v, want, q.r); ok('DWG ' + v + ' 화살촉 블록이 목록에 안 보임', !q.r.blk.length, q.r.blk.join()); { const h = await hdrBlk(q.p, d); ok('DWG ' + v + ' 머리말의 현재 화살촉 = 스타일 화살촉', h.endsWith('|_Oblique'), h); } ok('DWG ' + v + ' 새 치수', await draw(q.p) === '회사 표준');
   if (v === 'AC1027') { await q.p.evaluate(() => undo()); const d2 = await saveDwg(q.p, v); await q.p.context().close(); q = await fresh('r2.dwg', d2); same('DWG 두 번', want, q.r); ok('DWG 두 번: 블록이 늘지 않음', !q.r.blk.length, q.r.blk.join()); }
   await q.p.context().close(); } };
 const T4 = async () => { // 못 쓰는 글자·긴 이름·기본만 쓰는 도면·JSON
@@ -62,7 +65,7 @@ const T4 = async () => { // 못 쓰는 글자·긴 이름·기본만 쓰는 도�
   let q = await fresh('x.dxf', B(t)); same('특수 글자 이름 DXF', want, q.r); await q.p.context().close();
   q = await fresh('x.dwg', d); ok('특수 글자 이름 DWG (못 쓰는 글자만 _)', q.r.cur === 'A_B_1' && q.r.sty.A_B_1.txt === 6 && q.r.sty.A_B_1_2.txt === 8 && q.r.dims.join() === 'A_B_1,A_B_1_2,ISO-25', q.r.cur + ' ' + q.r.dims); await q.p.context().close();
   q = await fresh('x.json', B(j)); same('JSON', want, q.r); await q.p.context().close(); await p.context().close();
-  const p2 = await open(); await draw(p2); const w2 = await info(p2), t2 = await saveDxf(p2), d2 = await saveDwg(p2, 'AC1027'); ok('기본만 쓰는 도면도 저장됨', w2.cur === 'ISO-25');
+  const p2 = await open(); await draw(p2); const w2 = await info(p2), t2 = await saveDxf(p2), d2 = await saveDwg(p2, 'AC1027'); ok('기본만 쓰는 도면도 저장됨', w2.cur === 'ISO-25'); { const h = await hdrBlk(p2, d2); ok('닫고 채움이면 머리말 화살촉은 빈 값', h === 'ISO-25|', h); }
   q = await fresh('y.dxf', B(t2)); same('기본 ISO-25 DXF', w2, q.r); await q.p.context().close(); q = await fresh('y.dwg', d2); same('기본 ISO-25 DWG', w2, q.r); await q.p.context().close(); await p2.context().close();
 };
 const T5 = async () => { // AI: 연결 프로그램이 부르는 도구로 그리면 연 도면의 스타일로 들어감 (연결 프로그램은 흉내)
