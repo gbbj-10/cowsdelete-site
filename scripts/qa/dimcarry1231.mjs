@@ -34,13 +34,13 @@ const dxf = await ev(() => { doc = normDoc({ ...freshDoc(), dimStyles: { 'ISO-25
   return t.includes(k) ? t.replace(k, k + row('ISO-25', 4) + row('회사표준', 3)) : 'NO TABLES'; });   // 우리 DXF 저장은 스타일 표를 안 쓰므로 AutoCAD 파일처럼 표를 넣음
 ok('시험 DXF 에 스타일 표가 있음', dxf.includes('DIMSTYLE'));
 await neu(); await file('b.dxf', dxf); ok('DXF: 이름이 같아도 파일 스타일이 먼저', await dimTxt() === '회사표준,3', await dimTxt());
-ok('DXF: 이어 쓴 스타일이 현재로 남지 않음', (await cur()).startsWith('ISO-25,2.5'), await cur());   // v1.10.69 와 같은 결과. 파일의 ISO-25 값(4)이 빈 도면의 기본 ISO-25 에 밀리는 것은 예전부터 있던 별개 문제
+ok('DXF: 연 도면의 현재 스타일·값이 기본', (await cur()).startsWith('회사표준,3,'), await cur());   // v1.10.71: 연 도면의 스타일이 이어 쓴 것보다 먼저
 await ev(() => undo()); ok('DXF 연 것을 되돌리면 빈 새 도면', await ev(() => doc.entities.length) === 0 && (await cur()).startsWith('회사표준,7'), await cur());
 // 이미 그리던 도면에 DXF 를 더하면 예전처럼 지금 도면 스타일이 유지됨
 await ev(() => runBatch({ cmd: 'dim_linear', p1: [0, 0], p2: [50, 0], at: [25, 20] })); await file('b.dxf', dxf); ok('그리던 도면에 DXF 추가는 예전 그대로', (await cur()).startsWith('회사표준,7'), await cur());
 // 7) ISO-25 자체를 고친 경우
 await wipe(); await neu(); await edit('ISO-25', 5); await neu(); ok('고친 ISO-25 도 이어짐', await cur() === 'ISO-25,5,ISO-25', await cur());
-await file('b.dxf', dxf); ok('고친 ISO-25(5)가 연 DXF 에 섞이지 않음 (예전과 같은 2.5)', await ev(() => doc.dimStyles['ISO-25'].txt) === 2.5, await cur());
+await file('b.dxf', dxf); ok('고친 ISO-25(5)가 연 DXF 에 섞이지 않음 (파일 값 4)', await ev(() => doc.dimStyles['ISO-25'].txt) === 4, await cur());
 await neu(); await edit('ISO-25', 2.5); await neu(); ok('처음 값으로 돌리면 기억이 지워짐', await cur() === 'ISO-25,2.5,ISO-25' && await ev(() => localStorage.getItem('muccacad.dimstyle.last')) === null, await cur());
 // 8) ISO-25 를 고르면 기본으로
 await mk('회사표준', 7); await pick('회사표준'); await neu(); await pick('ISO-25'); await neu(); ok('ISO-25 를 고르면 기본으로 돌아감', await cur() === 'ISO-25,2.5,ISO-25', await cur());

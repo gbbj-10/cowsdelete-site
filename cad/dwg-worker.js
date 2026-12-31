@@ -34,7 +34,16 @@ function blockBases(text) {
   }
   return out;
 }
-function rebuild(src, version, bases) {
+/* v1.10.71: 무카 DXF 맨 앞 999 주석에 든 치수 스타일 전체 값 → [{n 이름, w 파일 이름, s 기본(ISO-25)과 다른 값, cur}] */
+const DS_ISO = { txt: 2.5, asz: 2.5, exo: 0.625, exe: 1.25, dli: 3.75, gap: 0.625, dec: 2, adec: 0, scale: 1, lfac: 1, arrow: 'closed', tad: 'above', tih: false, dsep: ',', pre: '', suf: '', zin: true, clrd: null, clre: null, clrt: null, tolm: 'none', tolu: 0, toll: 0, tdec: 2, tfac: 1 };
+function dimStyleList(text) {
+  const out = [], M = 'MUCCA_DIMSTYLE '; if (typeof text !== 'string') return out; let p = 0, t = '';
+  const line = () => { let e = text.indexOf('\n', p); if (e < 0) e = text.length; const s = text.slice(p, e).replace(/\r$/, ''); p = e + 1; return s; };
+  const end = () => { if (t) try { const j = JSON.parse(t); if (j && j.n && j.s) out.push(j); } catch (_) {} t = ''; };
+  while (p < text.length && line().trim() === '999') { const v = line(); if (!v.startsWith(M)) continue; const q = v.slice(M.length).replace(/\|$/, ''); if (q[0] === '=') end(); t += q.slice(1); }
+  end(); return out;
+}
+function rebuild(src, version, bases, dsl) {
   OLDV = /^AC10(1[0-8])$/.test(version || '');
   const doc = new A.CadDocument(A.ACadVersion[version] ?? A.ACadVersion.AC1027, true);
   try { doc.header.tileModeEnabled = true; doc.header.showModelSpace = true; } catch (_) {}
@@ -47,6 +56,33 @@ function rebuild(src, version, bases) {
   /* 한글이 ??? 로 안 보이게 기본 문자 스타일을 맑은 고딕(Windows 기본 TrueType)으로 */
   const std = doc.textStyles.get('Standard');
   try { std.filename = 'malgun.ttf'; std.bigFontFilename = null; } catch (_) {}
+  /* v1.10.71: 치수 스타일을 이름·값 그대로 만듦 (예전엔 모두 새 도면의 Standard 로 바뀌었음) */
+  const arrows = new Map(), dimSty = new Map();
+  const arrowRec = kind => {
+    const name = { open: '_Open', oblique: '_Oblique', dot: '_Dot', none: '_None' }[kind]; if (!name) return null;
+    if (arrows.has(name.toUpperCase())) return arrows.get(name.toUpperCase());
+    const R = new A.BlockRecord(name), P = (x, y) => new A.XYZ(x, y, 0), ln = (x1, y1, x2, y2) => R.entities.add(new A.Line(P(x1, y1), P(x2, y2)));
+    try { R.canScale = false; } catch (_) {} try { R.isExplodable = true; } catch (_) {}
+    if (kind === 'open') { ln(-1, 1 / 6, 0, 0); ln(0, 0, -1, -1 / 6); ln(0, 0, -1, 0); }
+    else if (kind === 'oblique') ln(-0.5, -0.5, 0.5, 0.5);
+    else if (kind === 'dot') { const v = x => { const w = new A.LwPolylineVertex(); w.location = new A.XY(x, 0); w.bulge = 1; w.startWidth = w.endWidth = 0.5; return w; }; const pl = new A.LwPolyline([v(-0.25), v(0.25)]); pl.isClosed = true; R.entities.add(pl); ln(-0.5, 0, -1, 0); }
+    doc.blockRecords.add(R); arrows.set(name.toUpperCase(), R); return R;
+  };
+  const fillSty = (x, v) => {
+    const t = v.tolm;
+    Object.assign(x, { textHeight: v.txt, arrowSize: v.asz, extensionLineOffset: v.exo, extensionLineExtension: v.exe, dimensionLineIncrement: v.dli, dimensionLineGap: t === 'basic' ? -Math.abs(v.gap || 0.625) : v.gap,
+      decimalPlaces: v.dec | 0, angularDecimalPlaces: v.adec | 0, separateArrowBlocks: false, scaleFactor: v.scale || 1, linearScaleFactor: v.lfac || 1, textVerticalAlignment: v.tad === 'center' ? 0 : 1, textInsideHorizontal: !!v.tih, textOutsideHorizontal: !!v.tih,
+      decimalSeparator: v.dsep === '.' ? '.' : ',', zeroHandling: v.zin === false ? 0 : 8, postFix: v.pre || v.suf ? (OLDV ? escU : String)((v.pre || '') + '<>' + (v.suf || '')) : '',
+      generateTolerances: t === 'sym' || t === 'dev', limitsGeneration: t === 'lim', plusTolerance: /^(sym|dev|lim)$/.test(t) ? +v.tolu || 0 : 0, minusTolerance: t === 'sym' ? +v.tolu || 0 : /^(dev|lim)$/.test(t) ? +v.toll || 0 : 0, toleranceDecimalPlaces: v.tdec | 0, toleranceScaleFactor: v.tfac || 1 });
+    for (const [k, c] of [['dimensionLineColor', v.clrd], ['extensionLineColor', v.clre], ['textColor', v.clrt]]) if (c) x[k] = new A.Color(c);
+    x.style = std; const a = arrowRec(v.arrow); if (a) x.arrowBlock = a;
+  };
+  for (const j of dsl || []) {
+    const v = Object.assign({}, DS_ISO, j.s), wn = j.w || j.n, nm = OLDV ? escU(wn) : wn;
+    let x = doc.dimensionStyles.tryGetValue(nm); const add = !x; if (add) x = new A.DimensionStyle(nm);
+    fillSty(x, v); if (add) doc.dimensionStyles.add(x); dimSty.set(wn, x);
+    if (j.cur) { doc.header.currentDimensionStyleName = nm; fillSty(doc.header.dimensionstyleOverrides, v); }
+  }
   for (const lt of src.lineTypes) {
     try {
       if (doc.lineTypes.contains(lt.name)) continue;
@@ -82,6 +118,7 @@ function rebuild(src, version, bases) {
     if (blocks.has(br)) return blocks.get(br);
     let name = (fixStr(br.name) || 'BLOCK').replace(BAD, '_').slice(0, 255), k = 2; if (OLDV) name = escU(name);
     if (/^\*(model|paper)_space/i.test(name)) return null;
+    if (arrows.has(name.toUpperCase())) { blocks.set(br, arrows.get(name.toUpperCase())); return blocks.get(br); }   /* 화살촉 블록은 위에서 만든 것을 함께 씀 */
     if (name.startsWith('*')) name = 'MUCCA' + name.slice(1);   /* 이름 없는(익명) 블록은 일반 블록으로 */
     while (used.has(name.toUpperCase()) || doc.blockRecords.contains(name)) name = name.replace(/_\d+$/, '') + '_' + (k++);
     used.add(name.toUpperCase());
@@ -108,7 +145,7 @@ function rebuild(src, version, bases) {
     }
   }
   /* 치수 블록 (v1.10.26, 문의 46): 무카 CAD DXF 는 치수를 DIMENSION + 익명 블록(*D)으로 씀 → DWG 에도 진짜 치수로 옮김.
-     블록은 이름 없는(익명) 치수 블록 그대로 새로 만들고, 치수 스타일은 새 도면의 Standard 로 */
+     블록은 이름 없는(익명) 치수 블록 그대로 새로 만들고, 치수 스타일은 위에서 만든 같은 이름의 스타일로 (v1.10.71, 없으면 Standard) */
   const dimBlocks = new Map(); let nd = 0;
   const dimBlockFor = br => {
     if (!br) return null;
@@ -129,7 +166,7 @@ function rebuild(src, version, bases) {
         const R = dimBlockFor(e.block); if (!R) { skip(t); return null; }
         const x = e.clone();
         x.block = R;
-        try { x.style = doc.dimensionStyles.get('Standard'); } catch (_) {}
+        try { x.style = (e.style && dimSty.get(fixStr(e.style.name).replace(/%%c/gi, 'Ø').replace(/%%d/gi, '°').replace(/%%p/gi, '±'))) || doc.dimensionStyles.get('Standard'); } catch (_) {}
         try { if (typeof x.text === 'string') x.text = fixStr(x.text); } catch (_) {}
         nd++; return common(e, x);
       }
@@ -207,7 +244,7 @@ self.onmessage = e => {
       self.postMessage({ ok: true, dxf: blob, ver });
     } else if (op === 'write') {
       const src = A.DxfReader.readFromStream(new TextEncoder().encode(data), () => {});
-      const { doc, n, skipped, blocks, inserts, attribs, dims } = rebuild(src, version || 'AC1027', blockBases(data));
+      const { doc, n, skipped, blocks, inserts, attribs, dims } = rebuild(src, version || 'AC1027', blockBases(data), dimStyleList(data));
       if (/^AC10(1[0-8])$/.test(version || '')) escOld(doc);   /* v1.10.61: 2004 이하 형식은 한글을 \U+XXXX 로 */
       const out = A.DwgWriter.writeToBuffer(doc);
       self.postMessage({ ok: true, dwg: out, n, skipped, blocks, inserts, attribs, dims }, [out.buffer]);
