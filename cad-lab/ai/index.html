@@ -271,7 +271,7 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:
 <body>
 <div class="app" id="app">
   <div class="top">
-    <div class="brand"><img class="brandlogo" src="../assets/mucca-logo.png" srcset="../assets/mucca-logo.png 1x, ../assets/mucca-logo@2x.png 2x" width="26" height="26" alt="">무카 CAD <small>베타 v1.10.73</small></div>
+    <div class="brand"><img class="brandlogo" src="../assets/mucca-logo.png" srcset="../assets/mucca-logo.png 1x, ../assets/mucca-logo@2x.png 2x" width="26" height="26" alt="">무카 CAD <small>베타 v1.10.74</small></div>
     <button class="tbtn" id="bNew" title="새 도면">새 도면</button>
     <label class="tbtn" title="도면(JSON·DXF) 열기 · 그리기 명령(JSON 배열)은 그리는 과정으로 재생">열기<input type="file" id="fileIn" accept=".json,.dxf,.txt,.dwg,.pdf,.png,.jpg,.jpeg" hidden></label>
     <button class="tbtn" id="bSave" title="JSON 저장">저장</button>
@@ -2763,12 +2763,15 @@ exportDXF=function(opt){
   w(0,'ENDTAB');
   /* v1.10.26: 치수를 DIMENSION 으로 쓰면서 XDATA(ACAD 치수 재지정 · MUCCACAD 무카 전용 값)를 붙이므로 APPID 등록 */
   w(0,'TABLE');w(2,'APPID');w(70,2);w(0,'APPID');w(2,'ACAD');w(70,0);w(0,'APPID');w(2,'MUCCACAD');w(70,0);w(0,'ENDTAB');
-  w(0,'TABLE');w(2,'DIMSTYLE');w(70,DX.list.length);for(const d of DX.list){w(0,'DIMSTYLE');w(2,dxfStr(d.w));w(70,0);for(const [c,,,v] of dsR12(d.v))w(c,v)}w(0,'ENDTAB');
+  w(0,'TABLE');w(2,'DIMSTYLE');w(70,DX.list.length);
+  /* v1.10.74: 앞뒤 글자(그룹 3)는 맨 뒤에 — 앞에 쓰면 AutoCAD 가 뒤 항목을 읽으며 지움. AutoCAD 가 저장한 R12 도 다시 열면 같은 문제 (01-01 AutoCAD 2024 확인) */
+  for(const d of DX.list){w(0,'DIMSTYLE');w(2,dxfStr(d.w));w(70,0);const R=dsR12(d.v);for(const [c,,,v] of [...R.filter(x=>x[0]!==3),...R.filter(x=>x[0]===3)])w(c,v)}w(0,'ENDTAB');
   w(0,'ENDSEC');
   let OV=null;const w8=lay=>{w(8,lay);if(OV&&OV.color!=null)w(62,OV.color);if(OV&&OV.lt)w(6,LTN(OV.lt).name.toUpperCase())};
   const L=(lay,a,b)=>{w(0,'LINE');w8(lay);w(10,a.x);w(20,a.y);w(30,0);w(11,b.x);w(21,b.y);w(31,0)};
   const T=(lay,p,s,h,rot,center)=>{w(0,'TEXT');w8(lay);w(10,p.x);w(20,p.y);w(30,0);w(40,h);w(1,dxfStr(s));if(rot)w(50,rot);if(center){w(72,1);w(11,p.x);w(21,p.y);w(31,0)}};
-  const ARC=(lay,c,r,a0,a1)=>{w(0,'ARC');w8(lay);w(10,c.x);w(20,c.y);w(30,0);w(40,r);w(50,a0);w(51,a1)};
+  /* v1.10.74: 한 바퀴 호(0→360)는 원으로 — AutoCAD 가 끝각 360 을 0 으로 읽어 길이 0 인 호가 되고 점 화살촉이 사라짐 (01-01 AutoCAD 2024 확인) */
+  const ARC=(lay,c,r,a0,a1)=>{const full=a0!==a1&&(n360(a1-a0)||360)>=359.999;w(0,full?'CIRCLE':'ARC');w8(lay);w(10,c.x);w(20,c.y);w(30,0);w(40,r);if(!full){w(50,a0);w(51,a1)}};
   const PL=(lay,pts,closed,wd,bs)=>{w(0,'POLYLINE');w8(lay);w(66,1);w(70,closed?1:0);if(wd){w(40,wd);w(41,wd)}w(10,0);w(20,0);w(30,0);pts.forEach((p,i)=>{w(0,'VERTEX');w8(lay);w(10,p.x);w(20,p.y);w(30,0);if(bs&&bs[i])w(42,bs[i])});w(0,'SEQEND');w8(lay)};
   const SOL=(lay,a,b,c2)=>{w(0,'SOLID');w8(lay);w(10,a.x);w(20,a.y);w(30,0);w(11,b.x);w(21,b.y);w(31,0);w(12,c2.x);w(22,c2.y);w(32,0);w(13,c2.x);w(23,c2.y);w(33,0)};
   const vb=bbox(doc.entities.filter(e=>e.type!=='xline'))||{minX:-500,minY:-500,maxX:500,maxY:500},XLL=Math.max(1000,(vb.maxX-vb.minX+vb.maxY-vb.minY)*3);
@@ -5312,7 +5315,7 @@ COMMANDS.roughsnap=(c,ctx)=>{const ids=c.ids?resolveIds(c.ids,ctx):doc.entities.
 Object.assign(ALIAS,{RSNAP:'roughsnap',ROUGHSNAP:'roughsnap'});Object.assign(CMD_KO,{roughsnap:'거칠기 기호 붙이기'});Object.assign(CMD_WORD,{roughsnap:['ROUGHSNAP','거칠기 붙이기']});
 TOOLS.roughsnap=()=>{const ids=[...sel].filter(id=>{const e=byId(id);return e&&e.type==='dim'&&e.kind==='rough'});const r=runBatch({cmd:'roughsnap',ids:ids.length?ids:undefined});if(r.ok)log(`거칠기 기호 ${r.results[0].count||0}개를 가까운 선 위로 붙였습니다`,'ok');return null};
 /* ================= v1.6.2 확장 50: 정보·라이선스 창 (베타 배포 준비) — 글꼴 라이선스(SIL OFL 1.1) 고지 · 상표 비제휴 고지 · 베타 면책 ================= */
-const APP_VER='v1.10.73';
+const APP_VER='v1.10.74';
 /* 상단 이름표 버전도 APP_VER 를 따른다 (10-25: v1.9.11 에 멈춰 있었음) */
 try{const _bv=document.querySelector('.brand small');if(_bv)_bv.textContent='베타 '+APP_VER;}catch(_){}
 /* v1.9.11: AI 연결 사용 기록 (세션당 1번) — AI_DLG 연결 창 열기 · AI_ON 연결됨(AI_ON_CC Claude Code · AI_ON_GPT · AI_ON_GEMINI) · AI_ASK 입력칸 요청 · AI_DRAW AI가 그림 */
