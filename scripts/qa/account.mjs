@@ -62,6 +62,7 @@ const after = await pg.evaluate(() => ({ toast: (document.getElementById('toast'
 ok('9 닉네임 맞으면 delete_my_account → 로그아웃 → 완료 안내', calls.includes('delete') && /탈퇴가 완료되었습니다/.test(after.toast + await pg.evaluate(() => document.body.innerText)) && after.ev.includes('ACCOUNT_DELETE') && after.ev.includes('ACCOUNT_OPEN'), JSON.stringify({ calls, after }));
 { const ev2 = await pg.evaluate(() => ({ ev: window.__ev.slice(), st: window.__waitStopped }));
   ok('15 탈퇴 끝난 뒤 ACCOUNT_WHY_AICONN 1번 · AI 기다리기 끔', ev2.ev.filter(e => e === 'ACCOUNT_WHY_AICONN').length === 1 && ev2.st === true, JSON.stringify(ev2)); }
+/* v1.10.75: dev=1 은 기록을 보내지 않으므로 dev 를 뺀 주소에서 확인 */ await pg.goto(pg.url().replace(/([?&])dev=1&?/, '$1')); await pg.waitForTimeout(3000);
 await pg.evaluate(() => window.__muccaEvt('unknown_cmd', { cmd: 'AUTOSAVE_FOLDER_FAIL_NOTALLOWED' })); await pg.waitForTimeout(800);
 ok('16 24자 넘는 우리 기록(AUTOSAVE_FOLDER_FAIL_NOTALLOWED)도 보냄', calls.includes('evt:AUTOSAVE_FOLDER_FAIL_NOTALLOWED'), calls.filter(c => c.startsWith('evt:')).slice(-5).join(','));
 /* 강관비계 한도 실패 기록 */
