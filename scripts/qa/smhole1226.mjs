@@ -40,10 +40,10 @@ await pg.locator('.smHr [data-f=w]').nth(1).fill('20'); await pg.locator('.smHr 
 await pg.click('.smForm .foot button'); await pg.fill('#cmdIn', '0,0'); await pg.keyboard.press('Enter'); await pg.waitForTimeout(400); ok('도면에 원 2개', await pg.evaluate(() => doc.entities.filter(e => e.type === 'circle' && e.layer === 'CUT').length) === 2);
 await pg.fill('#cmdIn', '판금전개'); await pg.keyboard.press('Enter'); await pg.waitForTimeout(500); ok('새로 열면 앞 부품 구멍이 남지 않음', await pg.evaluate(() => document.querySelectorAll('.smHr').length) === 0); await clr();
 // 4) AI 가 채움
-let r = await run({ cmd: 'sheetmetal_form', profile: '43 90 58 -90 67', t: 2.3, r: 2, w: 70, ref: 'out', holes_total: 3, holes: [{ seg: 1, d: 15, w: 20, dia: 6.5, src: '측면도 <i>' }, { seg: 1, d: 15, w: 20, wfrom: 'back', dia: 6.5, unsure: true }] }); await pg.waitForTimeout(500);
+let r = await run({ cmd: 'sheetmetal_form', hand: false, profile: '43 90 58 -90 67', t: 2.3, r: 2, w: 70, ref: 'out', holes_total: 3, holes: [{ seg: 1, d: 15, w: 20, dia: 6.5, src: '측면도 <i>' }, { seg: 1, d: 15, w: 20, wfrom: 'back', dia: 6.5, unsure: true }] }); await pg.waitForTimeout(500);
 B1 = await btn(); ok('AI: 애매한 구멍 + 빠진 구멍 = 2칸 확인', !r.err && B1[1] && /2개 남음/.test(B1[0]), r.err + B1.join()); ok('글자 그대로(태그 안 됨)', await pg.evaluate(() => /<i>/.test(document.querySelector('[data-h="0"]').textContent)));
 await pg.click('[data-h="1"]'); await pg.click('#smHoleMiss'); B1 = await btn(); ok('확인하면 그리기 켜짐', !B1[1], B1.join()); await clr();
-r = await run({ cmd: 'sheetmetal_form', profile: '43 90 58', t: 2, w: 70, holes: [{ seg: 1, dia: 6.5 }] }); await pg.waitForTimeout(400); B1 = await btn(); ok('위치 없는 구멍은 빈칸', !r.err && B1[1], B1.join()); await clr();
-r = await run({ cmd: 'sheetmetal_form', profile: '43 90 58', t: 2, w: 70, holes: [{ seg: 5, d: 10, w: 10, dia: 6 }] }); ok('틀린 변 번호는 AI 에게 오류로', /변 번호/.test(r.err), r.err);
-r = await run({ cmd: 'sheetmetal_form', profile: '43 90 58', t: 2, w: 70, holes: 2 }); await pg.waitForTimeout(400); ok('예전 방식(개수만)도 받음', !r.err && await pg.evaluate(() => !!document.getElementById('smHoleMiss')), r.err); await clr();
+r = await run({ cmd: 'sheetmetal_form', hand: false, profile: '43 90 58', t: 2, w: 70, holes: [{ seg: 1, dia: 6.5 }] }); await pg.waitForTimeout(400); B1 = await btn(); ok('위치 없는 구멍은 빈칸', !r.err && B1[1], B1.join()); await clr();
+r = await run({ cmd: 'sheetmetal_form', hand: false, profile: '43 90 58', t: 2, w: 70, holes: [{ seg: 5, d: 10, w: 10, dia: 6 }] }); ok('틀린 변 번호는 AI 에게 오류로', /변 번호/.test(r.err), r.err);
+r = await run({ cmd: 'sheetmetal_form', hand: false, profile: '43 90 58', t: 2, w: 70, holes: 2 }); await pg.waitForTimeout(400); ok('예전 방식(개수만)도 받음', !r.err && await pg.evaluate(() => !!document.getElementById('smHoleMiss')), r.err); await clr();
 ok('페이지 오류 0', !errs.length, errs.join()); console.log(`\n${pass}/${pass + fail}`); await b.close(); process.exit(fail ? 1 : 0);

@@ -14,6 +14,7 @@ Playwright 는 컨테이너에 깔린 것을 쓴다 (`/opt/node-tools/node_modul
 | `community-search.mjs [주소]` | 커뮤니티 검색 '준비 중' 안내(LM 가이드·수목·장애인 등) | 각 검색어에 안내 문구 |
 | `ai-fail-mock.mjs <경우> [스크린샷.png]` | 연결 프로그램 흉내(127.0.0.1:17337)로 AI 실패 안내 확인. 경우: garbled · nf_gpt · login · ok · gemkey | garbled·nf_gpt 만 설치 안내 + `AI_FAIL_…_NOTFOUND`, gemkey 는 Gemini 키 안내(aiPlanHelp) + `AI_FAIL_GEMINI_APIKEY` |
 | `needs0101.mjs [주소] [그림 폴더]` | COP·CIR 별칭, AI별 연결 대기 안내와 되풀이 실패 안내, 시험 기록 분리, 커뮤니티 검색(표재란·횡단면도·신재생 등) | 39/39 |
+| `smold0102.mjs`·`smhand0102.mjs <주소>` | 판금 AI 채우기: 예전 연결 프로그램 먼저 알림 · 손글씨는 모두 확인 칸·빈 구멍 줄 | 11/11 · 8/8 |
 
 - 본체(`/cad/`)와 테스트 서버(`/cad-lab/`) 둘 다 돌려 본다.
 - 이 폴더는 사이트 화면과 상관없는 시험 도구다 (사이트에서 불러 쓰지 않음).
