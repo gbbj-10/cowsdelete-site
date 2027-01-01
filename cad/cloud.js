@@ -370,12 +370,16 @@
     .replace(/(?:[A-Za-z]:)?[\\/](?:[^\\/\s"'<>|:*?]+[\\/])+[^\\/\s"'<>|:*?]*/g, '[경로]')
     .replace(/[^\s"'<>|\\/:*?]+\.(?:dwg|dxf|pdf|dwf|step|stp|igs|iges|ipt|iam|sldprt|sldasm|x_t|3dm|stl|3mf|obj|glb|gltf|png|jpe?g|webp|bmp|tiff?|heic|xlsx?|csv|docx?|pptx?|txt|zip|json)\b/gi, '[파일]')
     .replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, '[메일]');
+  /* v1.10.75 (12-30 요청): 내 PC 에서 시험할 때(localhost + ?dev=1)의 기록은 운영 DB 로 보내지 않음. 세는 것만 window.__muccaDevEvts 에 남김 */
+  const DEVREC = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('dev') === '1';
+  const devRec = row => { (window.__muccaDevEvts = window.__muccaDevEvts || []).push(row); };
   async function evt(kind, payload) {
     if (!sb) return;
     if (kind === 'unknown_cmd') { const c = String(payload.cmd || '').toUpperCase(); const lim = /^(AI|FILE|DXF|DWG|L3D|APERTURE|AD|ACAD|SPEC|AUTOSAVE|CADIMP|SCAF|ATTEND|GRADEUP|NEWS|ACCOUNT)_/.test(c) ? 40 : 24; /* v1.10.48: AUTOSAVE·CADIMP 등 긴 원인 이름이 24자에서 버려지던 것 */ /* v1.10.25: 우리 기록 이름은 40자까지 (AI_RECHECK_GEMINI_NO_NOTFOUND 등이 버려지던 것), 사용자가 친 글자는 그대로 24자 */ if (c.length > lim || !/^[A-Z0-9_.\-]+$/.test(c) || sent.unknown_cmd.has(c)) return; /* v1.10.14: 도면 번호처럼 보이는 글자(숫자 2개 이상·'-'·'.' 섞임, 한글 쪽은 숫자 하나라도)는 보내지 않음 */ { const ko = c.startsWith('KO_'), body = ko ? c.slice(3) : (c.includes('_') ? '' : c); if (body && (/[-.]/.test(body) || (body.match(/\d/g) || []).length >= (ko ? 1 : 2))) return; } sent.unknown_cmd.add(c); payload = { cmd: c }; }
     if (kind === 'error' && ++sent.err > 5) return;
     if (kind === 'error' && payload) payload = { ...payload, msg: scrub(payload.msg).slice(0, 200) };
     if (++sent.n > 40) return;
+    if (DEVREC) { devRec({ kind, payload }); return; }
     try { await sb.from('events').insert({ kind, payload, app_ver: APP_VER, page: 'cad' }); } catch (_) {}
   }
   window.__muccaEvt = evt;
@@ -406,6 +410,7 @@
     /* 12-13: 창을 닫는 순간 남길 AI 기록 한 줄 (일반 요청은 끊기므로 keepalive) — 우리 기록 이름만 */
     window.__muccaEvtKeep = cmd => {
       const c = String(cmd || '').toUpperCase(); if (!/^AI_[A-Z0-9_]{1,37}$/.test(c) || sent.unknown_cmd.has(c) || ++sent.n > 40) return; sent.unknown_cmd.add(c);
+      if (DEVREC) { devRec({ kind: 'unknown_cmd', payload: { cmd: c } }); return; }
       try {
         fetch(CFG.supabaseUrl.replace(/\/$/, '') + '/rest/v1/events', { method: 'POST', keepalive: true,
           headers: { apikey: CFG.supabaseKey, Authorization: 'Bearer ' + (tokenNow() || CFG.supabaseKey), 'Content-Type': 'application/json', Prefer: 'return=minimal' },
@@ -416,6 +421,7 @@
       if (!mins || n >= 150) { mins = 0; ticks = 0; return; }
       const m = mins; mins = 0; ticks = 0; n++;
       const row = { kind: 'active', payload: { sid, m, n }, app_ver: APP_VER, page };
+      if (DEVREC) { devRec(row); return; }
       if (!final) { sb.from('events').insert(row).then(() => { }, () => { }); return; }
       try {
         fetch(CFG.supabaseUrl.replace(/\/$/, '') + '/rest/v1/events', { method: 'POST', keepalive: true,
@@ -481,7 +487,7 @@
     const m = sheet('의견 보내기', [$('p', { class: 'cl-p', text: '없는 기능, 불편한 점, 오토캐드와 다르게 동작하는 곳을 알려 주세요.' }), ta, $('p', { class: 'cl-hint', text: '회사명·고객명·단가·실제 도면 내용은 적지 말아 주세요. 보낸 내용은 기능 개선에만 씁니다.' })], [ok]);
     setTimeout(() => ta.focus(), 50);
     ok.onclick = async () => { const t = ta.value.trim(); if (t.length < 2) { ta.focus(); return; } if (!sb) { m.remove(); return; } ok.disabled = true;
-      const { error } = await sb.from('events').insert({ kind: 'feedback', payload: { text: t.slice(0, 1000) }, app_ver: APP_VER, page: 'cad' });
+      const { error } = DEVREC ? (devRec({ kind: 'feedback' }), {}) : await sb.from('events').insert({ kind: 'feedback', payload: { text: t.slice(0, 1000) }, app_ver: APP_VER, page: 'cad' });
       ok.disabled = false; if (error) { say('보내기 실패: ' + error.message, 'err'); return; } m.remove(); say('의견을 보냈습니다. 고맙습니다!', 'ok'); };
   };
 
