@@ -5678,13 +5678,13 @@ let cmds=a.commands;if(typeof cmds==='string')cmds=JSON.parse(cmds);if(!Array.is
     else if(d.kind==='text'){aiSt.textContent=d.text.slice(0,300)}
     else if(d.kind==='done'||d.kind==='error'){window.AIREF&&AIREF.done();AIC.busy=false;bAi.textContent='그리기';
       if(lost){toolLost(d);return}
-      const t=(d.text||'').trim().slice(0,400)||(d.kind==='done'&&d.ok?'완료':'실패');
+      const full=(d.text||'').trim(),t=(d.kind==='done'&&d.ok?full.replace(/\*\*([^*\n]+)\*\*/g,'$1').slice(0,3000):full.slice(0,400))||(d.kind==='done'&&d.ok?'완료':'실패');
       /* Gemini CLI 가 구글 정책 오류를 '답'으로 내고 끝나는 경우도 있어서(done·ok) 글자로 먼저 거름 */
       if(GEM_TIER_RE.test(String(d.text||''))){geminiPolicyHelp(t);return}
       /* v1.10.27 (문의 47): Windows 에 claude 명령이 없으면 cmd 가 CP949 로 "내부 또는 외부 명령이 아닙니다"를 내고,
          연결 프로그램이 이걸 UTF-8 로 읽어 글자가 깨져(�) 그대로 보였음 → 원인을 알아보고 쉬운 설치 안내로 바꿈 + 실패 원인 기록 */
       if(d.kind!=='done'||!d.ok){const why=aiFailWhy(d);aiFailLog(d.engine||AIC.engine,why,d);if(why==='NOTFOUND'||why==='GARBLED'){installHelp(d.engine||AIC.engine,why,t);return}}
-      aiSt.textContent=t;log((d.kind==='done'&&d.ok?LB+': ':'AI 실패: ')+t,d.kind==='done'&&d.ok?'ok':'err');
+      aiSt.textContent=t;log((d.kind==='done'&&d.ok?LB+': ':'AI 실패: ')+(t.length>400?t.slice(0,400)+'… (나머지는 오른쪽 AI 답에)':t),d.kind==='done'&&d.ok?'ok':'err');
       if(d.kind==='done'&&d.ok)return;
       if(d.engine&&d.engine!=='claude'){if(d.engine==='gemini'&&aiFailWhy(d)==='APIKEY'){geminiKeyHelp(t);return}if(d.code==='login')loginHelp(t,d.engine);return}
       if(d.code==='plan')planHelp(t);
@@ -6720,8 +6720,8 @@ window.cad=Object.freeze({
 <!-- 12-20 5화 판금 자동화 1단계: 판금 전개 SM (K계수 0.43 · CUT/BEND) -->
 <script src="labsmbox.js?v=1"></script>
 <!-- 12-29 손그림 개선용 보내기 (확인 창) -->
-<script src="labsketch.js?v=1"></script>
-<script src="labsheet.js?v=8"></script>
+<script src="labsketch.js?v=2"></script>
+<script src="labsheet.js?v=9"></script>
 <!-- 12-24 2단계: 가공용 DXF CUTDXF (렌텍 · CUT/BEND) -->
 <script src="labcutdxf.js?v=1"></script>
 <!-- v1.10.5 (11-02 문의 21·22번): BOM 표 → 엑셀 · 평면도 → 입면도 바탕 -->

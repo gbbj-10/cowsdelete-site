@@ -32,7 +32,7 @@
       const off = el('input', { type: 'checkbox', id: 'skOff' }), lb = el('label', {}, off, ' 다시 묻지 않기'); const list = el('button', { type: 'button', className: 'tbtn', textContent: '보낸 그림 보기·지우기' }); list.onclick = () => mine();
       box.append(el('p', { className: 'q', textContent: '이 손그림을 무카 CAD 개선용으로 보내시겠습니까?' }), el('p', { textContent: 'AI 가 손그림을 더 정확히 읽도록 고치는 데만 씁니다. 보내지 않아도 모든 기능을 그대로 쓸 수 있습니다.' }), el('p', { className: 'skWarn', textContent: '⚠ 회사 도면이나 회사명·고객명이 들어간 그림은 보내지 마세요.' }), wrap, el('div', { className: 'skRow' }, el('small', { textContent: '보이고 싶지 않은 곳은 그림 위에서 끌어 검게 가리세요.' }), bU),
         el('ul', {}, el('li', { textContent: '보내는 것: 위 그림, AI 가 읽은 값과 확인·수정한 값, 재질' }), el('li', { textContent: '6개월 뒤 지우며, 그 전에도 직접 지울 수 있습니다. 운영자만 보고 공개하지 않습니다.' })), el('div', { className: 'skRow' }, lb, list), err);
-      const no = el('button', { className: 'tbtn', textContent: '안 보내기' }), yes = el('button', { className: 'tbtn primary', textContent: '보내기' }), m = modal('개선용으로 보내기', [box], [no, yes]); m.classList.add('skAsk');
+      const no = el('button', { className: 'tbtn', textContent: '안 보내기' }), yes = el('button', { className: 'tbtn primary', textContent: '동의하고 보내기' }), m = modal('개선용으로 보내기', [box], [no, yes]); m.classList.add('skAsk');
       const fin = r => { if (over) return; over = true; obs.disconnect(); if (r === 'no') { EV('SK_NO'); if (off.checked) { try { localStorage.setItem(OFF, '1'); } catch (_) { } log('손그림 보내기를 다시 묻지 않습니다. 다시 켜려면 명령 「손그림」', 'ok'); } } if (m.isConnected) m.remove(); done(r); };
       const obs = new MutationObserver(() => { if (!m.isConnected && !busy) fin('no'); }); obs.observe(m.parentNode, { childList: true }); no.onclick = () => fin('no');
       yes.onclick = async () => {
