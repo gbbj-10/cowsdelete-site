@@ -299,11 +299,24 @@
     return { form: true, need_check: Object.keys(st).filter(k => st[k].s !== 'read').concat(rows.map((g, i) => g.ok ? '' : `holes[${i}]`).filter(Boolean), total > rows.length ? [`구멍 ${total - rows.length}개 못 채움`] : [], frows.map((g, i) => g.ok ? '' : `flaps[${i}]`).filter(Boolean), ftotal > frows.length ? [`다리 ${ftotal - frows.length}개 못 채움`] : []) };
   };
   const AI_ASK = '첨부한 판금 도면을 읽고 무카 CAD 판금 전개 양식의 칸만 채워줘. 도면은 그리지 마. mucca_guide 의 "판금 도면 → 양식 채우기" 규칙대로 sheetmetal_form 을 한 번만 보내고, 어떤 값을 어디서 읽었는지와 내가 확인할 칸을 짧게 알려줘.';
+  /* 01-02 유튜브팀 요청서: 연결 프로그램 1.0.9 미만 + Claude 는 AI 가 무카 도구에 못 붙는 일이 있는데도 초록불(연결됨)이라 보낸 뒤에야 실패함 → 보내기 전에 알림 (막지는 않음) */
+  const OLD_LINK = '1.0.9', verN = v => String(v || '').split('.').reduce((a, x) => a * 1000 + (parseInt(x, 10) || 0), 0);
+  const oldLink = A => !!(A && A.state === 'on' && A.ver && (A.engine || 'claude') === 'claude' && /^\d+\.\d+\.\d+/.test(A.ver) && verN(A.ver) < verN(OLD_LINK));
+  function askOld(A, n, go) {
+    const ev = c => { try { window.__muccaEvt && window.__muccaEvt('unknown_cmd', { cmd: c }); } catch (_) { } }, mk = (t, o) => Object.assign(document.createElement(t), o); ev('SM_AI_OLDVER');
+    const box = mk('div'), p = t => box.append(mk('p', { textContent: t }));
+    p(`이 PC 의 연결 프로그램은 v${A.ver} 입니다. v${OLD_LINK} 보다 낮으면 AI 가 무카 CAD 도구에 붙지 못해 칸을 채우지 못할 수 있습니다.`);
+    p('새 연결 파일로 다시 설치한 뒤 보내는 것이 확실합니다. 첨부한 도면과 요청은 오른쪽 AI 창에 그대로 있습니다.');
+    const keep = mk('button', { className: 'tbtn', textContent: '그래도 보내기' }), get = mk('button', { className: 'tbtn primary', textContent: '새 연결 파일 받기' }), m = modal('보내기 전에 — 연결 프로그램이 예전 판입니다', [box], [keep, get]); m.classList.add('smOld');
+    keep.onclick = () => { m.remove(); if (A.state === 'on' && A.claude && !A.busy && go) { ev('SM_AI_OLDVER_GO'); log(`판금 도면 ${n}장을 내 AI 에게 보냅니다 — 다 읽으면 양식이 다시 열립니다`, 'ok'); go.click(); } else log('지금은 보낼 수 없습니다 — AI 연결을 확인하고 오른쪽 [그리기]를 누르세요', 'err'); };
+    get.onclick = () => { m.remove(); ev('SM_AI_OLDVER_GET'); if (window.openAic) window.openAic('claude'); };
+  }
   async function askAI(files) {
     const ai = window.AIREF, ta = document.getElementById('aiIn'), go = document.getElementById('bAi'); if (!ai || !ta) return log('AI 입력칸을 찾지 못했습니다', 'err');
     const side = document.getElementById('side'); if (side && matchMedia('(max-width:820px)').matches) side.classList.add('open');
     const n = await ai.add(files); if (!n) return log('사진(JPG·PNG)이나 PDF 를 고르세요', 'err');
     ta.value = AI_ASK; const A = window.__aic;
+    if (oldLink(A)) return askOld(A, n, go);
     if (A && A.state === 'on' && A.claude && !A.busy && go) { log(`판금 도면 ${n}장을 내 AI 에게 보냅니다 — 다 읽으면 양식이 다시 열립니다`, 'ok'); setTimeout(() => go.click(), 30); }
     else { log('도면과 요청을 오른쪽 AI 창에 넣었습니다 → 상단 [AI 연결] 뒤 [그리기]를 누르세요', 'ok'); if (window.__aiChat) window.__aiChat.nudge(); ta.focus(); }
   }
