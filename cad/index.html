@@ -269,7 +269,7 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:
 <body>
 <div class="app" id="app">
   <div class="top">
-    <div class="brand"><img class="brandlogo" src="../assets/mucca-logo.png" srcset="../assets/mucca-logo.png 1x, ../assets/mucca-logo@2x.png 2x" width="26" height="26" alt="">무카 CAD <small>베타 v1.10.75</small></div>
+    <div class="brand"><img class="brandlogo" src="../assets/mucca-logo.png" srcset="../assets/mucca-logo.png 1x, ../assets/mucca-logo@2x.png 2x" width="26" height="26" alt="">무카 CAD <small>베타 v1.10.76</small></div>
     <button class="tbtn" id="bNew" title="새 도면">새 도면</button>
     <label class="tbtn" title="도면(JSON·DXF) 열기 · 그리기 명령(JSON 배열)은 그리는 과정으로 재생">열기<input type="file" id="fileIn" accept=".json,.dxf,.txt,.dwg,.pdf,.png,.jpg,.jpeg" hidden></label>
     <button class="tbtn" id="bSave" title="JSON 저장">저장</button>
@@ -1860,7 +1860,7 @@ async function saveDwg(ver){ver=DWG_VERS[ver]?ver:dwgVer();const VY=DWG_VERS[ver
     window.__muccaEvt&&window.__muccaEvt('unknown_cmd',{cmd:'DWG_SAVE'});if(ver!=='AC1027')window.__muccaEvt&&window.__muccaEvt('unknown_cmd',{cmd:'DWG_SAVE_V'+VY})}
   catch(e){if(saveTooBig(e,'DWG'))return;log(`DWG 저장 실패 (${String(e&&e.message||e).slice(0,120)}). [출력 ▾] › DXF 내보내기로 저장해 주세요.`,'err');window.__muccaEvt&&window.__muccaEvt('unknown_cmd',{cmd:'DWG_SAVE_FAIL'});window.__muccaEvt&&window.__muccaEvt('unknown_cmd',{cmd:'DWG_SAVE_FAIL_'+failCode(e)})}}
 document.getElementById('bPng').onclick=()=>{const prev=new Set(sel);sel.clear();render();cv.toBlob(b=>{sel=prev;dirty=true;if(b)offer(fileStem()+'.png',b)},'image/png')};
-document.getElementById('bNew').onclick=()=>{pushUndo(true);const d=freshDoc();doc=d;sel.clear();window.__muccaStem=null;if(plotSet._auto){plotSet.title='';plotSet._auto=false}changed();zoomExtents();log('새 도면 (취소로 되돌릴 수 있음)','ok')};
+document.getElementById('bNew').onclick=()=>{pushUndo(true);const d=freshDoc(),dsN=dsCarry(d);doc=d;sel.clear();window.__muccaStem=null;if(plotSet._auto){plotSet.title='';plotSet._auto=false}changed();zoomExtents();log('새 도면 (취소로 되돌릴 수 있음)','ok');if(dsN)log(dsN==='ISO-25'?'마지막에 고친 치수 스타일 ISO-25 를 이어 씁니다 · 처음 값으로: D → 수정 → [ISO-25 기본값]':`마지막에 쓴 치수 스타일 "${dsN}" 을(를) 이어 씁니다 · 기본으로: 치수 스타일에서 ISO-25 고르기`,'me')};
 /* PDF·사진은 AI 입력칸 첨부로, DWG는 DXF 변환 안내 */
 /* 도면 열기 진행 게이지 (2026-10-25): DWG·큰 DXF 를 열 때 단계·퍼센트·경과 시간을 보여 줌.
    set(퍼센트, 단계 글, 다음 소식까지 천천히 다가갈 한계) — 소식 사이에도 막대가 조금씩 차서 멈춘 것처럼 보이지 않게 */
@@ -1971,7 +1971,7 @@ async function openFile(f,G){if(!G&&await openSpecial(f))return;
     else{const dmb=fromDwg?(window.__dwgMB||fmb):fmb,BIGF=fromDwg&&dmb>=10,dst=st=>{try{window.__dwgStage&&window.__dwgStage(st)}catch(_){}};   /* v1.10.59 (12-21 요청): 넣는 단계를 PARSE·ADD·DRAW 로 나눠 멈춘 곳 기록 + 큰 도면 기다리라는 안내 */
       if(fromDwg){dst('PARSE');if(BIGF){if(G){G.set(P1,'도면 해석 중 · 큰 도면은 몇 분 걸릴 수 있어요 — 멈춘 것처럼 보여도 창을 닫지 마세요',P2-2);await G.show()}
         log(`도면에 넣는 중… 큰 도면(약 ${dmb.toFixed(0)}MB)은 몇 분 걸릴 수 있습니다. 화면이 잠깐 멈춘 것처럼 보여도 창을 닫지 마세요 — 크롬이 '페이지 응답 없음'을 띄우면 [기다리기]를 누르세요.`,'me');await paintYield()}}
-      const TI=performance.now();const r=importDXF(pre||txt);txt='';pre=null;pushUndo();if(fromDwg)dst('ADD');for(const l of r.layers){const x=ensureLayer(l.name);Object.assign(x,{aci:l.aci>=1&&l.aci<=255?l.aci:7,lt:l.lt,visible:l.visible,frozen:l.frozen,locked:l.locked},l.lw!=null?{lw:l.lw}:{})}if(r.blocks)Object.assign(BL(),r.blocks);if(r.dimStyles)for(const [n,v] of Object.entries(r.dimStyles))if(!DSS()[n])DSS()[n]=v;
+      const TI=performance.now();const r=importDXF(pre||txt),FRESH=!doc.entities.length;txt='';pre=null;pushUndo();dsUncarry();if(fromDwg)dst('ADD');for(const l of r.layers){const x=ensureLayer(l.name);Object.assign(x,{aci:l.aci>=1&&l.aci<=255?l.aci:7,lt:l.lt,visible:l.visible,frozen:l.frozen,locked:l.locked},l.lw!=null?{lw:l.lw}:{})}if(r.blocks)Object.assign(BL(),r.blocks);if(r.dimStyles)for(const [n,v] of Object.entries(r.dimStyles))if(FRESH||!DSS()[n])DSS()[n]=v;if(FRESH&&r.dimCur&&DSS()[r.dimCur])doc.dimStyleCur=r.dimCur;   /* v1.10.71: 빈 화면에 열면 그 도면의 치수 스타일(이름·값·현재)이 기본. 그리던 도면에 더할 때는 지금 도면 것 유지 */
       /* 도형 넣기: 게이지가 있으면 2만 개마다 화면을 한 번 그려 막대가 계속 차게 함 */
       const E=r.ents,NE=E.length,fmtN=n=>Number(n).toLocaleString('ko-KR');if(G){G.set(P2,`도면에 넣는 중 · 0 / ${fmtN(NE)}`,P2+2);await G.show()}
       holdRender=!!G;try{for(let k=0;k<NE;k++){const e=E[k],L=e.layer;delete e.layer;newEnt(e,{layer:L});if(G&&k%20000===19999){G.set(P2+PS*(k+1)/NE,`도면에 넣는 중 · ${fmtN(k+1)} / ${fmtN(NE)}`,P2+PS*Math.min(1,(k+20000)/NE));await paintYield()}}}finally{holdRender=false}
@@ -2111,7 +2111,7 @@ ${API_DOC}
 - clear 명령은 사용자가 지우라고 할 때만 쓴다.
 - 마지막에 도면 아래에 제목 text 한 줄을 넣는다.
 
-현재 도면: 도형 ${doc.entities.length}개, 범위 ${b?`x ${fmt(b.minX)}~${fmt(b.maxX)}, y ${fmt(b.minY)}~${fmt(b.maxY)}`:'비어 있음'}, 레이어 ${doc.layers.map(l=>l.name).join(', ')}
+현재 도면: 도형 ${doc.entities.length}개, 범위 ${b?`x ${fmt(b.minX)}~${fmt(b.maxX)}, y ${fmt(b.minY)}~${fmt(b.maxY)}`:'비어 있음'}, 레이어 ${doc.layers.map(l=>l.name).join(', ')}, 현재 치수 스타일 ${DSS(),doc.dimStyleCur} (dim_* 에 style 을 적지 않으면 이 스타일로 들어감. 사용자가 다른 스타일을 말했을 때만 style 을 적는다)
 
 요청: ${req}
 
@@ -2723,26 +2723,58 @@ function dimDxfDef(e,g){
   if(e.sd1)mu.sd1=1;if(e.sd2)mu.sd2=1;if(e.st)mu.st=e.st;
   return {c,ds,mu};
 }
+/* v1.10.71: 치수 스타일을 DXF·DWG 에 이름·값 그대로 저장. 다른 캐드용은 표준 DIMSTYLE 표, 무카·DWG 변환용은 값 전부를 맨 앞 주석 줄(999 — 다른 캐드는 무시)로
+   (R12 표에는 소수 자릿수·소수점 기호·화살표 종류 칸이 없음) */
+const DS_MARK='MUCCA_DIMSTYLE ',NM_MARK='MUCCA_NAME ';
+/* v1.10.72~73: 우리 DXF 는 R12 형식이라 표 이름(도면층·블록·치수 스타일)에 공백·점·괄호가 있으면 AutoCAD 가 "부적절한 테이블 항목 이름"으로 열지 않음(12-31 AutoCAD 2024 확인)
+   → 글자·숫자·$ _ - 만, 31자까지로 바꿔 씀. 원래 이름은 주석 줄에 남아 무카에서는 그대로 돌아오고, DWG 는 원래 이름으로 저장. 이름표 {원래:파일 이름} 을 돌려줌 */
+function r12Names(list){const taken=new Set(),of=new Map(),ok=n=>n.length<=31&&/^\*?[\p{L}\p{N}$_-]+$/u.test(n)&&!/[Øø]/.test(n);
+  for(const n of list)if(ok(n)&&!taken.has(n.toUpperCase())){of.set(n,n);taken.add(n.toUpperCase())}   /* 그대로 쓸 수 있는 이름이 먼저 */
+  for(const n of list){if(of.has(n))continue;const b=(n[0]==='*'?'*':'')+([...n.replace(/^\*/,'')].map(c=>/[\p{L}\p{N}$_-]/u.test(c)&&!/[Øø]/.test(c)?c:'_').join('')||'_');let w=b.slice(0,31),k=2;while(taken.has(w.toUpperCase())){const q='_'+(k++);w=b.slice(0,31-q.length)+q}of.set(n,w);taken.add(w.toUpperCase())}
+  return of}
+function dsExport(){const S0=DSS(),cur=doc.dimStyleCur,use=new Set([cur]),mark=es=>{for(const e of es||[])if(e.type==='dim')use.add(e.st&&S0[e.st]?e.st:cur)};mark(doc.entities);for(const b of Object.values(BL()))mark(b.ents);
+  const out=[],of={},names=Object.keys(S0),W=r12Names(names);
+  for(const n of names){const v=Object.assign({},DIMSTY_ISO,S0[n]),wn=W.get(n);if(n==='ISO-25'&&!use.has(n)&&Object.keys(DIMSTY_ISO).every(k=>v[k]===DIMSTY_ISO[k]))continue;   /* 쓰지 않는 기본 ISO-25 는 파일에 새로 넣지 않음 */
+    of[n]=wn;out.push({n,w:wn,v})}
+  return {list:out,cur:of[cur],name:e=>of[e.st&&S0[e.st]?e.st:cur]}}
+/* DIMSTYLE 표와 머리말($DIM…)에 함께 쓰는 R12 값: [표 번호, 머리말 이름, 머리말 번호, 값].
+   v1.10.73: R12 표의 항목을 모두 씀 — 하나라도 빠지면 AutoCAD 가 "생략된 그룹 4"처럼 멈추고 도면을 열지 않음 (12-31 AutoCAD 2024 확인). 무카에 없는 값은 AutoCAD 미터법(ISO-25) 기본값 */
+function dsR12(v){const t=v.tolm||'none',tol=t==='sym'||t==='dev';return [[3,'$DIMPOST',1,(v.pre||v.suf)?dxfStr((v.pre||'')+'<>'+(v.suf||'')):''],[4,'$DIMAPOST',1,''],[5,'$DIMBLK',1,''],[6,'$DIMBLK1',1,''],[7,'$DIMBLK2',1,''],
+  [40,'$DIMSCALE',40,v.scale||1],[41,'$DIMASZ',40,v.asz],[42,'$DIMEXO',40,v.exo],[43,'$DIMDLI',40,v.dli],[44,'$DIMEXE',40,v.exe],[45,'$DIMRND',40,0],[46,'$DIMDLE',40,0],
+  [47,'$DIMTP',40,tol||t==='lim'?+v.tolu||0:0],[48,'$DIMTM',40,t==='sym'?+v.tolu||0:t==='dev'||t==='lim'?+v.toll||0:0],[140,'$DIMTXT',40,v.txt],[141,'$DIMCEN',40,2.5],[142,'$DIMTSZ',40,v.arrow==='oblique'?v.asz:0],[143,'$DIMALTF',40,0.0393700787],[144,'$DIMLFAC',40,v.lfac||1],[145,'$DIMTVP',40,0],[146,'$DIMTFAC',40,v.tfac||1],[147,'$DIMGAP',40,t==='basic'?-Math.abs(v.gap||0.625):v.gap],
+  [71,'$DIMTOL',70,tol?1:0],[72,'$DIMLIM',70,t==='lim'?1:0],[73,'$DIMTIH',70,v.tih?1:0],[74,'$DIMTOH',70,v.tih?1:0],[75,'$DIMSE1',70,0],[76,'$DIMSE2',70,0],[77,'$DIMTAD',70,v.tad==='center'?0:1],[78,'$DIMZIN',70,v.zin===false?0:8],
+  [170,'$DIMALT',70,0],[171,'$DIMALTD',70,3],[172,'$DIMTOFL',70,1],[173,'$DIMSAH',70,0],[174,'$DIMTIX',70,0],[175,'$DIMSOXD',70,0],[176,'$DIMCLRD',70,v.clrd||0],[177,'$DIMCLRE',70,v.clre||0],[178,'$DIMCLRT',70,v.clrt||0]]}
 exportDXF=function(opt){
   opt=opt||{};let o=[];const w=(code,val)=>{o.push(String(code));o.push(typeof val==='number'?(Number.isInteger(val)?String(val):(+val).toFixed(6)):String(val))};
-  w(0,'SECTION');w(2,'HEADER');w(9,'$ACADVER');w(1,'AC1009');w(9,'$INSUNITS');w(70,4);w(9,'$LTSCALE');w(40,doc.ltscale||1);w(0,'ENDSEC');
+  const DX=dsExport(),RAW=!!opt.ellipse;   /* RAW = DWG 저장용: DWG 는 공백·점·괄호를 쓸 수 있어 원래 이름 그대로 */
+  const LAYN=new Set(doc.layers.map(l=>l.name));{const mk=es=>{for(const e of es||[])LAYN.add(e.layer||'0')};mk(doc.entities);for(const b of Object.values(BL()))mk(b.ents)}
+  const LMAP=RAW?new Map():r12Names([...LAYN]),BMAP=RAW?new Map():r12Names(Object.keys(BL())),lname=n=>dxfStr(LMAP.get(n)??n),bname=n=>dxfStr(BMAP.get(n)??n);
+  for(const d of DX.list){const j={n:d.n,s:{}};if(d.w!==d.n)j.w=d.w;if(d.w===DX.cur)j.cur=1;for(const k of Object.keys(DIMSTY_ISO))if(d.v[k]!==DIMSTY_ISO[k])j.s[k]=d.v[k];
+    const t=JSON.stringify(j).replace(/[^\x20-\x7e]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'));for(let k=0;k<t.length;k+=200)w(999,DS_MARK+(k?'+':'=')+t.slice(k,k+200)+'|')}
+  for(const [t,M] of [['L',LMAP],['B',BMAP]])for(const [n,f] of M)if(n!==f){const q=JSON.stringify([t,f,n]).replace(/[^\x20-\x7e]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'));for(let k=0;k<q.length;k+=200)w(999,NM_MARK+(k?'+':'=')+q.slice(k,k+200)+'|')}
+  w(0,'SECTION');w(2,'HEADER');w(9,'$ACADVER');w(1,'AC1009');w(9,'$INSUNITS');w(70,4);w(9,'$LTSCALE');w(40,doc.ltscale||1);
+  w(9,'$DIMSTYLE');w(2,dxfStr(DX.cur));for(const [,h,c,v] of dsR12(DX.list.find(d=>d.w===DX.cur).v)){w(9,h);w(c,v)}w(0,'ENDSEC');
   w(0,'SECTION');w(2,'TABLES');w(0,'TABLE');w(2,'LTYPE');w(70,Object.keys(LT).length);
   for(const v of Object.values(LT)){w(0,'LTYPE');w(2,v.name.toUpperCase());w(70,0);w(3,dxfStr(v.ko));w(72,65);w(73,v.pat.length);w(40,v.pat.reduce((s,x)=>s+Math.abs(x),0));for(const x of v.pat)w(49,x)}
   w(0,'ENDTAB');w(0,'TABLE');w(2,'LAYER');w(70,doc.layers.length);
-  for(const l of doc.layers){w(0,'LAYER');w(2,dxfStr(l.name));w(70,(l.frozen?1:0)|(l.locked?4:0));w(62,l.visible?l.aci:-l.aci);w(6,LTN(l.lt).name.toUpperCase())}
+  for(const l of doc.layers){w(0,'LAYER');w(2,lname(l.name));w(70,(l.frozen?1:0)|(l.locked?4:0));w(62,l.visible?l.aci:-l.aci);w(6,LTN(l.lt).name.toUpperCase())}
   w(0,'ENDTAB');
   /* v1.10.26: 치수를 DIMENSION 으로 쓰면서 XDATA(ACAD 치수 재지정 · MUCCACAD 무카 전용 값)를 붙이므로 APPID 등록 */
   w(0,'TABLE');w(2,'APPID');w(70,2);w(0,'APPID');w(2,'ACAD');w(70,0);w(0,'APPID');w(2,'MUCCACAD');w(70,0);w(0,'ENDTAB');
+  w(0,'TABLE');w(2,'DIMSTYLE');w(70,DX.list.length);
+  /* v1.10.74: 앞뒤 글자(그룹 3)는 맨 뒤에 — 앞에 쓰면 AutoCAD 가 뒤 항목을 읽으며 지움. AutoCAD 가 저장한 R12 도 다시 열면 같은 문제 (01-01 AutoCAD 2024 확인) */
+  for(const d of DX.list){w(0,'DIMSTYLE');w(2,dxfStr(d.w));w(70,0);const R=dsR12(d.v);for(const [c,,,v] of [...R.filter(x=>x[0]!==3),...R.filter(x=>x[0]===3)])w(c,v)}w(0,'ENDTAB');
   w(0,'ENDSEC');
   let OV=null;const w8=lay=>{w(8,lay);if(OV&&OV.color!=null)w(62,OV.color);if(OV&&OV.lt)w(6,LTN(OV.lt).name.toUpperCase())};
   const L=(lay,a,b)=>{w(0,'LINE');w8(lay);w(10,a.x);w(20,a.y);w(30,0);w(11,b.x);w(21,b.y);w(31,0)};
   const T=(lay,p,s,h,rot,center)=>{w(0,'TEXT');w8(lay);w(10,p.x);w(20,p.y);w(30,0);w(40,h);w(1,dxfStr(s));if(rot)w(50,rot);if(center){w(72,1);w(11,p.x);w(21,p.y);w(31,0)}};
-  const ARC=(lay,c,r,a0,a1)=>{w(0,'ARC');w8(lay);w(10,c.x);w(20,c.y);w(30,0);w(40,r);w(50,a0);w(51,a1)};
+  /* v1.10.74: 한 바퀴 호(0→360)는 원으로 — AutoCAD 가 끝각 360 을 0 으로 읽어 길이 0 인 호가 되고 점 화살촉이 사라짐 (01-01 AutoCAD 2024 확인) */
+  const ARC=(lay,c,r,a0,a1)=>{const full=a0!==a1&&(n360(a1-a0)||360)>=359.999;w(0,full?'CIRCLE':'ARC');w8(lay);w(10,c.x);w(20,c.y);w(30,0);w(40,r);if(!full){w(50,a0);w(51,a1)}};
   const PL=(lay,pts,closed,wd,bs)=>{w(0,'POLYLINE');w8(lay);w(66,1);w(70,closed?1:0);if(wd){w(40,wd);w(41,wd)}w(10,0);w(20,0);w(30,0);pts.forEach((p,i)=>{w(0,'VERTEX');w8(lay);w(10,p.x);w(20,p.y);w(30,0);if(bs&&bs[i])w(42,bs[i])});w(0,'SEQEND');w8(lay)};
   const SOL=(lay,a,b,c2)=>{w(0,'SOLID');w8(lay);w(10,a.x);w(20,a.y);w(30,0);w(11,b.x);w(21,b.y);w(31,0);w(12,c2.x);w(22,c2.y);w(32,0);w(13,c2.x);w(23,c2.y);w(33,0)};
   const vb=bbox(doc.entities.filter(e=>e.type!=='xline'))||{minX:-500,minY:-500,maxX:500,maxY:500},XLL=Math.max(1000,(vb.maxX-vb.minX+vb.maxY-vb.minY)*3);
   let DN=0;const DB=[];
-  const writeEnt=e=>{const lay=dxfStr(e.layer||'0');OV=e;
+  const writeEnt=e=>{const lay=lname(e.layer||'0');OV=e;
     switch(e.type){
       case 'line':L(lay,e.a,e.b);break;
       case 'circle':w(0,'CIRCLE');w8(lay);w(10,e.c.x);w(20,e.c.y);w(30,0);w(40,e.r);break;
@@ -2766,7 +2798,7 @@ exportDXF=function(opt){
           for(let k=Math.floor((-R-(n.x*cx+n.y*cy))/step);k<=Math.ceil((R-(n.x*cx+n.y*cy))/step);k++){const o2={x:n.x*k*step,y:n.y*k*step},A=add(o2,mul(d,base-R)),B=add(o2,mul(d,base+R));
             const ts=[];for(const lp of e.loops)for(const q of loopSegs(lp)){const r2=lineLine(A,B,q.a,q.b);for(const x of r2)ts.push(dot(sub(x,A),d))}ts.sort((x,y)=>x-y);
             for(let i=0;i+1<ts.length;i+=2)L(lay,add(A,mul(d,ts[i])),add(A,mul(d,ts[i+1])))}}break}
-      case 'insert':{const ats=flatInsert(e).filter(x=>x._attdef);w(0,'INSERT');w8(lay);if(ats.length)w(66,1);w(2,dxfStr(e.name));w(10,e.p.x);w(20,e.p.y);w(30,0);w(41,e.sx??1);w(42,e.sy??1);w(50,e.rot||0);
+      case 'insert':{const ats=flatInsert(e).filter(x=>x._attdef);w(0,'INSERT');w8(lay);if(ats.length)w(66,1);w(2,bname(e.name));w(10,e.p.x);w(20,e.p.y);w(30,0);w(41,e.sx??1);w(42,e.sy??1);w(50,e.rot||0);
         if(ats.length){for(const t of ats){w(0,'ATTRIB');w8(lay);w(10,t.p.x);w(20,t.p.y);w(30,0);w(40,t.h);w(1,dxfStr(t.s));w(2,dxfStr(t._attdef.tag));w(70,0);if(t.rot)w(50,t.rot)}w(0,'SEQEND');w8(lay)}break}
       case 'attdef':w(0,'ATTDEF');w8(lay);w(10,e.p.x);w(20,e.p.y);w(30,0);w(40,e.h||3.5);w(1,dxfStr(e.def||''));w(3,dxfStr(e.prompt||e.tag));w(2,dxfStr(e.tag));w(70,0);if(e.rot)w(50,e.rot);break;
       case 'dim':{const g=dimGeom(e),geo=()=>{for(const [a,b] of g.lines)L(lay,a,b);for(const a of g.arcs||[]){if((n360(a.a1-a.a0)||360)>=359.999){w(0,'CIRCLE');w8(lay);w(10,a.c.x);w(20,a.c.y);w(30,0);w(40,a.r)}else ARC(lay,a.c,a.r,a.a0,a.a1)}for(const x of g.extra||[])T(lay,x.p,x.s,x.h,x.rot,x.align==='center');
@@ -2776,14 +2808,14 @@ exportDXF=function(opt){
            다른 캐드·뷰어는 블록 모양 그대로 보이고, 무카 CAD·AutoCAD 는 치수로 다시 읽음. 호 길이·지시선·기호류는 R12 에 없어 예전처럼 풀어서 씀 */
         const D=opt.dimExplode?null:dimDxfDef(e,g);if(!D){geo();break}
         const sv=o;o=[];geo();const body=o;o=sv;const bn='*D'+(++DN);DB.push({bn,body});
-        w(0,'DIMENSION');w8(lay);w(2,bn);for(const [c,v] of D.c)w(c,v);if(e.text!=null&&e.text!=='')w(1,dxfStr(String(e.text)));
+        w(0,'DIMENSION');w8(lay);w(2,bn);w(3,dxfStr(DX.name(e)));for(const [c,v] of D.c)w(c,v);if(e.text!=null&&e.text!=='')w(1,dxfStr(String(e.text)));
         if(D.ds.length){w(1001,'ACAD');w(1000,'DSTYLE');w(1002,'{');for(const [c,vc,v] of D.ds){w(1070,c);w(vc,v)}w(1002,'}')}
         w(1001,'MUCCACAD');w(1000,dxfStr(JSON.stringify(D.mu)).slice(0,250));break}
     }};
   const names=Object.keys(BL());
   /* v1.10.26: 치수 블록(*D)은 도형을 쓰는 동안 생기므로 사용자 블록·본문을 먼저 따로 모은 뒤 BLOCKS 에 함께 씀 */
   const head=o,cat=a=>{for(let k=0;k<a.length;k++)o.push(a[k])};o=[];
-  for(const n of names){const b=BL()[n];w(0,'BLOCK');w(8,'0');w(2,dxfStr(n));w(70,0);w(10,b.base.x);w(20,b.base.y);w(30,0);w(3,dxfStr(n));for(const e of b.ents)writeEnt(e);OV=null;w(0,'ENDBLK');w(8,'0')}
+  for(const n of names){const b=BL()[n];w(0,'BLOCK');w(8,'0');w(2,bname(n));w(70,0);w(10,b.base.x);w(20,b.base.y);w(30,0);w(3,bname(n));for(const e of b.ents)writeEnt(e);OV=null;w(0,'ENDBLK');w(8,'0')}
   const ublk=o;o=[];for(const e of doc.entities)writeEnt(e);const ents=o;o=head;
   if(names.length||DB.length){w(0,'SECTION');w(2,'BLOCKS');cat(ublk);for(const d of DB){w(0,'BLOCK');w(8,'0');w(2,d.bn);w(70,1);w(10,0);w(20,0);w(30,0);w(3,d.bn);cat(d.body);w(0,'ENDBLK');w(8,'0')}w(0,'ENDSEC')}
   w(0,'SECTION');w(2,'ENTITIES');cat(ents);w(0,'ENDSEC');w(0,'EOF');
@@ -2910,8 +2942,20 @@ function drawDim(c,e){const g=dimGeom(e),st=DS(e),bs=c.strokeStyle,bf=c.fillStyl
   c.restore()}
 const _strokeEnt7=strokeEnt;strokeEnt=function(c,e){if(e.type==='dim'){drawDim(c,e);return}_strokeEnt7(c,e)};
 
+/* ----- 마지막에 쓴 치수 스타일을 [새 도면]에서 이어 쓰기 (v1.10.70) -----
+   - 화면에서 직접 고르거나 고친 '현재 스타일' 하나만 이 브라우저에 기억. 파일에 들어 있던 스타일·AI 가 만든 스타일은 직접 고르기 전에는 기억하지 않음
+   - 처음 값 그대로인 ISO-25 를 고르면 기억을 지움
+   - 이어 쓴 빈 도면에 DXF·DWG 를 열면 이어 쓴 것을 빼고 파일 스타일을 넣음 (JSON·클라우드·자동 저장은 도면을 통째로 바꾸므로 해당 없음) */
+const LS_DIMST='muccacad.dimstyle.last';
+function dsKeep(){try{const n=doc.dimStyleCur,st=Object.assign({},DIMSTY_ISO,DSS()[n]);if(n==='ISO-25'&&DIMSTY_KEYS.every(k=>st[k]===DIMSTY_ISO[k]))localStorage.removeItem(LS_DIMST);else localStorage.setItem(LS_DIMST,JSON.stringify({n,st}))}catch(_){}}
+function dsCarry(d){try{const v=JSON.parse(localStorage.getItem(LS_DIMST)||'null');if(!v||typeof v.n!=='string'||!v.n.trim()||!v.st||typeof v.st!=='object')return null;
+  const st=Object.assign({},DIMSTY_ISO);for(const k of Object.keys(DIMSTY_ISO)){const x=v.st[k],d0=DIMSTY_ISO[k];if(d0===null?(x===null||Number.isInteger(x)):(typeof x===typeof d0&&(typeof x!=='number'||(isFinite(x)&&x>=0))))st[k]=x}
+  if(!ARROW_KO[st.arrow])st.arrow=DIMSTY_ISO.arrow;d.dimStyles={'ISO-25':Object.assign({},DIMSTY_ISO)};d.dimStyles[v.n]=st;d.dimStyleCur=v.n;d.dimCarry=v.n;return v.n}catch(_){return null}}
+function dsCarried(){return !!doc.dimCarry&&!doc.entities.length}
+function dsUncarry(){if(dsCarried()){delete doc.dimStyles[doc.dimCarry];if(!doc.dimStyles['ISO-25'])doc.dimStyles['ISO-25']=Object.assign({},DIMSTY_ISO);doc.dimStyleCur='ISO-25'}delete doc.dimCarry}
+
 /* ----- 명령 ----- */
-COMMANDS.dimstyle=(c)=>{const S0=DSS();let name=c.name!=null?String(c.name).trim():doc.dimStyleCur;if(!name)throw new Error('스타일 이름이 필요합니다');
+COMMANDS.dimstyle=(c)=>{const S0=DSS();delete doc.dimCarry;let name=c.name!=null?String(c.name).trim():doc.dimStyleCur;if(!name)throw new Error('스타일 이름이 필요합니다');
   if(c.delete){if(!S0[name])throw new Error('없는 스타일: '+name);if(name===doc.dimStyleCur)throw new Error('현재 스타일은 삭제할 수 없습니다');
     if(doc.entities.some(e=>e.type==='dim'&&e.st===name))throw new Error('도면에서 쓰고 있는 스타일은 삭제할 수 없습니다');delete S0[name];return {}}
   if(c.rename){const nn=String(c.rename).trim();if(!nn)throw new Error('새 이름이 필요합니다');if(S0[nn])throw new Error('같은 이름이 있습니다');if(!S0[name])throw new Error('없는 스타일: '+name);
@@ -2952,10 +2996,10 @@ function openDimStyle(){const S0=DSS();let cur=doc.dimStyleCur;
   const run=(c,msg)=>{const r=runBatch(c);if(!r.ok){undoStack.pop();toast(r.errors[0].replace(/^#\d+ \w+: /,''));return false}if(msg)log(msg,'ok');return true};
   const edit=n=>openDimStyleEdit(n,()=>paint());
   wrap.querySelector('.dsm-r').onclick=ev=>{const a=ev.target.dataset&&ev.target.dataset.a;if(!a)return;
-    if(a==='set'){if(run({cmd:'dimstyle',name:cur,current:true},`현재 치수 스타일: ${cur}`))paint()}
+    if(a==='set'){if(run({cmd:'dimstyle',name:cur,current:true},`현재 치수 스타일: ${cur}`)){dsKeep();paint()}}
     if(a==='edit')edit(cur);
     if(a==='new')ask('새 치수 스타일 만들기','새 스타일 이름 (시작: '+cur+')','사본 '+cur,v=>{if(DSS()[v]){toast('같은 이름이 있습니다');return false}if(run({cmd:'dimstyle',name:v,from:cur})){cur=v;paint();edit(v)}});
-    if(a==='ren')ask('이름 바꾸기','새 이름',cur,v=>{if(run({cmd:'dimstyle',name:cur,rename:v})){cur=v;paint()}else return false});
+    if(a==='ren')ask('이름 바꾸기','새 이름',cur,v=>{if(run({cmd:'dimstyle',name:cur,rename:v})){cur=v;if(v===doc.dimStyleCur)dsKeep();paint()}else return false});
     if(a==='del'){if(run({cmd:'dimstyle',name:cur,delete:true},`치수 스타일 ${cur} 삭제`)){cur=doc.dimStyleCur;paint()}}};
   const close=document.createElement('button');close.className='tbtn primary';close.textContent='닫기';
   const m=modal('치수 스타일 관리자 (D)',[wrap],[close]);m.querySelector('.sheet').style.width='min(760px,100%)';close.onclick=()=>{m.remove();cmdIn.focus()};paint()}
@@ -2985,13 +3029,13 @@ function openDimStyleEdit(name,onDone){const base=DSS()[name];if(!base)return;co
   const m=modal(`치수 스타일 수정: ${name}`,[form],[rs,cancelB,ok]);m.querySelector('.sheet').style.width='min(860px,100%)';
   rs.onclick=()=>{for(const el of form.querySelectorAll('[data-k]')){const v=DIMSTY_ISO[el.dataset.k];el.value=v==null?'':String(v)}read();dimStylePreview(cvp,st)};
   cancelB.onclick=()=>m.remove();
-  ok.onclick=()=>{read();const c={cmd:'dimstyle',name};for(const k of DIMSTY_KEYS)c[k]=st[k];const r=runBatch(c);if(!r.ok){undoStack.pop();toast(r.errors[0]);return}log(`치수 스타일 "${name}" 수정`,'ok');m.remove();onDone&&onDone()};
+  ok.onclick=()=>{read();const c={cmd:'dimstyle',name};for(const k of DIMSTY_KEYS)c[k]=st[k];const r=runBatch(c);if(!r.ok){undoStack.pop();toast(r.errors[0]);return}log(`치수 스타일 "${name}" 수정`,'ok');if(name===doc.dimStyleCur)dsKeep();m.remove();onDone&&onDone()};
   dimStylePreview(cvp,st)}
 
 /* ----- 리본: 현재 치수 스타일 콤보 ----- */
 (function(){const rg=document.getElementById('rg-note');if(!rg)return;const G=document.createElement('div');G.className='group';
   G.innerHTML=`<div class="tools dsg"><select id="dsCombo" aria-label="현재 치수 스타일"></select><button class="tbtn" id="dsMgrBtn">스타일 관리자 (D)</button></div><div class="gname">치수 스타일</div>`;
-  rg.appendChild(G);const s=G.querySelector('select');s.onchange=()=>{runBatch({cmd:'dimstyle',name:s.value,current:true});log('현재 치수 스타일: '+s.value,'ok');cmdIn.focus()};
+  rg.appendChild(G);const s=G.querySelector('select');s.onchange=()=>{runBatch({cmd:'dimstyle',name:s.value,current:true});dsKeep();log('현재 치수 스타일: '+s.value,'ok');cmdIn.focus()};
   G.querySelector('#dsMgrBtn').onclick=()=>openDimStyle()})();
 function renderDsCombo(){const s=document.getElementById('dsCombo');if(!s)return;const S0=DSS(),names=Object.keys(S0),key=names.join('|')+'#'+doc.dimStyleCur;if(s.dataset.k===key)return;s.dataset.k=key;
   s.innerHTML=names.map(n=>`<option ${n===doc.dimStyleCur?'selected':''}>${n.replace(/</g,'&lt;')}</option>`).join('')}
@@ -4961,6 +5005,10 @@ importDXF=function(text){
     for(;;){const e1=nl();if(e1<0)break;const s1=nl.s;const e2=nl();if(e2<0)break;const c=parseInt(text.slice(s1,e1).trim(),10);if(isNaN(c))continue;PC.push(c);PV.push(text.slice(nl.s,e2).replace(/\s+$/,''))}}
   const PN=PC.length;
   const ents=[],layers=[],skipped={},blocks={},dimStyles={},hdr={};let i=0,angRad=false;
+  /* v1.10.71: 무카가 저장한 DXF 의 치수 스타일 전체 값 (맨 앞 999 주석) */
+  const AH=[],BRN={},HK=h=>String(h).trim().toUpperCase().replace(/^0+(?=.)/,'');
+  const MDS=[],NML=new Map(),NMB=new Map();{let t='',nt='';const nend=()=>{if(nt)try{const j=JSON.parse(nt);if(Array.isArray(j)&&typeof j[1]==='string'&&typeof j[2]==='string'&&j[2])(j[0]==='B'?NMB:NML).set(j[1],j[2])}catch(_){}nt=''};const end=()=>{if(t)try{const j=JSON.parse(t);if(j&&typeof j.n==='string'&&j.n&&j.s&&typeof j.s==='object')MDS.push(j)}catch(_){}t=''};
+    for(;i<PN&&PC[i]===999;i++){const v=String(PV[i]);if(v.startsWith(NM_MARK)){const q=v.slice(NM_MARK.length).replace(/\|$/,'');if(q[0]==='=')nend();nt+=q.slice(1);continue}if(!v.startsWith(DS_MARK))continue;const q=v.slice(DS_MARK.length).replace(/\|$/,'');if(q[0]==='=')end();t+=q.slice(1)}end();nend()}
   const readEnt=()=>{const type=PV[i],g={type,d:[]};i++;while(i<PN&&PC[i]!==0){g.d.push([PC[i],PV[i]]);i++}return g};
   const get=(g,code,def)=>{const f=g.d.find(p=>p[0]===code);return f?f[1]:def},num2=(g,code,def=0)=>{const v=get(g,code);return v==null||v===''?def:parseFloat(v)};
   const pt=(g,c)=>({x:num2(g,c),y:num2(g,c+10)}),all=(g,c)=>g.d.filter(p=>p[0]===c).map(p=>p[1]);
@@ -5016,7 +5064,7 @@ importDXF=function(text){
           const TV0=TV;if(+TV0[71]||+TV0[72]){const u=+(TV0[47]||0),l=+(TV0[48]||0);e.tol={m:+TV0[72]?'lim':(Math.abs(u-l)<1e-12?'sym':'dev'),u,l};if(TV0[146]!=null&&+TV0[146]!==1)e.tol.f=+TV0[146]}
           else if(TV0[147]!=null&&+TV0[147]<0)e.tol={m:'basic',u:0,l:0};if(ov&&ov!=='<>')e.text=mtextPlain(ov);const st=get(g,3,null);if(st)e.st=dxfDecode(st);
           /* v1.10.26: 무카가 쓴 DXF 의 무카 전용 값 (치수 스타일·자동 방향·지름 치수 글자 쪽·보조선 없음·치수선 숨김) */
-          const mu=e._mu;delete e._mu;if(mu&&mu.v===1){if(typeof mu.st==='string')e.st=mu.st;if(mu.auto&&e.kind==='linear')delete e.dir;if(e.kind==='diameter'&&isFinite(mu.ang))e.angle=+mu.ang;if(mu.noext&&e.kind==='angular')delete e.ext;if(mu.sd1)e.sd1=true;if(mu.sd2)e.sd2=true}
+          const mu=e._mu;delete e._mu;if(mu&&mu.v===1){if(typeof mu.st==='string'&&(!e.st||/^standard$/i.test(e.st)||MDS.some(j=>j.n===mu.st&&(j.w||j.n)===e.st)))e.st=mu.st;if(mu.auto&&e.kind==='linear')delete e.dir;if(e.kind==='diameter'&&isFinite(mu.ang))e.angle=+mu.ang;if(mu.noext&&e.kind==='angular')delete e.ext;if(mu.sd1)e.sd1=true;if(mu.sd2)e.sd2=true}
           out.push(e)}
         else if(bn)out.push({type:'insert',layer:lay,name:dxfDecode(bn),p:{x:0,y:0},sx:1,sy:1,rot:0});break}
       case 'LEADER':{const pts=[];let cur=null;for(const [cc,vv] of g.d){if(cc===10){cur={x:+vv,y:0};pts.push(cur)}else if(cc===20&&cur)cur.y=+vv}if(pts.length>=2)out.push({type:'dim',kind:'leader',layer:lay,pts,text:''});break}
@@ -5059,18 +5107,35 @@ importDXF=function(text){
     if(c===0&&section==='TABLES'&&v==='DIMSTYLE'){const g=readEnt();const nm=get(g,2);if(nm){const gp=get(g,147,null),ds278=num2(g,278,46),post=get(g,3,'')||'',pp=post.split('<>');
         dimStyles[dxfDecode(nm)]=Object.assign({},DIMSTY_ISO,{txt:num2(g,140,2.5),asz:num2(g,41,2.5),exo:num2(g,42,0.625),exe:num2(g,44,1.25),dli:num2(g,43,3.75),gap:gp!=null?Math.abs(parseFloat(gp)):0.625,dec:num2(g,271,2)|0,adec:num2(g,179,0)|0,
           scale:num2(g,40,1)||1,lfac:num2(g,144,1)||1,tad:num2(g,77,1)?'above':'center',tih:num2(g,73,0)===1,dsep:ds278===44?',':'.',zin:(num2(g,78,8)&8)===8,pre:pp.length>1?pp[0]:'',suf:pp.length>1?pp[1]:post,arrow:ACAD_ARROW_IN(get(g,5,'')),
-          clrd:num2(g,176,0)||null,clre:num2(g,177,0)||null,clrt:num2(g,178,0)||null})}continue}
+          clrd:num2(g,176,0)||null,clre:num2(g,177,0)||null,clrt:num2(g,178,0)||null});
+        const DV=dimStyles[dxfDecode(nm)],tu=num2(g,47,0),tl=num2(g,48,0),tm=num2(g,72,0)?'lim':num2(g,71,0)?(Math.abs(tu-tl)<1e-12?'sym':'dev'):gp!=null&&+gp<0?'basic':'none';
+        if(tm!=='none')Object.assign(DV,{tolm:tm,tolu:tu,toll:tl,tdec:num2(g,272,2)|0,tfac:num2(g,146,1)||1});   /* v1.10.71: 스타일에 든 공차도 읽음 */
+        /* 2000 이후 형식은 화살촉을 블록 번호로 가리킴 (173=1 이면 양쪽 따로: 343) → 표를 다 읽은 뒤 이름으로 */
+        const ah=get(g,num2(g,173,0)?343:342,null);if(ah!=null)AH.push([DV,HK(ah)])}continue}
+    if(c===0&&section==='TABLES'&&v==='BLOCK_RECORD'){const g=readEnt(),h=get(g,5,null);if(h!=null)BRN[HK(h)]=get(g,2,'');continue}
     if(c===0&&section==='BLOCKS'&&v==='BLOCK'){const g=readEnt(),name=dxfDecode(get(g,2,'')),base=pt(g,10),list=[];
       while(i<PN&&!(PC[i]===0&&PV[i]==='ENDBLK')){if(PC[i]===0){parseEnt(readEnt(),list)}else i++}if(i<PN)readEnt();
       if(!/^\*(model|paper)_space/i.test(name))blocks[name]={base,ents:list};continue}
     if(c===0&&section==='ENTITIES'){parseEnt(readEnt(),ents);continue}
     i++}
+  /* v1.10.73: DXF 저장 때 바꿔 쓴 도면층·블록 이름을 원래대로 */
+  if(NML.size||NMB.size){for(const l of layers)l.name=NML.get(l.name)??l.name;for(const n of Object.keys(blocks))if(NMB.has(n)){blocks[NMB.get(n)]=blocks[n];delete blocks[n]}
+    for(const es of [ents,...Object.values(blocks).map(b=>b.ents)])for(const e of es){if(e.layer!=null)e.layer=NML.get(e.layer)??e.layer;if(e.type==='insert')e.name=NMB.get(e.name)??e.name}}
   /* 쓰지 않는 익명 블록(*D 치수 블록 등)은 버린다 */
   const used=new Set(),mark=list=>{for(const e of list)if(e.type==='insert'&&!used.has(e.name)){used.add(e.name);if(blocks[e.name])mark(blocks[e.name].ents)}};mark(ents);
-  for(const n of Object.keys(blocks))if(n.startsWith('*')&&!used.has(n))delete blocks[n];
-  for(const st of new Set([...ents,...Object.values(blocks).flatMap(b=>b.ents)].filter(e=>e.type==='dim'&&e.st).map(e=>e.st)))if(!dimStyles[st]&&!(doc.dimStyles||{})[st])dimStyles[st]=Object.assign({},DIMSTY_ISO);
+  for(const n of Object.keys(blocks))if((n.startsWith('*')||/^_(open|oblique|dot|none)$/i.test(n))&&!used.has(n))delete blocks[n];   /* 화살촉 블록도 쓰지 않으면 버림 (DWG 저장 때 스타일용으로 넣음) */
+  /* v1.10.70 까지 무카가 저장한 DWG 에는 스타일이 Standard 하나뿐이고 글자·화살표가 변환 도구 기본값(0.18)이라 치수가 안 보일 만큼 작음 → 2.5 로.
+     AutoCAD 미터법 도면에도 같은 값의 Standard 가 있으므로(ISO-25 와 함께) 하나뿐일 때만 — 그 밖에는 파일 값 그대로 */
+  {const k=Object.keys(dimStyles),v=k.length===1&&k[0]==='Standard'&&dimStyles.Standard;if(v&&v.txt===0.18&&v.asz===0.18&&v.exo===0.625&&v.exe===1.25&&v.dli===3.75&&v.gap===0.625)v.txt=v.asz=2.5}
+  for(const [v,h] of AH)if(BRN[h])v.arrow=ACAD_ARROW_IN(BRN[h]);
+  for(const j of MDS){if(j.w&&j.w!==j.n)delete dimStyles[j.w];const v=Object.assign({},DIMSTY_ISO);for(const k of Object.keys(DIMSTY_ISO)){const x=j.s[k],d0=DIMSTY_ISO[k];if(d0===null?(x===null||Number.isInteger(x)):(typeof x===typeof d0&&(typeof x!=='number'||isFinite(x))))v[k]=x}if(!ARROW_KO[v.arrow])v.arrow=DIMSTY_ISO.arrow;dimStyles[j.n]=v}
+  for(const st of new Set([...ents,...Object.values(blocks).flatMap(b=>b.ents)].filter(e=>e.type==='dim'&&e.st).map(e=>e.st)))if(!dimStyles[st]&&(dsCarried()||!(doc.dimStyles||{})[st]))dimStyles[st]=Object.assign({},DIMSTY_ISO);
   const ib=hdr.$INSBASE,base=ib?{x:+((ib.find(p=>p[0]===10)||[0,0])[1]),y:+((ib.find(p=>p[0]===20)||[0,0])[1])}:null;
-  return {ents,layers,skipped,blocks,dimStyles,base,mucca:!!(hdr.$MUCCAANG||hdr.$COWSANG)};
+  /* v1.10.71: 도면의 현재 치수 스타일 — 머리말 $DIMSTYLE, 없으면 치수가 가장 많이 쓰는 스타일 */
+  let dimCur=null;{const h=(hdr.$DIMSTYLE||[]).find(p=>p[0]===2||p[0]===3),hn=h?dxfDecode(String(h[1])):'',mj=MDS.find(j=>j.cur&&(j.w||j.n)===hn);
+    if(mj)dimCur=mj.n;else if(hn)dimCur=dimStyles[hn]?hn:Object.keys(dimStyles).find(n=>n.toUpperCase()===hn.toUpperCase())||null;
+    if(!dimCur){const cnt={};let best=0;const add=es=>{for(const e of es)if(e.type==='dim'&&e.st){const k=e.st;cnt[k]=(cnt[k]||0)+1;if(cnt[k]>best){best=cnt[k];dimCur=k}}};add(ents);if(!dimCur)for(const b of Object.values(blocks))add(b.ents)}}
+  return {ents,layers,skipped,blocks,dimStyles,dimCur,base,mucca:!!(hdr.$MUCCAANG||hdr.$COWSANG)};
 };
 
 /* AutoCAD MUCCACOPY 텍스트 → 붙여넣기 데이터 */
@@ -5248,7 +5313,7 @@ COMMANDS.roughsnap=(c,ctx)=>{const ids=c.ids?resolveIds(c.ids,ctx):doc.entities.
 Object.assign(ALIAS,{RSNAP:'roughsnap',ROUGHSNAP:'roughsnap'});Object.assign(CMD_KO,{roughsnap:'거칠기 기호 붙이기'});Object.assign(CMD_WORD,{roughsnap:['ROUGHSNAP','거칠기 붙이기']});
 TOOLS.roughsnap=()=>{const ids=[...sel].filter(id=>{const e=byId(id);return e&&e.type==='dim'&&e.kind==='rough'});const r=runBatch({cmd:'roughsnap',ids:ids.length?ids:undefined});if(r.ok)log(`거칠기 기호 ${r.results[0].count||0}개를 가까운 선 위로 붙였습니다`,'ok');return null};
 /* ================= v1.6.2 확장 50: 정보·라이선스 창 (베타 배포 준비) — 글꼴 라이선스(SIL OFL 1.1) 고지 · 상표 비제휴 고지 · 베타 면책 ================= */
-const APP_VER='v1.10.75';
+const APP_VER='v1.10.76';
 /* 상단 이름표 버전도 APP_VER 를 따른다 (10-25: v1.9.11 에 멈춰 있었음) */
 try{const _bv=document.querySelector('.brand small');if(_bv)_bv.textContent='베타 '+APP_VER;}catch(_){}
 /* v1.9.11: AI 연결 사용 기록 (세션당 1번) — AI_DLG 연결 창 열기 · AI_ON 연결됨(AI_ON_CC Claude Code · AI_ON_GPT · AI_ON_GEMINI) · AI_ASK 입력칸 요청 · AI_DRAW AI가 그림 */
@@ -5597,6 +5662,7 @@ const AIC={base:'http://127.0.0.1:17337',state:'off',claude:null,engines:null,en
   /* --- 3) MCP 도구 요청 처리 (Claude → 연결 프로그램 → 이 화면) --- */
   const RULES=`제도 규칙
 - 기계 제도 관례: 외형선은 '외형선', 대칭축·원 중심선은 '중심선'(도형보다 5~10mm 길게), 보이지 않는 선은 '숨은선', 치수는 dim_* 명령(레이어 자동).
+- 치수 스타일은 지금 도면의 현재 스타일(현재 도면 정보의 dimStyle)을 그대로 따른다. dim_* 에 style 을 적지 않으면 자동으로 그 스타일이다. 사용자가 다른 스타일을 말했을 때만 "style" 을 적고, 말하지 않았으면 스타일을 새로 만들거나 고치지 않는다.
 - 주요 치수(전체 길이·높이, 지름, 구멍 위치)를 넣고, 치수끼리 겹치지 않게 at 위치를 도형에서 10~25mm 떨어뜨린다.
 - 원 배열은 center 좌표를 직접 계산해 각각 circle 로 그린다.
 - 기존 도형과 겹치지 않게 비어 있는 곳(기존 범위 오른쪽)에 그린다. clear 는 사용자가 지우라고 할 때만.
@@ -5607,7 +5673,7 @@ const AIC={base:'http://127.0.0.1:17337',state:'off',claude:null,engines:null,en
 - 사용자가 치수·스케치·첨부 이미지를 줬거나 "예시로/대충" 그려 달라고 하면 바로 그린다(지어낸 치수는 답에 밝힌다).`;
   const waitReplay=async()=>{for(let i=0;i<600&&replaying;i++)await sleep(100)};
   const summary=()=>{const b=bbox(),cnt={};for(const e of doc.entities)cnt[e.type]=(cnt[e.type]||0)+1;
-    return {entities:doc.entities.length,types:cnt,bbox:b?{minX:+b.minX.toFixed(2),minY:+b.minY.toFixed(2),maxX:+b.maxX.toFixed(2),maxY:+b.maxY.toFixed(2)}:null,layers:doc.layers.map(l=>l.name),current:doc.current,selection:[...sel].length}};
+    return {entities:doc.entities.length,types:cnt,bbox:b?{minX:+b.minX.toFixed(2),minY:+b.minY.toFixed(2),maxX:+b.maxX.toFixed(2),maxY:+b.maxY.toFixed(2)}:null,layers:doc.layers.map(l=>l.name),current:doc.current,dimStyle:(DSS(),doc.dimStyleCur),dimStyles:Object.keys(doc.dimStyles).slice(0,30),selection:[...sel].length}};
   /* v1.8.9: 무카 라이브러리 검색·넣기 — "○○ 그려줘" 요청 때 공개 도면(운영자 블록)부터 찾도록 */
   async function libraryCmds(cmds){const C=window.__muccaCloud;if(!C||!C.sb)throw new Error('라이브러리는 로그인한 무카 CAD에서만 쓸 수 있습니다');const out=[];
     for(const c of cmds){const k=String(c&&c.cmd||'');try{
@@ -5840,7 +5906,8 @@ let cmds=a.commands;if(typeof cmds==='string')cmds=JSON.parse(cmds);if(!Array.is
       tools:MCPB_TOOLS.map(([name,description])=>({name,description})),keywords:['cad','drawing','mucca']};
     return zipFiles([{name:'manifest.json',data:JSON.stringify(man,null,2)},{name:'server/index.js',data:connectorSrc(newPresetCode())}])}
   /* 받을 때 이 브라우저용 연결 코드를 새로 만들어 파일 안에 넣고, 같은 코드를 이 브라우저에 기억 → 설치되면 자동 연결 */
-  function newPresetCode(){const a=new Uint32Array(1);crypto.getRandomValues(a);const c=String(a[0]%1000000).padStart(6,'0');AIC.code=c;lsSet(c);return c}
+  function newPresetCode(){const p=String(AIC.code||lsGet()||'');if(/^\d{6}$/.test(p)){AIC.code=p;return p}   /* v1.10.73: 연결 파일을 다시 받아도 같은 코드 — 예전엔 새 코드가 되어, 먼저 받은 파일이 켜져 있으면 연결되지 않았음 */
+    const a=new Uint32Array(1);crypto.getRandomValues(a);const c=String(a[0]%1000000).padStart(6,'0');AIC.code=c;lsSet(c);return c}
   /* v1.10.38 (12-11 운영보고 요청서 문의57 ②): 받기 뒤 어디서 막히는지 — 받기 기록 + 3분 안에 연결이 안 되면 한 번 기록 */
   const aicEvt=c=>{try{window.__muccaEvt&&window.__muccaEvt('unknown_cmd',{cmd:c})}catch(_){}};
   const aicEng=()=>({claude:'CLAUDE',codex:'GPT',gpt:'GPT',gemini:'GEMINI'}[typeof curTab==='function'?curTab():(AIC.tab||AIC.engine)]||'CLAUDE');
@@ -6093,7 +6160,7 @@ function cmdLev(a,b){if(Math.abs(a.length-b.length)>2)return 9;const d=Array.fro
 function cmdSuggest(up){if(up.length<3)return null;let best=null,bd=9;for(const k of Object.keys(ALIAS)){if(k.length<4)continue;const d=cmdLev(up,k);if(d<bd||(d===bd&&best&&k.length<best.length)){bd=d;best=k}}return bd<=(up.length>=6?2:1)?best:null}
 function logLink(msg,href,label){const d=document.createElement('div');d.className='ok';d.append(msg+' ');const a=document.createElement('a');a.href=href;a.target='_blank';a.rel='noopener';a.textContent=label;a.style.cssText='color:inherit;text-decoration:underline;font-weight:600';d.append(a);histEl.appendChild(d);histEl.scrollTop=histEl.scrollHeight}
 /* 지름·반지름으로 바로 원: 30파이, 파이30, Ø30, %%C30, 30R, R15 */
-function quickCircle(s){const t=s.replace(/\s+/g,'');let m,r=null;
+function quickCircle(s){const t=s.replace(/\s+/g,'');let m,r=null;if(/^\d+D$/i.test(t)&&ALIAS[t.toUpperCase()])return false;   /* v1.10.73: 3D 는 '지름 3 원'이 아니라 3D 보기 명령 (지름 3 은 3파이·Ø3) */
   if((m=t.match(/^(\d+(?:\.\d+)?)(?:파이|φ|Φ|ø|Ø|VKDL|D)$/i))||(m=t.match(/^(?:파이|φ|Φ|ø|Ø|%%C|VKDL)(\d+(?:\.\d+)?)$/i)))r=+m[1]/2;
   else if((m=t.match(/^(\d+(?:\.\d+)?)R$/i))||(m=t.match(/^R(\d+(?:\.\d+)?)$/i)))r=+m[1];
   if(!(r>0))return false;
@@ -6696,7 +6763,7 @@ window.cad=Object.freeze({
   }else{if(!window.__aic||window.__aic.state!=='on')aiSt.textContent='상단 [AI 연결]을 하면 내 Claude로 그릴 수 있습니다.'}
 })();
 </script>
-<script src="../assets/config.js?v=20270101a"></script>
+<script src="../assets/config.js?v=20270101b"></script>
 <!-- v1.10.41 (12-13): 리본 오른쪽 쿠팡 광고 없앰 → 출석 랭킹 1~3위 (ads.js 안 부름) -->
 <script src="../assets/vendor/supabase.js"></script>
 <script src="cloud.js?v=20270101a"></script>
@@ -6713,7 +6780,7 @@ window.cad=Object.freeze({
 <script src="labmake.js?v=10"></script>
 <!-- 5화 판금 자동화: 판금 전개 SM · 여러 방향 접기 · 손그림 보내기(서버 sketch_can 이 허락한 계정만 물음) · 가공용 DXF CUTDXF (렌텍) -->
 <script src="labsmbox.js?v=2"></script>
-<script src="labsketch.js?v=3"></script>
+<script src="labsketch.js?v=4"></script>
 <script src="labsheet.js?v=10"></script>
 <script src="labcutdxf.js?v=2"></script>
 <!-- v1.10.5 (11-02 문의 21·22번): BOM 표 → 엑셀 · 평면도 → 입면도 바탕 -->
@@ -6722,7 +6789,7 @@ window.cad=Object.freeze({
 <script src="labsection.js?v=2"></script>
 <script src="labsave.js?v=3"></script>
 <script src="airef.js?v=6"></script>
-<script src="dwg.js?v=13"></script>
+<script src="dwg.js?v=15"></script>
 <!-- v1.10.8 (11-03): DWG 열기 새 변환기(acadrust · MPL-2.0 · wasm, 실패하면 acad-ts) · 3D 5면 자가검사 · 3D 정답 비교 시험 -->
 <script src="labdwgrs.js?v=9"></script>
 <script src="labcheck3d.js?v=6"></script>
